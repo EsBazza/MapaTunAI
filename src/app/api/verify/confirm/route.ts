@@ -50,7 +50,8 @@ export async function POST(request: Request) {
     }
 
     const expiresAt = await setReporterCookie(reporter.id);
-    return Response.json({ verified: true, expiresAt: expiresAt.toISOString() });
+    // The id is only returned to this device (it names the private upload folder); it is never shown publicly.
+    return Response.json({ verified: true, reporterId: reporter.id, expiresAt: expiresAt.toISOString() });
   } catch (error) {
     console.error('[verify/confirm] failed:', error instanceof Error ? error.message : error);
     return jsonError(500, 'Could not confirm the code.');

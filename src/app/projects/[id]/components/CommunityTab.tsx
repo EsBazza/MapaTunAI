@@ -2,356 +2,420 @@
 
 import { useState } from 'react';
 import {
-  Star,
-  MapPin,
-  ThumbsUp,
-  MessageSquare,
-  Users,
-  Camera,
   AlertCircle,
+  AlertTriangle,
+  Camera,
+  ClipboardCheck,
+  Eye,
+  Loader2,
+  MapPin,
+  MapPinOff,
+  MessageSquare,
+  ShieldCheck,
+  Star,
+  Users,
 } from 'lucide-react';
-import { formatDate, formatDistance } from '@/lib/format';
-import { ProjectDetailData } from '@/hooks/use-projects';
-import ReviewModal from '@/components/review-modal';
+import type { SummaryLang } from '@/lib/ai-summary';
+import { formatDate } from '@/lib/format';
+import { isPlaceholderCoords } from '@/lib/coords';
+import { ISSUE_LABELS, type DistanceBand, type IssueType } from '@/lib/reports/constants';
+import type { PublicReport } from '@/lib/reports/public';
+import type { ProjectDetailData } from '@/hooks/use-projects';
+import { useProjectReports, useSummaryLang } from '@/hooks/use-reports';
+import ReportFlow, { type ReportFlowMode } from '@/components/report-flow/ReportFlow';
 import { Stagger, StaggerItem } from '@/components/motion';
+import LangToggle from './LangToggle';
 
-const SEEN_KEY = 'mapatunai:seen-reports';
+const T = {
+  en: {
+    ctaTitle: 'Have you seen this project in person?',
+    ctaBody: 'Send photos and tell your community what you saw. Every report is checked before it appears.',
+    ctaButton: 'Send a report',
+    ctaFirst: 'Send the first report',
+    locationOff: "Reports are off because this project's location is not confirmed.",
+    problems: 'Problems reported',
+    checks: 'Project checks',
+    noRating: 'No ratings yet',
+    ratingOf: (n: number, count: number) => `${n.toFixed(1)} average from ${count} ${count === 1 ? 'check' : 'checks'}`,
+    seenVsReported: 'What people saw vs. what DPWH reports',
+    dpwhSays: 'DPWH says done',
+    citizensSay: 'Citizens say done',
+    noData: 'No estimates yet',
+    gapWarning: 'People who visited say much less work is done than DPWH reports.',
+    feed: (n: number) => `Citizen reports (${n})`,
+    emptyTitle: 'No citizen reports yet',
+    emptyBody: 'If you live or work near this project, take a photo of the site and tell people what you see.',
+    loadError: 'Reports could not be loaded.',
+    retry: 'Try again',
+    showMore: 'Show more reports',
+    problem: 'Problem',
+    check: 'Project check',
+    followUp: 'Follow-up',
+    verified: 'Verified reporter',
+    legacy: 'Earlier report',
+    workersYes: 'Workers seen',
+    workersNo: 'No workers seen',
+    looksDone: (n: number) => `Looks ${n}% done`,
+    sawToo: 'I saw this too',
+    youSaw: 'You saw this too',
+    witnesses: (n: number) => (n === 1 ? '1 person saw this too' : `${n} people saw this too`),
+    photoAlt: (i: number) => `Photo ${i} from the project site`,
+    severity: { low: 'Minor', medium: 'Moderate', high: 'Serious', critical: 'Urgent' } as Record<string, string>,
+    distance: { under_1km: 'Within 1 km', '1_to_5km': '1–5 km away', '5_to_15km': '5–15 km away' } as Record<DistanceBand, string>,
+  },
+  fil: {
+    ctaTitle: 'Nakita mo na ba ang proyektong ito?',
+    ctaBody: 'Magpadala ng litrato at sabihin sa komunidad ang nakita mo. Sinusuri ang bawat report bago ito lumabas.',
+    ctaButton: 'Magpadala ng report',
+    ctaFirst: 'Ipadala ang unang report',
+    locationOff: 'Naka-off ang mga report dahil hindi pa kumpirmado ang lokasyon ng proyektong ito.',
+    problems: 'Mga naiulat na problema',
+    checks: 'Mga pagsusuri',
+    noRating: 'Wala pang rating',
+    ratingOf: (n: number, count: number) => `${n.toFixed(1)} na average mula sa ${count} pagsusuri`,
+    seenVsReported: 'Ang nakita ng tao kumpara sa ulat ng DPWH',
+    dpwhSays: 'Ayon sa DPWH, tapos na',
+    citizensSay: 'Ayon sa mamamayan, tapos na',
+    noData: 'Wala pang tantiya',
+    gapWarning: 'Sabi ng mga bumisita, mas kaunti ang natapos kaysa sa ulat ng DPWH.',
+    feed: (n: number) => `Mga report ng mamamayan (${n})`,
+    emptyTitle: 'Wala pang report',
+    emptyBody: 'Kung nakatira o nagtatrabaho ka malapit sa proyektong ito, kunan ng litrato ang site at sabihin ang nakikita mo.',
+    loadError: 'Hindi ma-load ang mga report.',
+    retry: 'Subukan ulit',
+    showMore: 'Ipakita ang iba pa',
+    problem: 'Problema',
+    check: 'Pagsusuri',
+    followUp: 'Follow-up',
+    verified: 'Verified na nag-report',
+    legacy: 'Lumang report',
+    workersYes: 'May trabahador',
+    workersNo: 'Walang trabahador',
+    looksDone: (n: number) => `Mukhang ${n}% na tapos`,
+    sawToo: 'Nakita ko rin ito',
+    youSaw: 'Nakita mo rin ito',
+    witnesses: (n: number) => `${n} ang nakakita rin nito`,
+    photoAlt: (i: number) => `Litrato ${i} mula sa site ng proyekto`,
+    severity: { low: 'Maliit', medium: 'Katamtaman', high: 'Seryoso', critical: 'Kagyat' } as Record<string, string>,
+    distance: { under_1km: 'Sa loob ng 1 km', '1_to_5km': '1–5 km ang layo', '5_to_15km': '5–15 km ang layo' } as Record<DistanceBand, string>,
+  },
+} as const;
+
+const SEVERITY_CLASS: Record<string, string> = {
+  low: 'bg-sunken text-ink-muted border-line',
+  medium: 'bg-amber-50 text-amber-ink border-amber-200',
+  high: 'bg-orange-50 text-orange-800 border-orange-200',
+  critical: 'bg-signal-50 text-signal border-signal/30',
+};
 
 interface CommunityTabProps {
   project: ProjectDetailData;
-  onReviewSubmitted?: () => void;
 }
 
-export default function CommunityTab({ project, onReviewSubmitted }: CommunityTabProps) {
-  const [isReviewModalOpen, setIsReviewModalOpen] = useState<boolean>(false);
-  const [corroborations, setCorroborations] = useState<Record<string, number>>({});
-  const [corroboratedSet, setCorroboratedSet] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') return new Set();
-    try {
-      return new Set(JSON.parse(window.localStorage.getItem(SEEN_KEY) || '[]') as string[]);
-    } catch {
-      return new Set();
-    }
-  });
+export default function CommunityTab({ project }: CommunityTabProps) {
+  const [lang, setLang] = useSummaryLang();
+  const t = T[lang];
+  const { reports, summary, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useProjectReports(project.id);
+  const [flow, setFlow] = useState<ReportFlowMode | null>(null);
+  const [confirmed, setConfirmed] = useState<Record<string, number>>({});
 
-  const reviews = project.reviews || [];
-  const totalReviews = reviews.length;
-  const avgRating = project.avgRating || 0;
+  const locationConfirmed = !isPlaceholderCoords(project.gpsLat, project.gpsLng);
+  const total = summary?.total ?? 0;
+  const citizenProgress = summary?.avgProgress ?? null;
+  const gap = citizenProgress !== null && project.progress - citizenProgress >= 25;
 
-  // Star distributions
-  const starCounts = [5, 4, 3, 2, 1].map((s) => {
-    const count = reviews.filter((r) => Math.round(r.rating) === s).length;
-    const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
-    return { stars: s, count, pct };
-  });
-
-  // Calculate physical progress perception average
-  const progressRatings = reviews
-    .map((r) => r.progressRating)
-    .filter((p): p is number => p !== null && p !== undefined);
-  const avgPerceivedProgress =
-    progressRatings.length > 0
-      ? Math.round(progressRatings.reduce((a, b) => a + b, 0) / progressRatings.length)
-      : null;
-
-  const handleCorroborate = async (reviewId: string) => {
-    if (corroboratedSet.has(reviewId)) return;
-
-    const next = new Set(corroboratedSet).add(reviewId);
-    setCorroboratedSet(next);
-    setCorroborations((prev) => ({ ...prev, [reviewId]: (prev[reviewId] || 0) + 1 }));
-
-    try {
-      const res = await fetch('/api/reviews/corroborate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reviewId }),
-      });
-      if (!res.ok && res.status !== 429) throw new Error(`HTTP ${res.status}`);
-      try {
-        window.localStorage.setItem(SEEN_KEY, JSON.stringify([...next]));
-      } catch {
-        /* storage unavailable */
-      }
-    } catch (err) {
-      console.error('Failed to record "I saw this too":', err);
-      // Roll back the optimistic update so the count stays honest.
-      setCorroboratedSet((prev) => {
-        const s = new Set(prev);
-        s.delete(reviewId);
-        return s;
-      });
-      setCorroborations((prev) => ({ ...prev, [reviewId]: Math.max(0, (prev[reviewId] || 1) - 1) }));
-    }
-  };
+  const reportButton = (label: string) => (
+    <button
+      type="button"
+      onClick={() => setFlow({ type: 'report' })}
+      disabled={!locationConfirmed}
+      className="press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-navy px-6 text-sm font-bold text-white transition-colors hover:bg-amber hover:text-navy-950 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-navy disabled:hover:text-white"
+    >
+      <Camera className="h-4 w-4" aria-hidden="true" />
+      {label}
+    </button>
+  );
 
   return (
     <div className="space-y-6">
-      {/* 1. Eyewitness Report Action Banner (Matches OverviewTab Aesthetic) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-line bg-white p-6 sm:p-7">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy text-amber shrink-0">
-            <Camera className="h-6 w-6" />
+      {/* Call to action */}
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:p-7">
+        <div className="flex items-start gap-3.5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy text-amber">
+            <Camera className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
-            <h4 className="text-base font-bold text-navy tracking-tight">Have you seen this project in person?</h4>
-            <p className="text-xs text-gray-500 font-medium mt-0.5">
-              Send a photo and tell your community what you saw. It helps everyone know what’s really happening.
-            </p>
+            <h3 className="text-base font-bold tracking-tight text-navy">{t.ctaTitle}</h3>
+            <p className="mt-0.5 text-sm text-ink-muted">{t.ctaBody}</p>
+            {!locationConfirmed && (
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-amber-ink">
+                <MapPinOff className="h-3.5 w-3.5" aria-hidden="true" /> {t.locationOff}
+              </p>
+            )}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsReviewModalOpen(true)}
-          className="press inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-navy px-6 py-2.5 text-xs font-bold text-white hover:bg-amber hover:text-navy-950 transition-colors shrink-0"
-        >
-          <Camera className="h-4 w-4" />
-          <span>Send a Report</span>
-        </button>
+        <div className="flex flex-col items-stretch gap-2 sm:items-end">
+          {reportButton(t.ctaButton)}
+          <LangToggle lang={lang} onChange={setLang} />
+        </div>
       </div>
 
-      {/* 2. Quick Metrics Grid (2 Prominent Cards matching OverviewTab) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Star Rating Breakdown */}
-        <div className="rounded-2xl border border-line bg-white p-6 sm:p-7 space-y-4">
-          <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-            <Star className="h-5 w-5 text-amber fill-amber" />
-            <h4 className="text-sm font-bold text-ink">
-              What people think
-            </h4>
+      {/* Summary */}
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="space-y-4 rounded-2xl border border-line bg-surface p-6 sm:p-7">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                <AlertTriangle className="h-4 w-4 text-signal" aria-hidden="true" /> {t.problems}
+              </div>
+              <p className="tabular mt-2 text-3xl font-bold text-navy">{summary?.problems ?? 0}</p>
+            </div>
+            <div>
+              <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                <ClipboardCheck className="h-4 w-4 text-navy" aria-hidden="true" /> {t.checks}
+              </div>
+              <p className="tabular mt-2 text-3xl font-bold text-navy">{summary?.checks ?? 0}</p>
+            </div>
           </div>
-
-          <div className="flex items-baseline gap-3 mb-1">
-            <span className="text-3xl font-bold text-navy">
-              {avgRating.toFixed(1)}
-            </span>
-            <div className="flex items-center gap-0.5">
+          <div className="flex items-center gap-2 border-t border-line pt-4 text-sm text-ink-muted">
+            <div className="flex items-center gap-0.5" aria-hidden="true">
               {[1, 2, 3, 4, 5].map((s) => (
-                <Star
-                  key={s}
-                  className={`h-4 w-4 ${
-                    s <= Math.round(avgRating)
-                      ? 'text-amber fill-amber'
-                      : 'text-gray-200'
-                  }`}
-                />
+                <Star key={s} className={`h-4 w-4 ${summary?.avgRating && s <= Math.round(summary.avgRating) ? 'fill-amber text-amber' : 'text-line'}`} />
               ))}
             </div>
-            <span className="text-xs text-gray-400">({totalReviews} reviews)</span>
+            <span>{summary?.avgRating != null ? t.ratingOf(summary.avgRating, summary.checks) : t.noRating}</span>
           </div>
+        </div>
 
-          <div className="space-y-2">
-            {starCounts.map((sc) => (
-              <div key={sc.stars} className="flex items-center gap-2.5 text-xs">
-                <span className="w-5 text-gray-500 font-bold">{sc.stars}★</span>
-                <div className="h-2 flex-1 rounded-full bg-gray-100 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-amber transition-all"
-                    style={{ width: `${sc.pct}%` }}
-                  />
-                </div>
-                <span className="w-8 text-right text-[11px] text-gray-400">
-                  {sc.count}
-                </span>
-              </div>
+        <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-line bg-surface p-6 sm:p-7">
+          <div>
+            <div className="mb-4 flex items-center gap-2 text-sm font-bold text-ink">
+              <Users className="h-5 w-5 text-navy" aria-hidden="true" /> {t.seenVsReported}
+            </div>
+            <div className="space-y-4">
+              <Bar label={t.dpwhSays} value={project.progress} tone="bg-navy" />
+              <Bar label={t.citizensSay} value={citizenProgress} tone="bg-emerald-500" empty={t.noData} />
+            </div>
+          </div>
+          {gap && (
+            <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-ink">
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t.gapWarning}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Feed */}
+      <section className="space-y-4" aria-labelledby="reports-heading">
+        <h3 id="reports-heading" className="text-sm font-bold text-ink">
+          {t.feed(total)}
+        </h3>
+
+        {isLoading ? (
+          <div className="space-y-4" aria-busy="true">
+            {[0, 1].map((i) => (
+              <div key={i} className="h-40 animate-pulse rounded-2xl border border-line bg-surface" />
             ))}
           </div>
-        </div>
-
-        {/* Physical Progress Perception Contrast */}
-        <div className="rounded-2xl border border-line bg-white p-6 sm:p-7 flex flex-col justify-between space-y-4">
-          <div>
-            <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-4">
-              <Users className="h-5 w-5 text-navy" />
-              <h4 className="text-sm font-bold text-ink">
-                What people saw vs. what DPWH reports
-              </h4>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between text-xs font-bold mb-1.5">
-                  <span className="text-gray-500">DPWH says done</span>
-                  <span className="tabular text-navy font-bold">{Math.round(project.progress)}%</span>
-                </div>
-                <div className="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-navy transition-all duration-500"
-                    style={{ width: `${Math.min(100, project.progress)}%` }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs font-bold mb-1.5">
-                  <span className="text-gray-500">Citizens say done</span>
-                  <span className="tabular text-emerald-700 font-bold">
-                    {avgPerceivedProgress !== null ? `${avgPerceivedProgress}%` : 'No data'}
-                  </span>
-                </div>
-                <div className="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                    style={{ width: `${avgPerceivedProgress || 0}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {avgPerceivedProgress !== null &&
-            project.progress - avgPerceivedProgress >= 25 && (
-              <div className="flex items-center gap-2 rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs font-medium text-amber-900">
-                <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" />
-                <span>People who visited say much less work is done than DPWH reports.</span>
-              </div>
-            )}
-        </div>
-      </div>
-
-      {/* 3. Verified Eyewitness Reports Feed */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h4 className="text-sm font-bold text-ink">
-            Citizen reports ({totalReviews})
-          </h4>
-        </div>
-
-        {reviews.length > 0 ? (
-          <Stagger className="space-y-4">
-            {reviews.map((r) => {
-              const extraCorroborations = corroborations[r.id] || 0;
-              const totalCorroborations = (r.corroborations || 0) + extraCorroborations;
-              const hasCorroborated = corroboratedSet.has(r.id);
-
-              return (
-                <StaggerItem
-                  key={r.id}
-                  className="rounded-2xl border border-line bg-white p-6 space-y-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-0.5">
-                        {[1, 2, 3, 4, 5].map((s) => (
-                          <Star
-                            key={s}
-                            className={`h-4 w-4 ${
-                              s <= Math.round(r.rating)
-                                ? 'text-amber fill-amber'
-                                : 'text-gray-200'
-                            }`}
-                          />
-                        ))}
-                      </div>
-
-                      {/* Distance Badge */}
-                      {r.distanceKm !== null && r.distanceKm !== undefined && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700 border border-slate-200">
-                          <MapPin className="h-3 w-3 text-navy" />
-                          <span>{formatDistance(r.distanceKm)}</span>
-                        </span>
-                      )}
-
-                      {/* Active Workers Tag */}
-                      {r.workersActive !== null && r.workersActive !== undefined && (
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
-                            r.workersActive
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-rose-50 text-rose-800 border-rose-200'
-                          }`}
-                        >
-                          {r.workersActive ? 'Workers seen' : 'No workers seen'}
-                        </span>
-                      )}
-                    </div>
-
-                    <span className="text-[11px] text-gray-400">
-                      {formatDate(r.createdAt)}
-                    </span>
-                  </div>
-
-                  <p className="text-xs sm:text-sm text-gray-800 leading-relaxed font-medium">
-                    {r.comment}
-                  </p>
-
-                  {/* Photo attachment if available */}
-                  {r.photoUrl && (
-                    <div className="pt-1">
-                      <a
-                        href={r.photoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-block rounded-2xl overflow-hidden border border-gray-200 hover:border-navy transition-colors"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={r.photoUrl}
-                          alt="Photo from a citizen at the project site"
-                          className="h-36 w-56 object-cover"
-                        />
-                      </a>
-                    </div>
-                  )}
-
-                  {/* Corroboration Action Button */}
-                  <div className="flex items-center justify-between pt-3 border-t border-gray-100 text-xs">
-                    <button
-                      onClick={() => handleCorroborate(r.id)}
-                      disabled={hasCorroborated}
-                      className={`press inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors border ${
-                        hasCorroborated
-                          ? 'text-navy bg-blue-50 border-blue-200 cursor-default'
-                          : 'text-gray-600 bg-gray-50 border-gray-200 hover:border-amber hover:text-navy-950 hover:bg-amber-50/50'
-                      }`}
-                    >
-                      <ThumbsUp className="h-3.5 w-3.5" />
-                      <span>
-                        {hasCorroborated ? 'You saw this too' : 'I saw this too'} (
-                        {totalCorroborations})
-                      </span>
-                    </button>
-                  </div>
-                </StaggerItem>
-              );
-            })}
-          </Stagger>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-gray-300 p-12 text-center bg-white space-y-2">
-            <MessageSquare className="mx-auto h-10 w-10 text-gray-300 mb-2" />
-            <p className="text-base font-bold text-navy">
-              No citizen reports yet
-            </p>
-            <p className="text-xs text-gray-500 font-medium max-w-sm mx-auto mb-4">
-              Are you located near this project site in {project.location?.source === 'unknown' ? 'the area' : project.location?.province || project.province?.name || 'the area'}?
-              Help your community: take a photo of the site and tell us what you see.
-            </p>
-            <button
-              onClick={() => setIsReviewModalOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-navy px-6 py-2.5 text-xs font-bold text-white hover:bg-amber hover:text-navy-950 transition-colors"
-            >
-              <Camera className="h-4 w-4" />
-              <span>Send the First Report</span>
+        ) : isError ? (
+          <div className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-muted">
+            <p>{t.loadError}</p>
+            <button type="button" onClick={() => refetch()} className="mt-2 min-h-11 font-semibold text-navy hover:underline">
+              {t.retry}
             </button>
           </div>
+        ) : reports.length > 0 ? (
+          <>
+            <Stagger className="space-y-4">
+              {reports.map((r) => (
+                <StaggerItem key={r.id}>
+                  <ReportCard
+                    report={r}
+                    lang={lang}
+                    extraWitnesses={confirmed[r.id]}
+                    onSawToo={locationConfirmed ? () => setFlow({ type: 'corroborate', reportId: r.id }) : undefined}
+                  />
+                </StaggerItem>
+              ))}
+            </Stagger>
+            {hasNextPage && (
+              <button
+                type="button"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+                className="press mx-auto flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-6 text-sm font-semibold text-navy hover:border-navy"
+              >
+                {isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {t.showMore}
+              </button>
+            )}
+          </>
+        ) : (
+          <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-12 text-center">
+            <MessageSquare className="mx-auto mb-2 h-10 w-10 text-line" aria-hidden="true" />
+            <p className="text-base font-bold text-navy">{t.emptyTitle}</p>
+            <p className="mx-auto mb-4 max-w-sm text-sm text-ink-muted">{t.emptyBody}</p>
+            <div className="flex justify-center">{reportButton(t.ctaFirst)}</div>
+          </div>
         )}
-      </div>
+      </section>
 
-      {/* Review Modal Trigger */}
-      {isReviewModalOpen && (
-        <ReviewModal
-          isOpen={isReviewModalOpen}
+      {flow && (
+        <ReportFlow
           projectId={project.id}
           projectName={project.name}
           projectLat={project.gpsLat}
           projectLng={project.gpsLng}
-          onClose={() => setIsReviewModalOpen(false)}
-          onSuccess={() => {
-            setIsReviewModalOpen(false);
-            if (onReviewSubmitted) onReviewSubmitted();
+          mode={flow}
+          lang={lang}
+          onLangChange={setLang}
+          onClose={() => setFlow(null)}
+          onDone={({ witnesses }) => {
+            if (flow.type === 'corroborate' && typeof witnesses === 'number') {
+              setConfirmed((prev) => ({ ...prev, [flow.reportId]: witnesses }));
+            }
           }}
         />
       )}
     </div>
+  );
+}
+
+function Bar({ label, value, tone, empty }: { label: string; value: number | null; tone: string; empty?: string }) {
+  return (
+    <div>
+      <div className="mb-1.5 flex justify-between text-xs font-bold">
+        <span className="text-ink-muted">{label}</span>
+        <span className="tabular text-navy">{value !== null ? `${Math.round(value)}%` : empty}</span>
+      </div>
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-sunken">
+        <div className={`h-full rounded-full ${tone} transition-all duration-500`} style={{ width: `${Math.min(100, value ?? 0)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function ReportCard({
+  report: r,
+  lang,
+  extraWitnesses,
+  onSawToo,
+}: {
+  report: PublicReport;
+  lang: SummaryLang;
+  /** Witness count returned after this visitor confirmed the report. */
+  extraWitnesses?: number;
+  onSawToo?: () => void;
+}) {
+  const t = T[lang];
+  const witnesses = extraWitnesses ?? r.witnesses;
+  const youConfirmed = extraWitnesses !== undefined;
+
+  return (
+    <article className="space-y-3 rounded-2xl border border-line bg-surface p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {r.kind === 'PROBLEM' ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-signal-50 px-2.5 py-0.5 text-xs font-bold text-signal">
+              <AlertTriangle className="h-3 w-3" aria-hidden="true" /> {t.problem}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-bold text-navy">
+              <ClipboardCheck className="h-3 w-3" aria-hidden="true" /> {t.check}
+            </span>
+          )}
+          {r.severity && (
+            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${SEVERITY_CLASS[r.severity] ?? SEVERITY_CLASS.low}`}>
+              {t.severity[r.severity] ?? r.severity}
+            </span>
+          )}
+          {r.rating !== null && (
+            <span className="inline-flex items-center gap-0.5" aria-label={`${r.rating}/5`}>
+              {[1, 2, 3, 4, 5].map((s) => (
+                <Star key={s} className={`h-4 w-4 ${s <= r.rating! ? 'fill-amber text-amber' : 'text-line'}`} aria-hidden="true" />
+              ))}
+            </span>
+          )}
+          {r.previousReportId && (
+            <span className="rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold text-ink-muted">{t.followUp}</span>
+          )}
+        </div>
+        <time dateTime={r.createdAt} className="text-xs text-ink-subtle">
+          {formatDate(r.createdAt)}
+        </time>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="inline-flex items-center gap-1 font-semibold text-emerald-800">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> {r.verified ? t.verified : t.legacy}
+        </span>
+        {r.distance && (
+          <span className="inline-flex items-center gap-1 text-ink-muted">
+            <MapPin className="h-3.5 w-3.5 text-navy" aria-hidden="true" /> {t.distance[r.distance]}
+          </span>
+        )}
+        {r.workersSeen !== null && (
+          <span className={r.workersSeen ? 'text-emerald-800' : 'text-signal'}>{r.workersSeen ? t.workersYes : t.workersNo}</span>
+        )}
+        {r.progressEstimate !== null && <span className="tabular text-ink-muted">{t.looksDone(r.progressEstimate)}</span>}
+      </div>
+
+      {r.issueTypes.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {r.issueTypes.map((i) => (
+            <li key={i} className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink">
+              {ISSUE_LABELS[i as IssueType]?.[lang] ?? i}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink">{r.comment}</p>
+
+      {r.photos.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {r.photos.map((p, i) => (
+            <a
+              key={p.url}
+              href={p.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block overflow-hidden rounded-xl border border-line transition-colors hover:border-navy"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={p.url}
+                alt={t.photoAlt(i + 1)}
+                width={p.width}
+                height={p.height}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[4/3] h-auto w-full object-cover"
+              />
+            </a>
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs">
+        <span className="inline-flex items-center gap-1 text-ink-muted">
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {t.witnesses(witnesses)}
+        </span>
+        {onSawToo && (
+          <button
+            type="button"
+            onClick={onSawToo}
+            disabled={youConfirmed}
+            className={`press inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors ${
+              youConfirmed ? 'cursor-default border-navy-200 bg-navy-50 text-navy' : 'border-line bg-surface text-ink hover:border-amber hover:bg-amber-50'
+            }`}
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
+            {youConfirmed ? t.youSaw : t.sawToo}
+          </button>
+        )}
+      </div>
+    </article>
   );
 }

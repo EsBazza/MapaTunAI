@@ -1,0 +1,178 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { upload, uploadPresigned } from '@vercel/blob/client';
+import { Camera, Loader2, RotateCw, X } from 'lucide-react';
+import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, MAX_PHOTOS, originalPhotoPathname } from '@/lib/reports/constants';
+import type { ReportFlowStrings } from './strings';
+
+export interface PhotoItem {
+  id: string;
+  file: File;
+  previewUrl: string;
+  status: 'uploading' | 'done' | 'error';
+  progress: number;
+  pathname?: string;
+}
+
+const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+let uploadModePromise: Promise<'client-token' | 'presigned' | null> | null = null;
+function getUploadMode() {
+  uploadModePromise ??= fetch('/api/reports/upload', { cache: 'no-store' })
+    .then((r) => r.json())
+    .then((j: { mode?: 'client-token' | 'presigned' | null }) => j.mode ?? null)
+    .catch(() => {
+      uploadModePromise = null;
+      return null;
+    });
+  return uploadModePromise;
+}
+
+interface PhotosStepProps {
+  t: ReportFlowStrings;
+  projectId: string;
+  reporterId: string;
+  photos: PhotoItem[];
+  setPhotos: (update: (prev: PhotoItem[]) => PhotoItem[]) => void;
+  onError: (message: string | null) => void;
+}
+
+export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos, onError }: PhotosStepProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Free preview URLs when the step goes away.
+  const photosRef = useRef(photos);
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
+  useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl)), []);
+
+  const patch = (id: string, change: Partial<PhotoItem>) =>
+    setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...change } : p)));
+
+  const startUpload = async (item: PhotoItem) => {
+    patch(item.id, { status: 'uploading', progress: 0 });
+    try {
+      const mode = await getUploadMode();
+      if (!mode) throw new Error('uploads unavailable');
+      const pathname = originalPhotoPathname(projectId, reporterId, crypto.randomUUID(), EXT[item.file.type]);
+      const options = {
+        access: 'private' as const,
+        handleUploadUrl: '/api/reports/upload',
+        contentType: item.file.type,
+        onUploadProgress: ({ percentage }: { percentage: number }) => patch(item.id, { progress: Math.round(percentage) }),
+      };
+      const res = mode === 'client-token' ? await upload(pathname, item.file, options) : await uploadPresigned(pathname, item.file, options);
+      patch(item.id, { status: 'done', progress: 100, pathname: res.pathname });
+    } catch (err) {
+      console.warn('[report] photo upload failed:', err instanceof Error ? err.message : err);
+      patch(item.id, { status: 'error' });
+    }
+  };
+
+  const addFiles = (files: FileList | null) => {
+    if (!files) return;
+    onError(null);
+    const room = MAX_PHOTOS - photos.length;
+    const list = Array.from(files);
+    if (list.length > room) onError(t.photoLimit);
+    const accepted: PhotoItem[] = [];
+    for (const file of list.slice(0, Math.max(0, room))) {
+      if (!(ALLOWED_PHOTO_TYPES as readonly string[]).includes(file.type)) {
+        onError(t.photoWrongType);
+        continue;
+      }
+      if (file.size > MAX_PHOTO_BYTES) {
+        onError(t.photoTooBig);
+        continue;
+      }
+      accepted.push({ id: crypto.randomUUID(), file, previewUrl: URL.createObjectURL(file), status: 'uploading', progress: 0 });
+    }
+    if (accepted.length === 0) return;
+    setPhotos((prev) => [...prev, ...accepted]);
+    accepted.forEach((item) => void startUpload(item));
+  };
+
+  const remove = (item: PhotoItem) => {
+    URL.revokeObjectURL(item.previewUrl);
+    setPhotos((prev) => prev.filter((p) => p.id !== item.id));
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h3 className="text-lg font-bold text-ink">{t.photosTitle}</h3>
+        <p className="mt-1 text-sm text-ink-muted">{t.photosBody}</p>
+      </div>
+
+      <ul className="grid grid-cols-2 gap-3" aria-live="polite">
+        {photos.map((p) => (
+          <li key={p.id} className="relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-sunken">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={p.previewUrl} alt="" className="h-full w-full object-cover" />
+            {p.status === 'uploading' && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-navy-950/60 text-xs font-semibold text-white">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                <span>{t.uploading(p.progress)}</span>
+                <div className="h-1 w-3/4 overflow-hidden rounded-full bg-white/30">
+                  <div className="h-full bg-amber transition-[width] duration-200" style={{ width: `${p.progress}%` }} />
+                </div>
+              </div>
+            )}
+            {p.status === 'error' && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-signal/75 text-xs font-semibold text-white">
+                <span>{t.uploadFailed}</span>
+                <button
+                  type="button"
+                  onClick={() => void startUpload(p)}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3 text-signal"
+                >
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" /> {t.retry}
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => remove(p)}
+              aria-label={t.remove}
+              className="absolute right-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+
+        {photos.length < MAX_PHOTOS && (
+          <li>
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line bg-surface text-sm font-semibold text-navy transition-colors hover:border-navy hover:bg-navy-50"
+            >
+              <Camera className="h-6 w-6" aria-hidden="true" />
+              <span>{photos.length === 0 ? t.takePhoto : t.addPhoto}</span>
+              <span className="text-xs font-normal text-ink-subtle">
+                {photos.length}/{MAX_PHOTOS}
+              </span>
+            </button>
+          </li>
+        )}
+      </ul>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept={ALLOWED_PHOTO_TYPES.join(',')}
+        multiple
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          addFiles(e.target.files);
+          e.target.value = '';
+        }}
+      />
+    </div>
+  );
+}

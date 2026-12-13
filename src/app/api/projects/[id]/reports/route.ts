@@ -16,7 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { page, limit, skip } = parsePagination(new URL(request.url).searchParams, { defaultLimit: 20, maxLimit: 50 });
     const where = { projectId, status: 'PUBLISHED' as const };
 
-    const [rows, total, stats] = await Promise.all([
+    const [rows, total, stats, progress] = await Promise.all([
       prisma.citizenReport.findMany({
         where,
         orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
@@ -26,6 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       }),
       prisma.citizenReport.count({ where }),
       prisma.citizenReport.groupBy({ by: ['kind'], where, _count: { _all: true }, _avg: { rating: true } }),
+      prisma.citizenReport.aggregate({ where: { ...where, progressEstimate: { not: null } }, _avg: { progressEstimate: true }, _count: { progressEstimate: true } }),
     ]);
 
     const problems = stats.find((s) => s.kind === 'PROBLEM')?._count._all ?? 0;
@@ -38,6 +39,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           problems,
           checks: checks?._count._all ?? 0,
           avgRating: checks?._avg.rating != null ? Math.round(checks._avg.rating * 10) / 10 : null,
+          avgProgress: progress._avg.progressEstimate != null ? Math.round(progress._avg.progressEstimate) : null,
+          progressReports: progress._count.progressEstimate,
         },
         pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       },

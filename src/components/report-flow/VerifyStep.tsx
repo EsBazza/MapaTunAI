@@ -1,0 +1,170 @@
+'use client';
+
+import { useState } from 'react';
+import { Loader2, ShieldCheck } from 'lucide-react';
+import { normalizePhPhone } from '@/lib/reporter/phone';
+import type { ReportFlowStrings } from './strings';
+import { postJson, useCountdown } from './hooks';
+
+interface VerifyStepProps {
+  t: ReportFlowStrings;
+  onVerified: (reporterId: string) => void;
+}
+
+const RESEND_SECONDS = 60;
+
+/** Phone number, then the 6-digit code. Sets the 30-day cookie on success. */
+export default function VerifyStep({ t, onVerified }: VerifyStepProps) {
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [stage, setStage] = useState<'phone' | 'code'>('phone');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [masked, setMasked] = useState('');
+  const [ttl, setTtl] = useState(5);
+  const [demoCode, setDemoCode] = useState<string | null>(null);
+  const [resendIn, setResendIn] = useCountdown();
+
+  const validPhone = normalizePhPhone(phone) !== null;
+
+  const sendCode = async () => {
+    setError(null);
+    setBusy(true);
+    const res = await postJson<{ maskedPhone?: string; ttlMinutes?: number; code?: string }>('/api/verify/start', { phone });
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.data.error ?? (res.status === 0 ? t.networkError : t.genericError));
+      return;
+    }
+    setMasked(res.data.maskedPhone ?? phone);
+    setTtl(res.data.ttlMinutes ?? 5);
+    setDemoCode(res.data.code ?? null);
+    setCode('');
+    setStage('code');
+    setResendIn(RESEND_SECONDS);
+  };
+
+  const confirm = async () => {
+    setError(null);
+    setBusy(true);
+    const res = await postJson<{ reporterId?: string; attemptsLeft?: number }>('/api/verify/confirm', { phone, code });
+    setBusy(false);
+    if (res.ok && res.data.reporterId) {
+      onVerified(res.data.reporterId);
+      return;
+    }
+    if (res.data.reason === 'invalid' && typeof res.data.attemptsLeft === 'number') {
+      setError(t.attemptsLeft(res.data.attemptsLeft));
+    } else {
+      setError(res.data.error ?? (res.status === 0 ? t.networkError : t.genericError));
+    }
+    if (res.data.reason === 'locked' || res.data.reason === 'expired') setCode('');
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h3 className="text-lg font-bold text-ink">{t.verifyTitle}</h3>
+        <p className="mt-1 text-sm text-ink-muted">{t.verifyBody}</p>
+      </div>
+
+      {stage === 'phone' ? (
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (validPhone && !busy) void sendCode();
+          }}
+        >
+          <label className="block text-sm font-semibold text-ink" htmlFor="rf-phone">
+            {t.phoneLabel}
+          </label>
+          <input
+            id="rf-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder={t.phonePlaceholder}
+            className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20"
+          />
+          <button
+            type="submit"
+            disabled={!validPhone || busy}
+            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-navy px-6 text-sm font-bold text-white transition-colors hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {busy ? t.sending : t.sendCode}
+          </button>
+        </form>
+      ) : (
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (code.length === 6 && !busy) void confirm();
+          }}
+        >
+          <label className="block text-sm font-semibold text-ink" htmlFor="rf-code">
+            {t.codeLabel(masked)}
+          </label>
+          <input
+            id="rf-code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]*"
+            maxLength={6}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            className="tabular w-full rounded-xl border border-line bg-surface px-4 py-3 text-center text-2xl font-bold tracking-[0.4em] text-ink focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20"
+            autoFocus
+          />
+          <p className="text-xs text-ink-subtle">{t.codeExpires(ttl)}</p>
+          {demoCode && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-ink">{t.demoCode(demoCode)}</p>
+          )}
+          <button
+            type="submit"
+            disabled={code.length !== 6 || busy}
+            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-navy px-6 text-sm font-bold text-white transition-colors hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {busy ? t.confirming : t.confirmCode}
+          </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <button
+              type="button"
+              onClick={() => {
+                setStage('phone');
+                setError(null);
+              }}
+              className="min-h-11 font-medium text-navy underline-offset-2 hover:underline"
+            >
+              {t.changeNumber}
+            </button>
+            <button
+              type="button"
+              disabled={resendIn > 0 || busy}
+              onClick={() => void sendCode()}
+              className="min-h-11 font-medium text-navy underline-offset-2 hover:underline disabled:text-ink-subtle disabled:no-underline"
+            >
+              {resendIn > 0 ? t.resendIn(resendIn) : t.resend}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {error && (
+        <p role="alert" className="rounded-lg border border-signal/20 bg-signal-50 px-3 py-2 text-sm font-medium text-signal">
+          {error}
+        </p>
+      )}
+
+      <p className="flex gap-2 rounded-xl bg-sunken px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-navy" aria-hidden="true" />
+        <span>{t.verifyPrivacy}</span>
+      </p>
+    </div>
+  );
+}

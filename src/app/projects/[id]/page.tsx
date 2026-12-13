@@ -6,6 +6,7 @@ import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/r
 import { SiteFooter } from '@/components/site-footer';
 import { MapPin, Building2, Share2, ExternalLink, FileText, ChevronRight, ShieldAlert, RotateCw, Link2, Check } from 'lucide-react';
 import { useProject, type ProjectDetailData } from '@/hooks/use-projects';
+import { useProjectReports } from '@/hooks/use-reports';
 import { formatDate, cleanContractorName } from '@/lib/format';
 import { getDocumentUrl } from '@/lib/documents';
 import { CountUp, EASE_OUT, FadeIn, Shimmer } from '@/components/motion';
@@ -215,6 +216,8 @@ function LoadingState({ id }: { id: string }) {
 export default function ProjectPage({ params }: PageProps) {
   const { id } = use(params);
   const { data: project, isLoading, error, refetch, isRefetching } = useProject(id);
+  // Shares its cache with the Citizen reports tab, so this costs one request.
+  const { reports: citizenReports, summary: reportSummary } = useProjectReports(project?.id);
   const reduce = useReducedMotion();
   const [activeTab, setActiveTab] = useState<TabType>(readHashTab);
 
@@ -260,7 +263,7 @@ export default function ProjectPage({ params }: PageProps) {
 
   const tabs: Array<{ id: TabType; label: string; count?: number }> = [
     { id: 'overview', label: 'Overview' },
-    { id: 'community', label: 'Citizen reports', count: project.reviews?.length || 0 },
+    { id: 'community', label: 'Citizen reports', count: reportSummary?.total ?? 0 },
   ];
 
   return (
@@ -400,12 +403,12 @@ export default function ProjectPage({ params }: PageProps) {
             completionDate={project.completionDate}
             status={project.status}
             progress={project.progress}
-            reports={(project.reviews || []).map((r) => ({ id: r.id, createdAt: r.createdAt }))}
+            reports={citizenReports.map((r) => ({ id: r.id, createdAt: r.createdAt }))}
           />
-          <OverviewTab project={project} />
+          <OverviewTab project={project} citizenProgress={reportSummary?.avgProgress ?? null} />
         </div>
         <div role="tabpanel" id="panel-community" aria-labelledby="tab-community" hidden={activeTab !== 'community'}>
-          <CommunityTab project={project} onReviewSubmitted={() => refetch()} />
+          <CommunityTab project={project} />
         </div>
       </main>
       <SiteFooter className="mt-16" />

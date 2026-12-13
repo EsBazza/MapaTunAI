@@ -12,9 +12,11 @@ const LANG_KEY = 'mapatunai:summary-lang';
 
 interface OverviewTabProps {
   project: ProjectDetailData;
+  /** Average "looks N% done" from published citizen reports, or null. */
+  citizenProgress: number | null;
 }
 
-export default function OverviewTab({ project }: OverviewTabProps) {
+export default function OverviewTab({ project, citizenProgress }: OverviewTabProps) {
   // One language choice for every written explanation on this tab.
   // Rendered only after the project loads on the client, so reading storage here is safe.
   const [lang, setLang] = useState<SummaryLang>(() => {
@@ -36,10 +38,6 @@ export default function OverviewTab({ project }: OverviewTabProps) {
 
   const [satView, setSatView] = useState<SatView>('compare');
 
-  const seen = (project.reviews || [])
-    .map((r) => r.progressRating)
-    .filter((v): v is number => typeof v === 'number');
-  const citizenProgress = seen.length ? Math.round(seen.reduce((a, b) => a + b, 0) / seen.length) : null;
 
   return (
     <div className="space-y-6">

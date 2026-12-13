@@ -8,7 +8,9 @@ export async function GET() {
   try {
     const session = await getReporterSession();
     return Response.json(
-      session ? { verified: true, expiresAt: session.expiresAt.toISOString() } : { verified: false },
+      session
+        ? { verified: true, reporterId: session.reporterId, expiresAt: session.expiresAt.toISOString() }
+        : { verified: false },
       { headers: NO_STORE }
     );
   } catch (error) {
