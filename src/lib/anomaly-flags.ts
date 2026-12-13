@@ -22,7 +22,8 @@ export function computeAnomalyFlags(
     lastActivityAt?: Date | string | null;
   },
   latestUpdate: { createdAt: Date } | null,
-  commentCount: number
+  /** Published citizen reports on the project. */
+  citizenReportCount: number
 ): AnomalyFlags {
   const now = new Date();
   const status = normalizeStatus(project.status);
@@ -41,11 +42,11 @@ export function computeAnomalyFlags(
     project.progress < 100 &&
     daysSinceUpdate >= STALLED_DAYS;
 
-  // flagNeverStarted: start date passed, progress = 0, no comments
+  // flagNeverStarted: start date passed, progress = 0, no citizen reports
   const flagNeverStarted =
     new Date(project.startDate) < now &&
     project.progress === 0 &&
-    commentCount === 0;
+    citizenReportCount === 0;
 
   // flagOverdue: completion date passed, not completed
   const flagOverdue =
@@ -120,7 +121,6 @@ export function computeRiskScore(
     | 'flagOverpaid'
     | 'startDate'
   > & {
-    reviews?: Array<{ phoneVerified: boolean; rating: number }>;
     /** Pass only PUBLISHED, verified reports (see RISK_REPORT_QUERY). */
     citizenReports?: Array<{ kind: 'PROBLEM' | 'CHECK'; rating: number | null; aiSeverity: string | null }>;
   }
@@ -163,15 +163,14 @@ export function computeRiskScore(
     score += 10;
   }
 
-  // 6. Verified negative citizen reports (up to 5 points): legacy reviews rated <= 2,
-  // and v2 problem reports triaged high/critical or checks rated <= 2.
-  const negativeReviews = (project.reviews ?? []).filter((r) => r.phoneVerified && r.rating <= 2).length;
+  // 6. Verified negative citizen reports (up to 5 points): problem reports
+  // triaged high/critical, or checks rated <= 2.
   const negativeReports = (project.citizenReports ?? []).filter(
     (r) =>
       (r.kind === 'PROBLEM' && (r.aiSeverity === 'high' || r.aiSeverity === 'critical')) ||
       (r.rating != null && r.rating <= 2)
   ).length;
-  score += Math.min(5, (negativeReviews + negativeReports) * 2);
+  score += Math.min(5, negativeReports * 2);
 
   return Math.min(100, Math.max(0, score));
 }

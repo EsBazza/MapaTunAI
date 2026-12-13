@@ -146,8 +146,8 @@ async function upsertProjects(projects: DPWHProject[], source: string): Promise<
       // Note: AgencyUpdate model removed in Phase 1 cleanup
       const latestUpdate = null;
 
-      const commentCount = await prisma.comment.count({
-        where: { projectId: p.contractId },
+      const citizenReportCount = await prisma.citizenReport.count({
+        where: { projectId: p.contractId, status: 'PUBLISHED' },
       });
 
       const flags = computeAnomalyFlags(
@@ -160,7 +160,7 @@ async function upsertProjects(projects: DPWHProject[], source: string): Promise<
           budgetPHP: p.budget,
         },
         latestUpdate,
-        commentCount
+        citizenReportCount
       );
 
       try {

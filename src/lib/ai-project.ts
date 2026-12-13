@@ -11,21 +11,23 @@ export async function loadProjectForAi(projectId: string) {
     where: { id: projectId },
     include: {
       province: { include: { region: true } },
-      reviews: {
-        orderBy: { createdAt: 'desc' },
-        take: 50,
-        select: { rating: true, progressRating: true, workersActive: true, comment: true, phoneVerified: true },
-      },
       citizenReports: RISK_REPORT_QUERY,
     },
   });
   if (!project) return null;
+  const reports = await prisma.citizenReport.findMany({
+    where: { projectId, status: 'PUBLISHED' },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+    select: { rating: true, progressEstimate: true, workersSeen: true, comment: true },
+  });
 
   // Same location the rest of the site shows (GPS first, catch-all province ignored).
   const loc = displayLocation(project);
   const riskScore = computeRiskScore(project);
   const facts: SummaryFacts = buildFacts({
     ...project,
+    reports,
     name: cleanProjectTitle(project.name),
     provinceName: loc.source === 'unknown' ? null : loc.province,
     regionName: loc.source === 'unknown' ? null : loc.region,

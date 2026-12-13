@@ -117,28 +117,6 @@ export interface ProjectDetailData extends ProjectWithRelations {
   rawName?: string;
   avgRating?: number;
   reviewCount?: number;
-  reviews: Array<{
-    id: string;
-    rating: number;
-    progressRating?: number | null;
-    qualityRating?: number | null;
-    workersActive?: boolean | null;
-    comment: string;
-    photoUrl?: string | null;
-    phoneVerified: boolean;
-    distanceKm?: number | null;
-    corroborations: number;
-    createdAt: string;
-  }>;
-  comments: Array<{
-    id: string;
-    text: string;
-    severity: string;
-    rationale: string;
-    corroborationCount: number;
-    photoUrl: string | null;
-    createdAt: string;
-  }>;
   contractDocument?: {
     id: string;
     sourcePdfUrl: string;

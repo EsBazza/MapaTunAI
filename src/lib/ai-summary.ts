@@ -72,10 +72,11 @@ export interface SummaryFactsInput {
   flagNeverStarted: boolean;
   flagPaymentPending: boolean;
   riskScore: number;
-  reviews: Array<{
-    rating: number;
-    progressRating?: number | null;
-    workersActive?: boolean | null;
+  /** Published citizen reports, newest first. */
+  reports: Array<{
+    rating: number | null;
+    progressEstimate: number | null;
+    workersSeen: boolean | null;
     comment: string;
   }>;
 }
@@ -114,11 +115,11 @@ export function buildFacts(p: SummaryFactsInput): SummaryFacts {
   if (p.flagNeverStarted) flags.push('neverStarted');
   if (p.flagPaymentPending) flags.push('paymentPending');
 
-  const seen = p.reviews
-    .map((r) => r.progressRating)
+  const seen = p.reports
+    .map((r) => r.progressEstimate)
     .filter((v): v is number => typeof v === 'number');
-  const avgRating =
-    p.reviews.length > 0 ? p.reviews.reduce((s, r) => s + r.rating, 0) / p.reviews.length : null;
+  const ratings = p.reports.map((r) => r.rating).filter((v): v is number => typeof v === 'number');
+  const avgRating = ratings.length > 0 ? ratings.reduce((s, r) => s + r, 0) / ratings.length : null;
 
   return {
     name: p.name,
@@ -136,13 +137,13 @@ export function buildFacts(p: SummaryFactsInput): SummaryFacts {
     flags,
     riskScore: p.riskScore,
     warningLevel: getWarningLevel(p.riskScore),
-    reviewCount: p.reviews.length,
+    reviewCount: p.reports.length,
     avgRating: avgRating === null ? null : Math.round(avgRating * 10) / 10,
     avgSeenProgress: seen.length ? Math.round(seen.reduce((a, b) => a + b, 0) / seen.length) : null,
-    workersSeen: p.reviews.filter((r) => r.workersActive === true).length,
-    noWorkersSeen: p.reviews.filter((r) => r.workersActive === false).length,
+    workersSeen: p.reports.filter((r) => r.workersSeen === true).length,
+    noWorkersSeen: p.reports.filter((r) => r.workersSeen === false).length,
     // Cap length; these are untrusted citizen text.
-    comments: p.reviews.slice(0, 5).map((r) => r.comment.slice(0, 280)),
+    comments: p.reports.slice(0, 5).map((r) => r.comment.slice(0, 280)),
   };
 }
 

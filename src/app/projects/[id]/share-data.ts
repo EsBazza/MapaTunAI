@@ -42,7 +42,6 @@ export const getShareSummary = cache(async (id: string): Promise<ShareSummary | 
         flagNeverStarted: true,
         flagOverpaid: true,
         province: { select: { name: true, region: { select: { name: true } } } },
-        reviews: { select: { phoneVerified: true, rating: true } },
         citizenReports: RISK_REPORT_QUERY,
       },
     });

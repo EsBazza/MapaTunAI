@@ -81,8 +81,6 @@ model Project {
   syncSource         String?
   isLive             Boolean           @default(false)
   livestreamUrl      String?
-  comments           Comment[]
-  reviews            Review[]
   citizenReports     CitizenReport[]
   contractDocument   ContractDocument?
   newsArticles       NewsArticle[]
@@ -94,44 +92,6 @@ model Project {
   @@index([category])
   @@index([budgetPHP])
   @@index([flagOverdue, flagOverpaid, flagStalled, flagNeverStarted])
-}
-
-// ─── Citizen Engagement Models ──────────────────────────────
-
-model Review {
-  id             String   @id @default(cuid())
-  projectId      String
-  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  rating         Float // 1.0 to 5.0
-  progressRating Float? // Physical progress perception (0 - 100)
-  qualityRating  Float? // 1 - 5 stars
-  workersActive  Boolean? // Active vs Abandoned
-  comment        String
-  photoUrl       String?
-  phoneHash      String // SHA-256 hashed phone number
-  phoneVerified  Boolean  @default(false)
-  userLat        Float? // Reviewer GPS Latitude at submission
-  userLng        Float? // Reviewer GPS Longitude at submission
-  distanceKm     Float? // Calculated distance from project site in KM
-  corroborations Int      @default(0)
-  createdAt      DateTime @default(now())
-
-  @@unique([projectId, phoneHash])
-  @@index([projectId])
-  @@index([rating])
-}
-
-model Comment {
-  id                 String   @id @default(cuid())
-  projectId          String
-  project            Project  @relation(fields: [projectId], references: [id])
-  text               String
-  severity           String
-  rationale          String
-  phoneVerified      Boolean  @default(false)
-  corroborationCount Int      @default(0)
-  photoUrl           String?
-  createdAt          DateTime @default(now())
 }
 
 // ─── Contractor Models ──────────────────────────────────────
@@ -234,21 +194,6 @@ model Politician {
   position String
   district String
   term     String?
-}
-
-// ─── System Models ──────────────────────────────────────────
-
-model OtpCode {
-  id        String   @id @default(cuid())
-  phone     String
-  code      String
-  projectId String? // Specific project this OTP is requested for
-  expiresAt DateTime
-  used      Boolean  @default(false)
-  createdAt DateTime @default(now())
-
-  @@index([phone, code])
-  @@index([phone, projectId])
 }
 
 // ─── Citizen Report v2: verified reporters ─────────────────

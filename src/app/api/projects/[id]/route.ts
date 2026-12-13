@@ -5,28 +5,10 @@ import { displayLocation } from '@/lib/location';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { computeRiskScore } from '@/lib/anomaly-flags';
 import { isValidProjectId, jsonError } from '@/lib/api';
-import { PUBLIC_REVIEW_SELECT } from '@/lib/review-select';
 import { RISK_REPORT_QUERY } from '@/lib/reports/public';
 
 const PROJECT_INCLUDE = {
   province: { include: { region: true } },
-  comments: {
-    where: { phoneVerified: true },
-    orderBy: { createdAt: 'desc' },
-    select: {
-      id: true,
-      text: true,
-      severity: true,
-      rationale: true,
-      corroborationCount: true,
-      photoUrl: true,
-      createdAt: true,
-    },
-  },
-  reviews: {
-    orderBy: { createdAt: 'desc' },
-    select: PUBLIC_REVIEW_SELECT,
-  },
   contractDocument: { include: { engineerSignature: true } },
   // Only for the risk score; stripped from the response (reports have their own endpoint).
   citizenReports: RISK_REPORT_QUERY,

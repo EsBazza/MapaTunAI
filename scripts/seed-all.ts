@@ -735,7 +735,7 @@ async function main() {
       prisma.province.count(),
       prisma.project.count(),
       prisma.contractor.count(),
-      prisma.comment.count(),
+      prisma.citizenReport.count(),
       prisma.project.count({ where: { flagStalled: true } }),
       prisma.project.count({ where: { flagOverdue: true } }),
       prisma.project.count({ where: { flagOverpaid: true } }),
