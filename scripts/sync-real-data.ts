@@ -8,8 +8,7 @@ const prisma = new PrismaClient();
 async function syncRealData() {
   console.log('Connecting to database...');
   const allProvinces = await prisma.province.findMany();
-  const allRegions = await prisma.region.findMany();
-  const provinceLookup = buildProvinceLookup(allProvinces, allRegions);
+  const provinceLookup = buildProvinceLookup(allProvinces);
   const defaultProvince = allProvinces[0];
 
   if (!defaultProvince) {

@@ -480,17 +480,14 @@ async function fetchHuggingFaceProjects(targetCount: number): Promise<{ projects
 async function seedProjectsAndContractors(targetCount: number): Promise<{ projectsCount: number; contractorsCount: number }> {
   console.log(`\n[3/5] Fetching and Seeding ${targetCount}+ Projects...`);
 
-  // Load regions & provinces for normalization
-  const [regions, provinces] = await Promise.all([
-    prisma.region.findMany(),
-    prisma.province.findMany(),
-  ]);
+  // Load provinces for normalization
+  const provinces = await prisma.province.findMany();
 
   if (provinces.length === 0) {
     throw new Error('Provinces must be seeded before seeding projects.');
   }
 
-  const lookupProvince = buildProvinceLookup(provinces, regions);
+  const lookupProvince = buildProvinceLookup(provinces);
   const { projects: rawProjects, source } = await fetchHuggingFaceProjects(targetCount);
 
   console.log(`  -> Processing and upserting ${rawProjects.length} project records...`);

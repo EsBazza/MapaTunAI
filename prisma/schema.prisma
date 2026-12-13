@@ -27,22 +27,37 @@ enum Confidence {
   UNCONFIRMED
 }
 
+/// How a project's saved location was worked out (src/lib/location/resolve.ts).
+/// Only GPS and GPS_NEAR mean the coordinates are a real pin.
+enum LocationQuality {
+  GPS // real coordinates inside a province polygon
+  GPS_NEAR // real coordinates just off the coast, snapped to the nearest province
+  RECORD // no real pin; DPWH record province, consistent with the implementing office
+  OFFICE // no real pin; province inferred from the implementing office in the contract ID
+  NAME // no real pin; province named in the project title
+  REGION_ONLY // only the region is known
+  UNKNOWN
+  MANUAL // set by a person; the resolver never overwrites it
+}
+
 // ─── Geographic Models ──────────────────────────────────────
 
 model Region {
-  id        String     @id @default(cuid())
-  psgcCode  String     @unique
-  name      String     @unique
-  provinces Province[]
+  id               String     @id @default(cuid())
+  psgcCode         String     @unique
+  name             String     @unique
+  provinces        Province[]
+  resolvedProjects Project[]  @relation("ResolvedRegion")
 }
 
 model Province {
-  id       String    @id @default(cuid())
-  psgcCode String    @unique
-  name     String
-  regionId String
-  region   Region    @relation(fields: [regionId], references: [id])
-  projects Project[]
+  id               String    @id @default(cuid())
+  psgcCode         String    @unique
+  name             String
+  regionId         String
+  region           Region    @relation(fields: [regionId], references: [id])
+  projects         Project[] @relation("RecordProvince")
+  resolvedProjects Project[] @relation("ResolvedProvince")
 
   @@unique([name, regionId])
 }
@@ -52,10 +67,22 @@ model Province {
 model Project {
   id                 String            @id
   name               String
+  /// The province in the DPWH record (unreliable: see resolvedProvinceId).
   provinceId         String
-  province           Province          @relation(fields: [provinceId], references: [id])
+  province           Province          @relation("RecordProvince", fields: [provinceId], references: [id])
   gpsLat             Float
   gpsLng             Float
+  /// The location every page should use, saved by src/lib/location/resolve.ts.
+  resolvedProvinceId String?
+  resolvedProvince   Province?         @relation("ResolvedProvince", fields: [resolvedProvinceId], references: [id])
+  resolvedRegionId   String?
+  resolvedRegion     Region?           @relation("ResolvedRegion", fields: [resolvedRegionId], references: [id])
+  /// 10-digit PSGC of the city or municipality; exact-pin projects only.
+  resolvedCityPsgc   String?
+  locationQuality    LocationQuality   @default(UNKNOWN)
+  locationResolvedAt DateTime?
+  /// Raw DPWH implementing office from the record, e.g. "Quezon City DEO".
+  implementingOffice String?
   budgetPHP          Float
   amountPaid         Float             @default(0)
   progress           Float             @default(0)
@@ -87,6 +114,9 @@ model Project {
   updatedAt          DateTime          @updatedAt
 
   @@index([provinceId])
+  @@index([resolvedProvinceId])
+  @@index([resolvedRegionId])
+  @@index([locationQuality])
   @@index([gpsLat, gpsLng])
   @@index([status])
   @@index([category])

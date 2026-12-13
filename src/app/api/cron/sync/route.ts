@@ -4,6 +4,8 @@ import { env } from '@/lib/env';
 import { computeAnomalyFlags } from '@/lib/anomaly-flags';
 import { normalizeStatus } from '@/lib/status';
 import { buildProvinceLookup } from '@/lib/province-normalizer';
+import { loadLocationContext } from '@/lib/location/context';
+import { locationFields, manualLocationIds } from '@/lib/location/ingest';
 import { cleanContractorName, parseContractors } from '@/lib/format';
 import { DPWH_API_BASE, HF_DATASET_API, HF_DATASET_NAME, SYNC_DELAY_MS, SYNC_BATCH_SIZE } from '@/lib/constants';
 
@@ -115,12 +117,9 @@ async function fetchFromHuggingFace(): Promise<DPWHProject[] | null> {
 
 async function upsertProjects(projects: DPWHProject[], source: string): Promise<number> {
   // Load province lookup
-  const [regions, provinces] = await Promise.all([
-    prisma.region.findMany(),
-    prisma.province.findMany(),
-  ]);
-
-  const lookup = buildProvinceLookup(provinces, regions);
+  const provinces = await prisma.province.findMany();
+  const lookup = buildProvinceLookup(provinces);
+  const locations = await loadLocationContext(prisma);
   let upsertedCount = 0;
   const unmappedProvinces = new Set<string>();
   const contractorStats = new Map<string, { count: number; totalValue: number; totalProgress: number; overdueCount: number; terminatedCount: number }>();
@@ -128,13 +127,23 @@ async function upsertProjects(projects: DPWHProject[], source: string): Promise<
   // Process in batches
   for (let i = 0; i < projects.length; i += SYNC_BATCH_SIZE) {
     const batch = projects.slice(i, i + SYNC_BATCH_SIZE);
+    const manual = await manualLocationIds(prisma, batch.map((p) => p.contractId));
 
     for (const p of batch) {
-      const provinceId = lookup(p.location.province, p.location.region);
-      if (!provinceId) {
-        unmappedProvinces.add(`${p.location.province} (${p.location.region})`);
-        continue;
-      }
+      const recordProvinceId = lookup(p.location.province, p.location.region);
+      const location = locations.resolve({
+        contractId: p.contractId,
+        gpsLat: p.latitude,
+        gpsLng: p.longitude,
+        recordProvinceId,
+        title: p.description,
+      });
+      // provinceId (the record province) is still required by the schema: fall
+      // back to the resolved province until it becomes nullable.
+      const provinceId = recordProvinceId ?? location.provinceId;
+      if (!recordProvinceId) unmappedProvinces.add(`${p.location.province} (${p.location.region})`);
+      if (!provinceId) continue;
+      const locationData = manual.has(p.contractId) ? {} : locationFields(location);
 
       // Parse dates
       const startDate = new Date(p.startDate);
@@ -185,6 +194,8 @@ async function upsertProjects(projects: DPWHProject[], source: string): Promise<
             hasSatelliteImage: p.hasSatelliteImage,
             reportCount: p.reportCount,
             syncSource: source,
+            implementingOffice: p.location.province || null,
+            ...locationData,
             ...flags,
           },
           create: {
@@ -207,6 +218,8 @@ async function upsertProjects(projects: DPWHProject[], source: string): Promise<
             hasSatelliteImage: p.hasSatelliteImage,
             reportCount: p.reportCount,
             syncSource: source,
+            implementingOffice: p.location.province || null,
+            ...locationFields(location),
             ...flags,
           },
         });

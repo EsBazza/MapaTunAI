@@ -1,38 +1,38 @@
 /**
  * Province name normalizer.
- * DPWH API returns DEO names like "Pampanga 1st DEO", "Metro Manila 3rd DEO".
- * This normalizes them to match PSA PSGC province names.
+ * DPWH records name the implementing district office ("Pampanga 1st DEO",
+ * "Quezon City DEO") instead of a province. This maps them to our provinces.
+ *
+ * Exact matches only. The old partial matching filed "Cagayan de Oro City DEO"
+ * under Cagayan, "Quezon City DEO" under Quezon province and "Isabela City DEO"
+ * under Isabela, and region-level records under the region's first province
+ * (the ~50k "Ilocos Norte" rows). Unmappable records now return null, and the
+ * location resolver (src/lib/location) works out the rest.
  */
+import { CITY_PROVINCES, normTitle } from '@/lib/location/title';
 
-/** Static fallback mapping for edge cases */
+/** Office names that are not a province name, after the DEO suffix is removed. */
 const FALLBACK_MAP: Record<string, string> = {
-  'Tacloban City': 'Leyte',
-  'Metro Manila 1st': 'Metropolitan Manila',
-  'Metro Manila 2nd': 'Metropolitan Manila',
-  'Metro Manila 3rd': 'Metropolitan Manila',
-  'Metro Manila 4th': 'Metropolitan Manila',
-  'Bacolod City': 'Negros Occidental',
-  'Davao City 1st': 'Davao del Sur',
-  'Davao City 2nd': 'Davao del Sur',
-  'Cebu City': 'Cebu',
-  'Zamboanga City 1st': 'Zamboanga del Sur',
-  'Zamboanga City 2nd': 'Zamboanga del Sur',
-  'Cagayan de Oro City': 'Misamis Oriental',
-  'General Santos City': 'South Cotabato',
-  'Iloilo City': 'Iloilo',
+  'metro manila': 'Metropolitan Manila',
+  'tacloban city': 'Leyte',
+  'bacolod city': 'Negros Occidental',
+  'cebu city': 'Cebu',
+  'cagayan de oro city': 'Misamis Oriental',
+  'cagayan de oro': 'Misamis Oriental',
+  'general santos city': 'South Cotabato',
+  'iloilo city': 'Iloilo',
+  'davao city': 'Davao del Sur',
+  'zamboanga city': 'Zamboanga del Sur',
+  'quezon city': 'Metropolitan Manila',
+  'isabela city': 'Basilan',
 };
 
-/** DEO suffix patterns to strip, ordered from most specific to least */
-const DEO_SUFFIXES = [
-  / City DEO$/i,
-  / \d+(?:st|nd|rd|th) DEO$/i,
-  / DEO$/i,
-];
+/** DEO suffixes to strip, most specific first. " City" is kept: it changes the province. */
+const DEO_SUFFIXES = [/ \d+(?:st|nd|rd|th) DEO$/i, / DEO$/i];
 
 /**
- * Strip DEO suffix from a DPWH province name.
- * e.g., "Pampanga 1st DEO" → "Pampanga"
- * e.g., "Tacloban City DEO" → "Tacloban City"
+ * Strip the DEO suffix from a DPWH office name.
+ * e.g., "Pampanga 1st DEO" → "Pampanga"; "Tacloban City DEO" → "Tacloban City"
  */
 export function stripDeoSuffix(deoName: string): string {
   let result = deoName.trim();
@@ -45,65 +45,41 @@ export function stripDeoSuffix(deoName: string): string {
   return result;
 }
 
-/**
- * Normalize a DPWH province name to match PSA PSGC province names.
- * Returns the normalized name, or null if it cannot be mapped.
- */
-export function normalizeProvinceName(deoName: string): string | null {
+/** Candidate province names for an office name, best first. */
+export function provinceNameCandidates(deoName: string): string[] {
   const stripped = stripDeoSuffix(deoName);
+  const key = stripped.toLowerCase();
+  const out: string[] = [];
+  if (FALLBACK_MAP[key]) out.push(FALLBACK_MAP[key]);
+  const city = CITY_PROVINCES[normTitle(stripped).trim()];
+  if (city) out.push(city);
+  out.push(stripped);
+  // "Batangas City" → Batangas, only after the explicit city list had its say.
+  if (/ city$/i.test(stripped)) out.push(stripped.replace(/ city$/i, ''));
+  return out;
+}
 
-  // Check fallback map first (for known edge cases like city DEOs)
-  if (FALLBACK_MAP[stripped]) {
-    return FALLBACK_MAP[stripped];
-  }
-
-  // Return the stripped name — caller should do case-insensitive lookup
-  return stripped;
+/** @deprecated kept for scripts; returns the best candidate name. */
+export function normalizeProvinceName(deoName: string): string | null {
+  return provinceNameCandidates(deoName)[0] ?? null;
 }
 
 /**
- * Build a lookup function that maps DEO names to province IDs.
- * Call this once at sync time with all provinces from the DB.
+ * Build a lookup function that maps DEO names to province IDs (exact,
+ * case-insensitive). Returns null when the office is not a known province.
  */
 export function buildProvinceLookup(
-  provinces: Array<{ id: string; name: string; regionId: string }>,
-  regions: Array<{ id: string; name: string }>
-): (deoName: string, regionName: string) => string | null {
-  // Build a case-insensitive name → province map
+  provinces: Array<{ id: string; name: string }>
+): (deoName: string, regionName?: string) => string | null {
   const byName = new Map<string, string>();
-  for (const p of provinces) {
-    byName.set(p.name.toLowerCase(), p.id);
-  }
+  for (const p of provinces) byName.set(p.name.toLowerCase(), p.id);
 
-  // Build region name → id map
-  const regionByName = new Map<string, string>();
-  for (const r of regions) {
-    regionByName.set(r.name.toLowerCase(), r.id);
-  }
-
-  return (deoName: string, regionName: string): string | null => {
-    const normalized = normalizeProvinceName(deoName);
-    if (!normalized) return null;
-
-    // Direct lookup
-    const direct = byName.get(normalized.toLowerCase());
-    if (direct) return direct;
-
-    // Try partial match — province name contains the normalized name
-    for (const [name, id] of byName) {
-      if (name.includes(normalized.toLowerCase()) || normalized.toLowerCase().includes(name)) {
-        return id;
-      }
+  return (deoName: string): string | null => {
+    if (!deoName) return null;
+    for (const name of provinceNameCandidates(deoName)) {
+      const id = byName.get(name.toLowerCase());
+      if (id) return id;
     }
-
-    // If the province field matches a region name, it's a region-level project.
-    // Find any province in that region.
-    const regionId = regionByName.get(deoName.toLowerCase()) || regionByName.get(regionName.toLowerCase());
-    if (regionId) {
-      const provinceInRegion = provinces.find(p => p.regionId === regionId);
-      if (provinceInRegion) return provinceInRegion.id;
-    }
-
     return null;
   };
 }

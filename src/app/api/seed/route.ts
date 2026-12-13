@@ -4,6 +4,8 @@ import { env } from '@/lib/env';
 import { computeAnomalyFlags } from '@/lib/anomaly-flags';
 import { normalizeStatus } from '@/lib/status';
 import { buildProvinceLookup } from '@/lib/province-normalizer';
+import { loadLocationContext } from '@/lib/location/context';
+import { locationFields, manualLocationIds } from '@/lib/location/ingest';
 import { cleanContractorName, parseContractors } from '@/lib/format';
 import { HF_DATASET_API, HF_DATASET_NAME, SYNC_DELAY_MS } from '@/lib/constants';
 
@@ -54,10 +56,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Load province lookup
-    const [regions, provinces] = await Promise.all([
-      prisma.region.findMany(),
-      prisma.province.findMany(),
-    ]);
+    const provinces = await prisma.province.findMany();
 
     if (provinces.length === 0) {
       return Response.json(
@@ -66,7 +65,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const lookup = buildProvinceLookup(provinces, regions);
+    const lookup = buildProvinceLookup(provinces);
+    const locations = await loadLocationContext(prisma);
 
     let offset = 0;
     const length = 100;
@@ -91,8 +91,22 @@ export async function POST(request: NextRequest) {
 
       if (!data.rows || data.rows.length === 0) break;
 
+      const manual = await manualLocationIds(prisma, data.rows.map(({ row }) => row.contractId));
       for (const { row: p } of data.rows) {
-        const provinceId = lookup(p.location.province, p.location.region);
+        const recordProvinceId = lookup(p.location.province, p.location.region);
+        const location = locations.resolve({
+          contractId: p.contractId,
+          gpsLat: p.latitude,
+          gpsLng: p.longitude,
+          recordProvinceId,
+          title: p.description,
+        });
+        // provinceId (the record province) is still required by the schema.
+        const provinceId = recordProvinceId ?? location.provinceId;
+        const locationData = {
+          implementingOffice: p.location.province || null,
+          ...(manual.has(p.contractId) ? {} : locationFields(location)),
+        };
         if (!provinceId) {
           skippedCount++;
           continue;
@@ -140,6 +154,7 @@ export async function POST(request: NextRequest) {
               hasSatelliteImage: p.hasSatelliteImage,
               reportCount: p.reportCount,
               syncSource: 'huggingface',
+              ...locationData,
               ...flags,
             },
             create: {
@@ -162,6 +177,8 @@ export async function POST(request: NextRequest) {
               hasSatelliteImage: p.hasSatelliteImage,
               reportCount: p.reportCount,
               syncSource: 'huggingface',
+              implementingOffice: p.location.province || null,
+              ...locationFields(location),
               ...flags,
             },
           });
