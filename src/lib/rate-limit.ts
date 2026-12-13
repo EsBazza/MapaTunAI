@@ -23,9 +23,6 @@ export const LIMITS = {
   report: { tokens: 10, window: '1 d' },
   corroborate: { tokens: 40, window: '1 d' },
   ai: { tokens: 20, window: '10 m' },
-  /** Moderator sign-in attempts, per IP and per email. */
-  adminLoginIp: { tokens: 20, window: '1 h' },
-  adminLoginEmail: { tokens: 5, window: '15 m' },
 } as const satisfies Record<string, { tokens: number; window: Window }>;
 
 export type LimitName = keyof typeof LIMITS;
