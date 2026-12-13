@@ -257,7 +257,7 @@ export default function ProjectPage({ params }: PageProps) {
   const contractorName = cleanContractorName(project.contractorRaw || 'Unknown contractor');
   const paidPct = project.budgetPHP > 0 ? Math.round((project.amountPaid / project.budgetPHP) * 100) : null;
   const flags = getFlags(project);
-  const documentUrl = getDocumentUrl(project.id, project.contractDocument);
+  const documentUrl = getDocumentUrl(project.contractDocument);
   const loc = project.location;
   const exactPin = loc?.exactPin ?? false;
   const locationUnknown = !loc?.province;
@@ -349,14 +349,20 @@ export default function ProjectPage({ params }: PageProps) {
             </dl>
 
             <div className="flex flex-wrap items-center gap-3">
-              <a
-                href={documentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-amber px-5 py-2.5 text-sm font-bold text-navy-950 transition-colors hover:bg-amber-soft"
-              >
-                <FileText className="h-4 w-4" aria-hidden="true" /> View contract document
-              </a>
+              {documentUrl ? (
+                <a
+                  href={documentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-amber px-5 py-2.5 text-sm font-bold text-navy-950 transition-colors hover:bg-amber-soft"
+                >
+                  <FileText className="h-4 w-4" aria-hidden="true" /> View contract document
+                </a>
+              ) : (
+                <p className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-medium text-white/70">
+                  <FileText className="h-4 w-4" aria-hidden="true" /> No contract document on file yet
+                </p>
+              )}
               <ShareMenu title={project.name} />
             </div>
           </FadeIn>

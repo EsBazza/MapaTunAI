@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { isValidProjectId, jsonError } from '@/lib/api';
+import { directDocumentUrl } from '@/lib/documents';
 
 /** Read-only: documents are filled in by the offline sync, never by a request. */
 export async function GET(
@@ -42,17 +43,7 @@ export async function GET(
       );
     }
 
-    const realPdfUrl =
-      contractDoc.contractAgreementUrl ||
-      contractDoc.noticeToProceedUrl ||
-      contractDoc.noticeOfAwardUrl ||
-      contractDoc.advertisementUrl ||
-      (contractDoc.sourcePdfUrl &&
-      contractDoc.sourcePdfUrl.startsWith('http') &&
-      contractDoc.sourcePdfUrl.endsWith('.pdf') &&
-      !contractDoc.sourcePdfUrl.includes('transparency.dpwh.gov.ph')
-        ? contractDoc.sourcePdfUrl
-        : null);
+    const realPdfUrl = directDocumentUrl(contractDoc);
 
     if (shouldRedirect && realPdfUrl) {
       return NextResponse.redirect(realPdfUrl, 307);

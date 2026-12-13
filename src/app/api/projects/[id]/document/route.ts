@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { escapeHtml } from '@/lib/html';
 import { isValidProjectId, jsonError } from '@/lib/api';
+import { directDocumentUrl } from '@/lib/documents';
 
 /**
  * GET /api/projects/[id]/document
@@ -25,32 +26,14 @@ export async function GET(
       where: { projectId: contractId },
     });
 
-    const getRealDocUrl = (d: typeof doc) => {
-      if (!d) return null;
-      if (d.contractAgreementUrl && d.contractAgreementUrl.startsWith('http')) return d.contractAgreementUrl;
-      if (d.noticeToProceedUrl && d.noticeToProceedUrl.startsWith('http')) return d.noticeToProceedUrl;
-      if (d.noticeOfAwardUrl && d.noticeOfAwardUrl.startsWith('http')) return d.noticeOfAwardUrl;
-      if (d.advertisementUrl && d.advertisementUrl.startsWith('http')) return d.advertisementUrl;
-      if (
-        d.sourcePdfUrl &&
-        d.sourcePdfUrl.startsWith('http') &&
-        d.sourcePdfUrl.endsWith('.pdf') &&
-        !d.sourcePdfUrl.includes('transparency.dpwh.gov.ph') &&
-        !d.sourcePdfUrl.includes('dpwh.gov.ph/dpwh/business')
-      ) {
-        return d.sourcePdfUrl;
-      }
-      return null;
-    };
-
-    const targetUrl = getRealDocUrl(doc);
+    const targetUrl = directDocumentUrl(doc);
 
     // 2. If a direct document is on record, redirect to the official file
     if (targetUrl) {
       return NextResponse.redirect(targetUrl, 307);
     }
 
-    // 3. Otherwise explain that DPWH has not published the scanned PDF yet.
+    // 3. Otherwise say plainly that we have no document for it (old links still land here).
     // The ID is validated above; it is still escaped because it is written into HTML.
     const safeId = escapeHtml(contractId);
     return new NextResponse(
@@ -59,7 +42,7 @@ export async function GET(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Contract Document Status - ${safeId} | MAPATUNAI</title>
+  <title>No contract document yet - ${safeId} | MAPATUNAI</title>
   <style>
     body {
       margin: 0;
@@ -134,10 +117,10 @@ export async function GET(
 </head>
 <body>
   <div class="card">
-    <div class="badge">DPWH Transparency API</div>
-    <h1>Document Scan Pending Upload</h1>
-    <p>Project <span class="code">${safeId}</span> is officially registered, but DPWH Document Control has not yet attached an electronic PDF scan of the signed contract agreement.</p>
-    <a href="/projects/${escapeHtml(encodeURIComponent(contractId))}" class="btn">&larr; Return to Project Dossier</a>
+    <div class="badge">Contract document</div>
+    <h1>No contract document on file yet</h1>
+    <p>We don't have a copy of the contract agreement or notices for project <span class="code">${safeId}</span> yet. We add them when a published copy becomes available.</p>
+    <a href="/projects/${escapeHtml(encodeURIComponent(contractId))}" class="btn">&larr; Back to the project</a>
   </div>
 </body>
 </html>`,

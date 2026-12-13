@@ -5,6 +5,7 @@ import { legacyProvince, projectLocation, LOCATION_SELECT } from '@/lib/location
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { computeRiskScore } from '@/lib/anomaly-flags';
 import { isValidProjectId, jsonError } from '@/lib/api';
+import { directDocumentUrl } from '@/lib/documents';
 import { RISK_REPORT_QUERY } from '@/lib/reports/public';
 
 const PROJECT_INCLUDE = {
@@ -20,10 +21,6 @@ function findProject(id: string) {
 }
 
 /** True for a document URL that points at an actual file rather than a DPWH landing page. */
-function isRealDocUrl(url: string | null | undefined): url is string {
-  return !!url && url.startsWith('http') && !url.includes('dpwh.gov.ph/dpwh/business');
-}
-
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -46,11 +43,8 @@ export async function GET(
 
     const riskScore = computeRiskScore(project);
     const doc = project.contractDocument;
-    const bestDocUrl = doc
-      ? [doc.contractAgreementUrl, doc.noticeToProceedUrl, doc.noticeOfAwardUrl, doc.advertisementUrl, doc.sourcePdfUrl].find(
-          isRealDocUrl
-        ) ?? ''
-      : '';
+    // Only a real document file; the DPWH search pages stored for most projects are dropped.
+    const bestDocUrl = directDocumentUrl(doc) ?? '';
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { citizenReports: _riskOnly, ...publicProject } = project;
