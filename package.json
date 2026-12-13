@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "db:migrate": "prisma migrate deploy",
     "db:status": "prisma migrate status",
-    "db:verify-copy": "tsx --env-file=.env scripts/verify-migration.ts SUPABASE_DIRECT_URL DIRECT_URL"
+    "db:verify-copy": "tsx --env-file=.env scripts/verify-migration.ts SUPABASE_DIRECT_URL DIRECT_URL",
+    "admin:create": "tsx --env-file=.env scripts/create-moderator.ts"
   },
   "prisma": {
     "seed": "tsx scripts/seed-all.ts"

@@ -27,6 +27,8 @@ export const env = {
   PHONE_HASH_SECRET: () => getEnvVar('PHONE_HASH_SECRET'),
   /** Signs the 30-day reporter cookie. Rotating it signs everyone out. */
   REPORTER_SESSION_SECRET: () => getEnvVar('REPORTER_SESSION_SECRET'),
+  /** Signs the moderator console cookie (12 hours). Rotating it signs every moderator out. */
+  ADMIN_SESSION_SECRET: () => getEnvVar('ADMIN_SESSION_SECRET'),
   SUPABASE_URL: () => getOptionalEnvVar('NEXT_PUBLIC_SUPABASE_URL', ''),
   SUPABASE_SERVICE_ROLE_KEY: () => getOptionalEnvVar('SUPABASE_SERVICE_ROLE_KEY', ''),
   DEMO_OTP_BYPASS: () => getOptionalEnvVar('DEMO_OTP_BYPASS', 'false') === 'true',

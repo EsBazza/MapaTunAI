@@ -29,7 +29,7 @@ export function isBlobConfigured(): boolean {
   );
 }
 
-async function readCapped(stream: ReadableStream<Uint8Array>, cap: number): Promise<Buffer> {
+export async function readCapped(stream: ReadableStream<Uint8Array>, cap: number): Promise<Buffer> {
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
