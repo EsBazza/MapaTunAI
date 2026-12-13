@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import type { ContractorConnection } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(
@@ -8,8 +9,10 @@ export async function GET(
   try {
     const { id } = await params;
 
-    // Find contractor by ID or by Name
-    let contractor = await prisma.contractor.findUnique({
+    // Exact ID only. A fuzzy name fallback used to attach "connections" to the
+    // wrong company (e.g. id "x" matched an unrelated contractor), which is a
+    // defamation risk on a transparency site.
+    const contractor = await prisma.contractor.findUnique({
       where: { id },
       include: {
         connections: {
@@ -18,18 +21,6 @@ export async function GET(
         },
       },
     });
-
-    if (!contractor) {
-      contractor = await prisma.contractor.findFirst({
-        where: { name: { contains: id, mode: 'insensitive' } },
-        include: {
-          connections: {
-            where: { confidence: 'REPORTED' },
-            orderBy: { createdAt: 'desc' },
-          },
-        },
-      });
-    }
 
     if (!contractor) {
       return Response.json(
@@ -42,7 +33,7 @@ export async function GET(
       contractorId: contractor.id,
       contractorName: contractor.name,
       disclaimer: 'MAPATUNAI presents verified journalistic and congressional mentions with source citations for public transparency. These citations do not represent legal accusations or official findings by MAPATUNAI.',
-      connections: contractor.connections.map((c: any) => ({
+      connections: contractor.connections.map((c: ContractorConnection) => ({
         id: c.id,
         connectedName: c.connectedName,
         connectionType: c.connectionType,

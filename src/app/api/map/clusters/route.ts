@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@prisma/client';
+import { parseIntParam } from '@/lib/api';
 
 interface GeoJSONFeature {
   type: 'Feature';
@@ -36,10 +37,14 @@ const CACHE_TTL_MS = 60 * 1000; // 60 seconds
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = request.nextUrl;
-    const sw_lat = parseFloat(searchParams.get('sw_lat') ?? '4.0');
-    const sw_lng = parseFloat(searchParams.get('sw_lng') ?? '114.0');
-    const ne_lat = parseFloat(searchParams.get('ne_lat') ?? '22.0');
-    const ne_lng = parseFloat(searchParams.get('ne_lng') ?? '128.5');
+    const num = (key: string, fallback: number) => {
+      const v = Number.parseFloat(searchParams.get(key) ?? '');
+      return Number.isFinite(v) ? v : fallback;
+    };
+    const sw_lat = num('sw_lat', 4.0);
+    const sw_lng = num('sw_lng', 114.0);
+    const ne_lat = num('ne_lat', 22.0);
+    const ne_lng = num('ne_lng', 128.5);
 
     const region = searchParams.get('region');
     const province = searchParams.get('province');
@@ -47,8 +52,7 @@ export async function GET(request: NextRequest) {
     const provinceId = searchParams.get('provinceId');
     const flag = searchParams.get('flag');
     const category = searchParams.get('category');
-    const limitParam = parseInt(searchParams.get('limit') ?? '2000', 10);
-    const limit = Math.min(Math.max(limitParam, 100), 4000);
+    const limit = Math.min(Math.max(parseIntParam(searchParams.get('limit'), 2000), 100), 4000);
 
     const isNationwide =
       !region &&

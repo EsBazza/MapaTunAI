@@ -73,7 +73,8 @@ function SearchContent() {
     limit: activeTab === 'all' ? 6 : 12,
     category: selectedCategory !== 'All' ? selectedCategory : undefined,
     status: selectedStatus !== 'All' ? selectedStatus : undefined,
-    flag: selectedFlag !== 'All' ? selectedFlag.toLowerCase() : undefined,
+    // Values are the API's flag keys (e.g. "neverStarted"); they are case-sensitive.
+    flag: selectedFlag !== 'All' ? selectedFlag : undefined,
     sort: projectSort,
     order: projectOrder,
   });
@@ -562,7 +563,7 @@ function SearchContent() {
                   return (
                     <Link
                       key={project.id}
-                      href={`/map?project=${project.id}`}
+                      href={`/map?project=${encodeURIComponent(project.id)}`}
                       className="group flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 shadow-sm hover:border-blue-400 hover:shadow-md transition-all"
                     >
                       <div>

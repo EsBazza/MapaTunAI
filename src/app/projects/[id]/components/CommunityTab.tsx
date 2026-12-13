@@ -343,6 +343,8 @@ export default function CommunityTab({ project, onReviewSubmitted }: CommunityTa
           isOpen={isReviewModalOpen}
           projectId={project.id}
           projectName={project.name}
+          projectLat={project.gpsLat}
+          projectLng={project.gpsLng}
           onClose={() => setIsReviewModalOpen(false)}
           onSuccess={() => {
             setIsReviewModalOpen(false);

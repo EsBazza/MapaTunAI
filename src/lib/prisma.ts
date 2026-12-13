@@ -1,25 +1,12 @@
 import { PrismaClient } from '@prisma/client';
 
-const prismaClientSingleton = () => {
-  try {
-    return new PrismaClient();
-  } catch (err: unknown) {
-    const errorMsg = (err as Error)?.message || '';
-    if (errorMsg.includes('did not initialize yet') || errorMsg.includes('prisma generate')) {
-      // Direct fallback to generated client package
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const direct = require('.prisma/client');
-      return new direct.PrismaClient();
-    }
-    throw err;
-  }
-};
+// One client per server instance. In development, reuse it across hot reloads so
+// each edit doesn't open a new connection pool.
+//
+// Typed explicitly as PrismaClient: an earlier `require('.prisma/client')` fallback
+// made this export `any`, which silently turned off type-checking for every query.
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-declare global {
-  // eslint-disable-next-line no-var
-  var prisma: undefined | ReturnType<typeof prismaClientSingleton>;
-}
+export const prisma: PrismaClient = globalForPrisma.prisma ?? new PrismaClient();
 
-export const prisma = globalThis.prisma ?? prismaClientSingleton();
-
-if (process.env.NODE_ENV !== 'production') globalThis.prisma = prisma;
+if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;

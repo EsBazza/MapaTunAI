@@ -5,6 +5,7 @@ import { isWithinReviewRadius, MAX_REVIEW_RADIUS_KM } from '@/lib/geo';
 import { jsonError, readJson } from '@/lib/api';
 import { PUBLIC_REVIEW_SELECT } from '@/lib/review-select';
 import { DEMO_PHONE_NUMBER } from '@/lib/constants';
+import { isPlaceholderCoords } from '@/lib/coords';
 
 const MAX_COMMENT_LENGTH = 2000;
 
@@ -95,6 +96,12 @@ export async function POST(request: NextRequest) {
 
     if (!project) {
       return Response.json({ error: 'Project not found' }, { status: 404 });
+    }
+
+    // ~33k projects sit on one placeholder point in Manila; a distance check
+    // against it would let anyone near that point "verify" all of them.
+    if (isPlaceholderCoords(project.gpsLat, project.gpsLng)) {
+      return jsonError(409, "This project's location is not confirmed yet, so reports are turned off for it.");
     }
 
     // 2. Validate User GPS Geofence (15km)

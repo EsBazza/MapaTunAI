@@ -1,18 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { fetchLiveContractFromScraper, syncScrapedContractToDb } from '@/lib/dpwh-scraper';
+import { isValidProjectId, jsonError } from '@/lib/api';
 
+/** Read-only: documents are filled in by the offline sync, never by a request. */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const contractId = id.trim();
+    const contractId = decodeURIComponent(id).trim();
+    if (!isValidProjectId(contractId)) {
+      return jsonError(400, 'That is not a valid contract ID.');
+    }
     const searchParams = request.nextUrl.searchParams;
     const shouldRedirect = searchParams.get('redirect') === 'true';
 
-    let contractDoc = await prisma.contractDocument.findUnique({
+    const contractDoc = await prisma.contractDocument.findUnique({
       where: { projectId: contractId },
       include: {
         engineerSignature: true,
@@ -26,43 +30,6 @@ export async function GET(
         },
       },
     });
-
-    const hasRealDoc =
-      contractDoc &&
-      (contractDoc.contractAgreementUrl ||
-        contractDoc.noticeToProceedUrl ||
-        contractDoc.noticeOfAwardUrl ||
-        contractDoc.advertisementUrl ||
-        (contractDoc.sourcePdfUrl &&
-          contractDoc.sourcePdfUrl.startsWith('http') &&
-          contractDoc.sourcePdfUrl.endsWith('.pdf') &&
-          !contractDoc.sourcePdfUrl.includes('transparency.dpwh.gov.ph')));
-
-    // If missing or without real PDF URL, fetch from DPWH Transparency API: https://api.transparency.dpwh.gov.ph/projects/{contractId}
-    if (!hasRealDoc) {
-      try {
-        const scraped = await fetchLiveContractFromScraper(contractId);
-        if (scraped && scraped.contractId) {
-          const syncResult = await syncScrapedContractToDb(scraped);
-          contractDoc = await prisma.contractDocument.findUnique({
-            where: { projectId: contractId },
-            include: {
-              engineerSignature: true,
-              project: {
-                select: {
-                  id: true,
-                  name: true,
-                  budgetPHP: true,
-                  contractorRaw: true,
-                },
-              },
-            },
-          });
-        }
-      } catch (err) {
-        console.warn(`[Contracts PDF API] Live scrape error for ${contractId}:`, err);
-      }
-    }
 
     if (!contractDoc) {
       return Response.json(

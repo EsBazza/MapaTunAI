@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { displayLocation } from '@/lib/location';
 import type { Prisma } from '@prisma/client';
 import { parseContractors, cleanContractorName } from '@/lib/format';
+import { parsePagination } from '@/lib/api';
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,8 +13,7 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category');
     const flag = searchParams.get('flag');
     const province = searchParams.get('province');
-    const page = parseInt(searchParams.get('page') ?? '1', 10);
-    const limit = Math.min(parseInt(searchParams.get('limit') ?? '20', 10), 500);
+    const { page, limit, skip } = parsePagination(searchParams, { defaultLimit: 20, maxLimit: 100 });
     const sort = searchParams.get('sort') ?? 'budgetPHP';
     const order = searchParams.get('order') ?? 'desc';
     const q = searchParams.get('q') ?? searchParams.get('search');
@@ -40,10 +40,9 @@ export async function GET(request: NextRequest) {
       const matches = candidates.filter((p: { contractorRaw: string }) =>
         parseContractors(p.contractorRaw).some((n) => n.toUpperCase() === target)
       );
-      const start = (Math.max(page, 1) - 1) * limit;
       return Response.json(
         {
-          projects: matches.slice(start, start + limit),
+          projects: matches.slice(skip, skip + limit),
           pagination: {
             page,
             limit,
@@ -162,14 +161,15 @@ export async function GET(request: NextRequest) {
             include: { region: true },
           },
         },
-        orderBy: { [sortField]: sortOrder },
-        skip: (page - 1) * limit,
+        // Secondary key keeps pages stable when many rows share the sort value.
+        orderBy: [{ [sortField]: sortOrder }, { id: 'asc' }],
+        skip,
         take: limit,
       }),
-      limit >= 500 ? Promise.resolve(0) : prisma.project.count({ where }),
+      prisma.project.count({ where }),
     ]);
 
-    const resolvedTotal = limit >= 500 ? projects.length : total;
+    const resolvedTotal = total;
 
     // Stored provinces are unreliable for older imports (e.g. ~50k rows defaulted to
     // Ilocos Norte). Show the place the GPS point is actually in.

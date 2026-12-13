@@ -4,8 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { displayLocation } from '@/lib/location';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { computeRiskScore } from '@/lib/anomaly-flags';
-import { fetchLiveContractFromScraper, syncScrapedContractToDb } from '@/lib/dpwh-scraper';
-import { jsonError } from '@/lib/api';
+import { isValidProjectId, jsonError } from '@/lib/api';
 import { PUBLIC_REVIEW_SELECT } from '@/lib/review-select';
 
 const PROJECT_INCLUDE = {
@@ -46,23 +45,11 @@ export async function GET(
   try {
     const { id: rawId } = await params;
     const id = decodeURIComponent(rawId).trim();
-    if (!id) return jsonError(400, 'Project id is required.');
+    if (!isValidProjectId(id)) return jsonError(400, 'That is not a valid project ID.');
 
-    let project = await findProject(id);
-
-    // Only reach out to the live DPWH scraper when we have no record at all.
-    // (It is slow and writes to the DB, so it must not run on every page view.)
-    if (!project) {
-      try {
-        const scraped = await fetchLiveContractFromScraper(id);
-        if (scraped?.contractId) {
-          const synced = await syncScrapedContractToDb(scraped);
-          if (synced) project = await findProject(id);
-        }
-      } catch (err) {
-        console.warn(`[projects/${id}] live DPWH lookup failed:`, err);
-      }
-    }
+    // Read-only: missing projects are added by the offline sync, never by a page view
+    // (the live scraper is slow, needs Python, and writes to the DB).
+    const project = await findProject(id);
 
     if (!project) {
       return jsonError(404, 'We could not find this project in the DPWH records.');
@@ -100,7 +87,9 @@ export async function GET(
 
     return Response.json(
       { project: enrichedProject, riskScore },
-      { headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' } }
+      // CDN-only caching: a browser max-age made refetch() after submitting a report
+      // return the old copy for up to a minute.
+      { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
     );
   } catch (error) {
     console.error('Error fetching project:', error);

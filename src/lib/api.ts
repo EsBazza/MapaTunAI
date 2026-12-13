@@ -22,6 +22,30 @@ export async function readJson<T = Record<string, unknown>>(request: Request): P
   }
 }
 
+/** DPWH contract IDs are short alphanumeric codes (e.g. "24CD0103"). */
+const PROJECT_ID_PATTERN = /^[A-Za-z0-9-]{3,32}$/;
+
+export function isValidProjectId(id: unknown): id is string {
+  return typeof id === 'string' && PROJECT_ID_PATTERN.test(id);
+}
+
+/** Parse an integer query param, falling back when missing or not a number. */
+export function parseIntParam(value: string | null, fallback: number): number {
+  const n = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/** Page >= 1 and 1 <= limit <= maxLimit; anything unparseable falls back to the defaults. */
+export function parsePagination(
+  searchParams: URLSearchParams,
+  { defaultLimit = 20, maxLimit = 100 }: { defaultLimit?: number; maxLimit?: number } = {}
+): { page: number; limit: number; skip: number } {
+  const page = Math.max(1, parseIntParam(searchParams.get('page'), 1));
+  const rawLimit = parseIntParam(searchParams.get('limit'), defaultLimit);
+  const limit = Math.min(Math.max(1, rawLimit), maxLimit);
+  return { page, limit, skip: (page - 1) * limit };
+}
+
 /** Best-effort client IP from proxy headers. */
 export function getClientIp(request: Request): string {
   const fwd = request.headers.get('x-forwarded-for');

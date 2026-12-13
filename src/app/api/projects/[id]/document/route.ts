@@ -1,23 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { fetchLiveContractFromScraper, syncScrapedContractToDb } from '@/lib/dpwh-scraper';
+import { escapeHtml } from '@/lib/html';
+import { isValidProjectId, jsonError } from '@/lib/api';
 
 /**
  * GET /api/projects/[id]/document
- * Directs the user to the official contract document PDF resolved from the DPWH Transparency API:
- * Base API: https://api.transparency.dpwh.gov.ph/projects
- * Project Details: https://api.transparency.dpwh.gov.ph/projects/{contractId}
+ * Redirects to the official contract document stored for this project (links come from the
+ * DPWH Transparency API via the offline sync), or explains that none is published yet.
+ * Read-only: it never calls the live scraper, so visitors cannot trigger DB writes.
  */
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const contractId = id.trim();
+    const contractId = decodeURIComponent(id).trim();
+    if (!isValidProjectId(contractId)) {
+      return jsonError(400, 'That is not a valid contract ID.');
+    }
 
     // 1. Check existing record in DB
-    let doc = await prisma.contractDocument.findUnique({
+    const doc = await prisma.contractDocument.findUnique({
       where: { projectId: contractId },
     });
 
@@ -39,35 +43,23 @@ export async function GET(
       return null;
     };
 
-    let targetUrl = getRealDocUrl(doc);
+    const targetUrl = getRealDocUrl(doc);
 
-    // 2. If not found in DB, query the official DPWH Transparency API: https://api.transparency.dpwh.gov.ph/projects/{contractId}
-    if (!targetUrl) {
-      try {
-        const scraped = await fetchLiveContractFromScraper(contractId);
-        if (scraped && scraped.contractId) {
-          const syncResult = await syncScrapedContractToDb(scraped);
-          if (syncResult) doc = syncResult.contractDoc;
-          targetUrl = getRealDocUrl(doc);
-        }
-      } catch (scraperErr) {
-        console.warn(`[Document API] Failed to fetch live contract for ${contractId}:`, scraperErr);
-      }
-    }
-
-    // 3. If direct document PDF found, redirect directly to the official file
+    // 2. If a direct document is on record, redirect to the official file
     if (targetUrl) {
       return NextResponse.redirect(targetUrl, 307);
     }
 
-    // 4. Return formatted status if DPWH has not yet published the scanned PDF for this project
+    // 3. Otherwise explain that DPWH has not published the scanned PDF yet.
+    // The ID is validated above; it is still escaped because it is written into HTML.
+    const safeId = escapeHtml(contractId);
     return new NextResponse(
       `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Contract Document Status - ${contractId} | MAPATUNAI</title>
+  <title>Contract Document Status - ${safeId} | MAPATUNAI</title>
   <style>
     body {
       margin: 0;
@@ -144,8 +136,8 @@ export async function GET(
   <div class="card">
     <div class="badge">DPWH Transparency API</div>
     <h1>Document Scan Pending Upload</h1>
-    <p>Project <span class="code">${contractId}</span> is officially registered, but DPWH Document Control has not yet attached an electronic PDF scan of the signed contract agreement.</p>
-    <a href="/projects/${encodeURIComponent(contractId)}" class="btn">&larr; Return to Project Dossier</a>
+    <p>Project <span class="code">${safeId}</span> is officially registered, but DPWH Document Control has not yet attached an electronic PDF scan of the signed contract agreement.</p>
+    <a href="/projects/${escapeHtml(encodeURIComponent(contractId))}" class="btn">&larr; Return to Project Dossier</a>
   </div>
 </body>
 </html>`,

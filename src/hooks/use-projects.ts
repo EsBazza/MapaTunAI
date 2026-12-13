@@ -163,7 +163,7 @@ export function useProject(id: string) {
   return useQuery<ProjectDetailData>({
     queryKey: ['project', id],
     queryFn: async () => {
-      const res = await fetch(`/api/projects/${id}`);
+      const res = await fetch(`/api/projects/${encodeURIComponent(id)}`);
       if (!res.ok) throw new Error('Failed to fetch project');
       const data = await res.json();
       return (data.project || data) as ProjectDetailData;

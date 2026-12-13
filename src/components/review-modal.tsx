@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { isWithinReviewRadius, MAX_REVIEW_RADIUS_KM } from '@/lib/geo';
+import { isPlaceholderCoords } from '@/lib/coords';
 
 interface ReviewModalProps {
   projectId: string;
@@ -139,12 +140,13 @@ export default function ReviewModal({
   };
 
   // Calculate distance & 15km eligibility
-  const hasProjectCoords = projectLat !== undefined && projectLng !== undefined && projectLat !== 0 && projectLng !== 0;
+  // Placeholder coordinates are not the real site, so distance to them means nothing.
+  const hasProjectCoords = !isPlaceholderCoords(projectLat, projectLng);
   const hasUserCoords = userLat !== null && userLng !== null;
 
   const geoCheck =
     hasProjectCoords && hasUserCoords
-      ? isWithinReviewRadius(userLat, userLng, projectLat, projectLng, MAX_REVIEW_RADIUS_KM)
+      ? isWithinReviewRadius(userLat, userLng, projectLat as number, projectLng as number, MAX_REVIEW_RADIUS_KM)
       : null;
 
   const isEligibleByDistance = geoCheck ? geoCheck.isWithin : false;
@@ -227,7 +229,17 @@ export default function ReviewModal({
 
         {/* --- 15km Location Verification Status Banner -------------------- */}
         <div className="mt-3">
-          {geoStatus === 'locating' && (
+          {!hasProjectCoords && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+              <p className="font-bold text-amber-800">This project&rsquo;s location is not confirmed</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-amber-800">
+                The records don&rsquo;t say exactly where it is, so we can&rsquo;t check that you are near it. Reports are
+                turned off for this project until its location is confirmed.
+              </p>
+            </div>
+          )}
+
+          {hasProjectCoords && geoStatus === 'locating' && (
             <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-3 text-xs text-blue-800 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -470,6 +482,8 @@ export default function ReviewModal({
                 ? 'Sending…'
                 : isUploadingPhoto
                 ? 'Uploading photo…'
+                : !hasProjectCoords
+                ? 'Location not confirmed'
                 : !isEligibleByDistance
                 ? 'You must be within 15 km'
                 : !photoUrl
