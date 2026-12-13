@@ -30,19 +30,20 @@ enum Confidence {
 // ─── Geographic Models ──────────────────────────────────────
 
 model Region {
-  id         String     @id @default(cuid())
-  psgcCode   String     @unique
-  name       String     @unique
-  provinces  Province[]
+  id        String     @id @default(cuid())
+  psgcCode  String     @unique
+  name      String     @unique
+  provinces Province[]
 }
 
 model Province {
-  id        String    @id @default(cuid())
-  psgcCode  String    @unique
-  name      String
-  regionId  String
-  region    Region    @relation(fields: [regionId], references: [id])
-  projects  Project[]
+  id       String    @id @default(cuid())
+  psgcCode String    @unique
+  name     String
+  regionId String
+  region   Region    @relation(fields: [regionId], references: [id])
+  projects Project[]
+
   @@unique([name, regionId])
 }
 
@@ -82,6 +83,7 @@ model Project {
   livestreamUrl      String?
   comments           Comment[]
   reviews            Review[]
+  citizenReports     CitizenReport[]
   contractDocument   ContractDocument?
   newsArticles       NewsArticle[]
   updatedAt          DateTime          @updatedAt
@@ -97,22 +99,22 @@ model Project {
 // ─── Citizen Engagement Models ──────────────────────────────
 
 model Review {
-  id               String   @id @default(cuid())
-  projectId        String
-  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  rating           Float    // 1.0 to 5.0
-  progressRating   Float?   // Physical progress perception (0 - 100)
-  qualityRating    Float?   // 1 - 5 stars
-  workersActive    Boolean? // Active vs Abandoned
-  comment          String
-  photoUrl         String?
-  phoneHash        String   // SHA-256 hashed phone number
-  phoneVerified    Boolean  @default(false)
-  userLat          Float?   // Reviewer GPS Latitude at submission
-  userLng          Float?   // Reviewer GPS Longitude at submission
-  distanceKm       Float?   // Calculated distance from project site in KM
-  corroborations   Int      @default(0)
-  createdAt        DateTime @default(now())
+  id             String   @id @default(cuid())
+  projectId      String
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  rating         Float // 1.0 to 5.0
+  progressRating Float? // Physical progress perception (0 - 100)
+  qualityRating  Float? // 1 - 5 stars
+  workersActive  Boolean? // Active vs Abandoned
+  comment        String
+  photoUrl       String?
+  phoneHash      String // SHA-256 hashed phone number
+  phoneVerified  Boolean  @default(false)
+  userLat        Float? // Reviewer GPS Latitude at submission
+  userLng        Float? // Reviewer GPS Longitude at submission
+  distanceKm     Float? // Calculated distance from project site in KM
+  corroborations Int      @default(0)
+  createdAt      DateTime @default(now())
 
   @@unique([projectId, phoneHash])
   @@index([projectId])
@@ -135,22 +137,22 @@ model Comment {
 // ─── Contractor Models ──────────────────────────────────────
 
 model Contractor {
-  id              String                @id @default(cuid())
-  name            String                @unique
-  totalContracts  Int                   @default(0)
-  totalValuePHP   Float                 @default(0)
-  avgProgress     Float                 @default(0)
-  overdueCount    Int                   @default(0)
-  terminatedCount Int                   @default(0)
+  id              String                 @id @default(cuid())
+  name            String                 @unique
+  totalContracts  Int                    @default(0)
+  totalValuePHP   Float                  @default(0)
+  avgProgress     Float                  @default(0)
+  overdueCount    Int                    @default(0)
+  terminatedCount Int                    @default(0)
   connections     ContractorConnection[]
 }
 
 // ─── Contract Document & BOQ Models ─────────────────────────
 
 model ContractDocument {
-  id                   String            @id @default(cuid())
-  projectId            String            @unique
-  project              Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id                   String             @id @default(cuid())
+  projectId            String             @unique
+  project              Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
   sourcePdfUrl         String
   contractAgreementUrl String?
   noticeToProceedUrl   String?
@@ -162,7 +164,7 @@ model ContractDocument {
   authorizedOfficer    String?
   tinNumber            String?
   contractDurationDays Int?
-  extractionStatus     ExtractionStatus  @default(PENDING)
+  extractionStatus     ExtractionStatus   @default(PENDING)
   parsedAt             DateTime?
   billOfQuantities     BillOfQuantity[]
   engineerSignature    EngineerSignature?
@@ -240,13 +242,144 @@ model OtpCode {
   id        String   @id @default(cuid())
   phone     String
   code      String
-  projectId String?  // Specific project this OTP is requested for
+  projectId String? // Specific project this OTP is requested for
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
 
   @@index([phone, code])
   @@index([phone, projectId])
+}
+
+// ─── Citizen Report v2: verified reporters ─────────────────
+// Phone numbers are never stored: only an HMAC keyed with PHONE_HASH_SECRET.
+
+model Reporter {
+  id             String          @id @default(cuid())
+  phoneHmac      String          @unique
+  verifiedAt     DateTime
+  blockedAt      DateTime?
+  blockedReason  String?
+  createdAt      DateTime        @default(now())
+  reports        CitizenReport[]
+  corroborations Corroboration[]
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  phoneHmac  String
+  codeHmac   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phoneHmac, createdAt])
+}
+
+// ─── Citizen Report v2: reports ────────────────────────────
+
+enum ReportKind {
+  PROBLEM // "something is wrong here"
+  CHECK // "I checked on this project" (rating + progress)
+}
+
+enum ReportStatus {
+  PENDING // waiting for AI triage or a moderator
+  PUBLISHED
+  HIDDEN // taken down after publishing
+  REJECTED // never published
+}
+
+enum ReportVerification {
+  VERIFIED // SMS-verified reporter (v2)
+  LEGACY_VERIFIED // migrated Review/Comment that had phoneVerified = true
+  LEGACY_UNVERIFIED
+}
+
+model CitizenReport {
+  id                   String             @id @default(cuid())
+  projectId            String
+  project              Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reporterId           String?
+  reporter             Reporter?          @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  kind                 ReportKind
+  issueTypes           String[]
+  rating               Int? // 1-5, CHECK only
+  progressEstimate     Int? // 0-100
+  workersSeen          Boolean?
+  comment              String
+  // Private: never selected for public responses.
+  userLat              Float?
+  userLng              Float?
+  distanceKm           Float?
+  verification         ReportVerification
+  status               ReportStatus       @default(PENDING)
+  aiSeverity           String? // low | medium | high | critical
+  aiRationale          String?
+  aiFlags              String[] // spam | abuse | personal_info | photo_unrelated | photo_reused
+  aiTriagedAt          DateTime?
+  previousReportId     String?
+  previousReport       CitizenReport?     @relation("FollowUps", fields: [previousReportId], references: [id], onDelete: SetNull)
+  followUps            CitizenReport[]    @relation("FollowUps")
+  corroborationCount   Int                @default(0)
+  legacyCorroborations Int                @default(0)
+  moderationNote       String?
+  moderatedById        String?
+  publishedAt          DateTime?
+  legacySource         String? // "review" | "comment"
+  legacyId             String?
+  createdAt            DateTime           @default(now())
+  photos               ReportPhoto[]
+  corroborations       Corroboration[]
+  moderationLogs       ModerationLog[]
+
+  @@unique([legacySource, legacyId])
+  @@index([projectId, status, createdAt])
+  @@index([status, aiSeverity, createdAt])
+  @@index([reporterId, projectId, createdAt])
+}
+
+model ReportPhoto {
+  id               String        @id @default(cuid())
+  reportId         String
+  report           CitizenReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  position         Int
+  originalPathname String // private Blob, with EXIF (moderators only)
+  publicPathname   String // EXIF-stripped, resized copy served via /api/photos
+  width            Int
+  height           Int
+  sha256           String // of the original upload; flags a photo reused across projects
+  exifTakenAt      DateTime?
+  exifLat          Float?
+  exifLng          Float?
+  createdAt        DateTime      @default(now())
+
+  @@unique([reportId, position])
+  @@index([sha256])
+}
+
+model Corroboration {
+  id         String        @id @default(cuid())
+  reportId   String
+  report     CitizenReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   Reporter      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  createdAt  DateTime      @default(now())
+
+  @@unique([reportId, reporterId])
+}
+
+model ModerationLog {
+  id          String        @id @default(cuid())
+  reportId    String
+  report      CitizenReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  moderatorId String // AgencyAccount.id, or "system" for AI auto-publish
+  action      String // publish | hide | reject | restore | block_reporter
+  note        String?
+  createdAt   DateTime      @default(now())
+
+  @@index([reportId, createdAt])
 }
 
 model SyncLog {
@@ -288,4 +421,3 @@ model NewsArticle {
   @@index([contractorName])
   @@index([publishedAt])
 }
-
