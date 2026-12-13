@@ -11,15 +11,15 @@ import { FOLLOW_UP_COOLDOWN_DAYS, parseOriginalPathname } from '@/lib/reports/co
 import { firstIssue, submitReportSchema, type SubmitReportInput } from '@/lib/reports/validate';
 import { deletePublicCopies, isBlobConfigured, PhotoError, processPhoto, type ProcessedPhoto } from '@/lib/reports/photos';
 import { photoFlags } from '@/lib/reports/checks';
-import { runTriage, shouldAutoPublish, type ReportFlag } from '@/lib/reports/triage';
-import { moderateReport } from '@/lib/reports/aggregate';
+import { runTriage, type ReportFlag } from '@/lib/reports/triage';
+import { recomputeProjectAggregates } from '@/lib/reports/aggregate';
 
 const DAY_MS = 86_400_000;
 
 /**
  * POST /api/reports: file a citizen report (problem or project check).
- * The report is saved as PENDING and the response returns at once; AI triage
- * runs afterwards and publishes it only when everything is clean.
+ * The reporter has verified their phone by SMS, so the report is published at
+ * once. AI triage runs afterwards and only adds a severity label and flags.
  */
 export async function POST(request: Request) {
   try {
@@ -113,28 +113,34 @@ export async function POST(request: Request) {
 
     let report: { id: string };
     try {
-      report = await prisma.citizenReport.create({
-        data: {
-          projectId: project.id,
-          reporterId,
-          kind: input.kind,
-          issueTypes: input.issueTypes,
-          rating: input.kind === 'CHECK' ? (input.rating ?? null) : null,
-          progressEstimate: input.progressEstimate ?? null,
-          workersSeen: input.workersSeen ?? null,
-          comment: input.comment,
-          userLat: input.userLat,
-          userLng: input.userLng,
-          distanceKm: Math.round(distanceKm * 100) / 100,
-          verification: 'VERIFIED',
-          status: 'PENDING',
-          aiFlags: localFlags,
-          previousReportId: previous?.id ?? null,
-          photos: {
-            create: photos.map(({ triageJpeg: _omit, ...p }) => p), // eslint-disable-line @typescript-eslint/no-unused-vars
+      const now = new Date();
+      report = await prisma.$transaction(async (tx) => {
+        const created = await tx.citizenReport.create({
+          data: {
+            projectId: project.id,
+            reporterId,
+            kind: input.kind,
+            issueTypes: input.issueTypes,
+            rating: input.kind === 'CHECK' ? (input.rating ?? null) : null,
+            progressEstimate: input.progressEstimate ?? null,
+            workersSeen: input.workersSeen ?? null,
+            comment: input.comment,
+            userLat: input.userLat,
+            userLng: input.userLng,
+            distanceKm: Math.round(distanceKm * 100) / 100,
+            verification: 'VERIFIED',
+            status: 'PUBLISHED',
+            publishedAt: now,
+            aiFlags: localFlags,
+            previousReportId: previous?.id ?? null,
+            photos: {
+              create: photos.map(({ triageJpeg: _omit, ...p }) => p), // eslint-disable-line @typescript-eslint/no-unused-vars
+            },
           },
-        },
-        select: { id: true },
+          select: { id: true },
+        });
+        await recomputeProjectAggregates(tx, project.id);
+        return created;
       });
     } catch (err) {
       await deletePublicCopies(photos);
@@ -142,16 +148,17 @@ export async function POST(request: Request) {
     }
 
     const activeFlags = getAllActiveFlags(project);
-    after(() => triageAndMaybePublish(report.id, input, project, activeFlags, photos, localFlags));
+    after(() => triageReport(report.id, input, project, activeFlags, photos, localFlags));
 
-    return Response.json({ id: report.id, status: 'PENDING' }, { status: 201 });
+    return Response.json({ id: report.id, status: 'PUBLISHED' }, { status: 201 });
   } catch (error) {
     console.error('[reports] submit failed:', error instanceof Error ? error.message : error);
     return jsonError(500, 'Could not save your report. Please try again.');
   }
 }
 
-async function triageAndMaybePublish(
+/** Adds the AI severity label and flags. It never hides or holds back a report. */
+async function triageReport(
   reportId: string,
   input: SubmitReportInput,
   project: { name: string; status: string; progress: number },
@@ -184,17 +191,8 @@ async function triageAndMaybePublish(
         aiTriagedAt: new Date(),
       },
     });
-
-    if (shouldAutoPublish({ verified: true, triageRan: triage !== null, flags })) {
-      await moderateReport(prisma, {
-        reportId,
-        action: 'publish',
-        moderatorId: 'system',
-        note: 'Published automatically: verified reporter, no flags.',
-      });
-    }
   } catch (err) {
-    // The report stays PENDING and shows up in the moderation queue.
+    // The report is already public; it just has no severity label.
     console.error(`[reports] triage for ${reportId} failed:`, err instanceof Error ? err.message : err);
   }
 }

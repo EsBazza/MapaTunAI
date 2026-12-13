@@ -29,7 +29,7 @@ import LangToggle from './LangToggle';
 const T = {
   en: {
     ctaTitle: 'Have you seen this project in person?',
-    ctaBody: 'Send photos and tell your community what you saw. Every report is checked before it appears.',
+    ctaBody: 'Send photos and tell your community what you saw. Only people who verify their phone number and are within 15 km can post.',
     ctaButton: 'Send a report',
     ctaFirst: 'Send the first report',
     locationOff: "Reports are off because this project's location is not confirmed.",
@@ -65,7 +65,7 @@ const T = {
   },
   fil: {
     ctaTitle: 'Nakita mo na ba ang proyektong ito?',
-    ctaBody: 'Magpadala ng litrato at sabihin sa komunidad ang nakita mo. Sinusuri ang bawat report bago ito lumabas.',
+    ctaBody: 'Magpadala ng litrato at sabihin sa komunidad ang nakita mo. Ang mga nag-verify ng numero at nasa loob ng 15 km lang ang puwedeng mag-post.',
     ctaButton: 'Magpadala ng report',
     ctaFirst: 'Ipadala ang unang report',
     locationOff: 'Naka-off ang mga report dahil hindi pa kumpirmado ang lokasyon ng proyektong ito.',

@@ -99,11 +99,3 @@ export async function runTriage(input: TriageInput, photoJpeg: Buffer | null): P
   }
 }
 
-/**
- * Auto-publish only the clean case: an SMS-verified reporter, triage that
- * actually ran, and no flags from the AI or from our photo checks.
- * Everything else waits for a person.
- */
-export function shouldAutoPublish(args: { verified: boolean; triageRan: boolean; flags: readonly string[] }): boolean {
-  return args.verified && args.triageRan && args.flags.length === 0;
-}

@@ -78,8 +78,8 @@ const en = {
   // Submit
   submit: 'Send report',
   submitting: 'Sending your report…',
-  doneTitle: 'Thank you. Your report was sent.',
-  doneBody: 'We check every report before it appears, usually within a day. Reports with no problems may appear right away.',
+  doneTitle: 'Thank you. Your report is posted.',
+  doneBody: 'It now appears on this project’s page for everyone to see.',
   doneConfirm: 'Thank you. Your confirmation was added.',
   doneButton: 'Done',
   confirmSubmit: 'Yes, I saw this too',
@@ -162,8 +162,8 @@ const fil: ReportFlowStrings = {
 
   submit: 'Ipadala ang report',
   submitting: 'Ipinapadala ang report mo…',
-  doneTitle: 'Salamat. Naipadala na ang report mo.',
-  doneBody: 'Sinusuri namin ang bawat report bago ito lumabas, karaniwan sa loob ng isang araw. Ang mga report na walang problema ay puwedeng lumabas agad.',
+  doneTitle: 'Salamat. Naipost na ang report mo.',
+  doneBody: 'Makikita na ito ng lahat sa pahina ng proyektong ito.',
   doneConfirm: 'Salamat. Naidagdag na ang kumpirmasyon mo.',
   doneButton: 'Tapos na',
   confirmSubmit: 'Oo, nakita ko rin ito',

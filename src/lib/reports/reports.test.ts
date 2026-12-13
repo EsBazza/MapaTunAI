@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { distanceBand, parseOriginalPathname, originalPhotoPathname } from './constants';
 import { submitReportSchema } from './validate';
-import { coerceTriage, shouldAutoPublish } from './triage';
+import { coerceTriage } from './triage';
 import { computeAggregates, transitionFor } from './aggregate';
 import { photoFlags } from './checks';
 import { computeRiskScore } from '@/lib/anomaly-flags';
@@ -67,13 +67,6 @@ describe('triage', () => {
     });
     expect(coerceTriage(null)).toEqual({ severity: 'medium', rationale: 'No explanation given.', flags: [] });
     expect(coerceTriage({ severity: 'apocalyptic', flags: 'spam', photoShowsSite: 'no' }).flags).toEqual(['photo_unrelated']);
-  });
-
-  it('auto-publishes only the clean case', () => {
-    expect(shouldAutoPublish({ verified: true, triageRan: true, flags: [] })).toBe(true);
-    expect(shouldAutoPublish({ verified: false, triageRan: true, flags: [] })).toBe(false);
-    expect(shouldAutoPublish({ verified: true, triageRan: false, flags: [] })).toBe(false);
-    expect(shouldAutoPublish({ verified: true, triageRan: true, flags: ['photo_old'] })).toBe(false);
   });
 });
 
