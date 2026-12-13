@@ -2,7 +2,7 @@
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
-import { displayLocation } from '@/lib/location';
+import { projectLocation, shortRegion, LOCATION_SELECT } from '@/lib/location';
 import { computeRiskScore } from '@/lib/anomaly-flags';
 import { RISK_REPORT_QUERY } from '@/lib/reports/public';
 import { getWarningLevel, WARNING_LABELS, type WarningLevel } from '@/lib/ai-summary';
@@ -31,8 +31,6 @@ export const getShareSummary = cache(async (id: string): Promise<ShareSummary | 
       select: {
         id: true,
         name: true,
-        gpsLat: true,
-        gpsLng: true,
         budgetPHP: true,
         amountPaid: true,
         progress: true,
@@ -41,19 +39,21 @@ export const getShareSummary = cache(async (id: string): Promise<ShareSummary | 
         flagOverdue: true,
         flagNeverStarted: true,
         flagOverpaid: true,
-        province: { select: { name: true, region: { select: { name: true } } } },
+        ...LOCATION_SELECT,
         citizenReports: RISK_REPORT_QUERY,
       },
     });
     if (!p) return null;
 
-    const loc = displayLocation(p);
+    const loc = projectLocation(p);
     const riskScore = computeRiskScore(p);
     const level = getWarningLevel(riskScore);
     return {
       id: p.id,
       title: cleanProjectTitle(p.name),
-      place: loc.source === 'unknown' ? 'Location not confirmed' : [loc.province, loc.region].filter(Boolean).join(', '),
+      place: loc.province
+        ? `${loc.province}, ${shortRegion(loc.region)}${loc.approximate ? ' (approximate)' : ''}`
+        : loc.label,
       budgetPHP: p.budgetPHP,
       paidPct: p.budgetPHP > 0 ? Math.round((p.amountPaid / p.budgetPHP) * 100) : null,
       workPct: Math.round(p.progress || 0),

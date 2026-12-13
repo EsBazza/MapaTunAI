@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { formatCurrency } from '@/lib/format';
-import { isPlaceholderCoords } from '@/lib/coords';
+import { shortRegion, type ProjectLocation } from '@/lib/location';
 import { categoryInfo } from '../lib/pin-icons';
 import type { NearMeStatus } from '../hooks/useNearMe';
 
@@ -39,9 +39,8 @@ interface SearchProjectResult {
   gpsLat?: number | null;
   gpsLng?: number | null;
   category?: string;
-  province?: { name: string; region?: { name: string } };
-  /** Corrected place from the API: GPS when real, else the stored record */
-  location?: { province: string; region: string; source: string };
+  /** The saved location (src/lib/location) */
+  location?: Pick<ProjectLocation, 'province' | 'region' | 'exactPin' | 'approximate' | 'label'>;
   contractorRaw?: string | null;
 }
 
@@ -72,6 +71,10 @@ interface DrillDownPanelProps {
   onCancelNearMe: () => void;
   barangays?: BarangayItem[];
   loadingBarangays?: boolean;
+  /** Projects in the picked region/province with no exact pin (counted there, not on the map) */
+  unpinned?: { count: number; label: string } | null;
+  /** Opens the list of those projects; absent when there is no single area to list */
+  onShowUnpinned?: () => void;
 }
 
 const BASEMAPS: Array<{ id: 'satellite' | 'dark' | 'streets'; label: string }> = [
@@ -107,11 +110,11 @@ function Highlight({ text, query }: { text: string; query: string }) {
 }
 
 function placeOf(item: SearchProjectResult): string {
-  if (item.location?.source === 'unknown') return 'Location not confirmed';
-  const province = item.location?.province ?? item.province?.name;
-  const region = (item.location?.region ?? item.province?.region?.name ?? '').replace(/\s*\(.*\)/, '');
-  if (!province) return 'Location not confirmed';
-  return region && region !== province ? `${province}, ${region}` : province;
+  const loc = item.location;
+  if (!loc?.province) return loc?.label ?? 'Location not confirmed';
+  const region = loc.region ? shortRegion(loc.region) : '';
+  const place = region && region !== loc.province ? `${loc.province}, ${region}` : loc.province;
+  return loc.approximate ? `${place} · approximate` : place;
 }
 
 function PinIcon({ className }: { className?: string }) {
@@ -149,6 +152,8 @@ export default function DrillDownPanel({
   onCancelNearMe,
   barangays = [],
   loadingBarangays = false,
+  unpinned = null,
+  onShowUnpinned,
 }: DrillDownPanelProps) {
   const currentProvinces = useMemo(() => getProvinces(region), [region, getProvinces]);
   const currentCities = useMemo(() => getCities(region, province), [region, province, getCities]);
@@ -200,7 +205,7 @@ export default function DrillDownPanel({
   const handleSelectResult = (p: SearchProjectResult) => {
     setShowDropdown(false);
     setSearchQuery(p.name);
-    const realSpot = p.gpsLng && p.gpsLat && !isPlaceholderCoords(p.gpsLat, p.gpsLng);
+    const realSpot = Boolean(p.location?.exactPin && p.gpsLng && p.gpsLat);
     if (realSpot && onFocusProject) {
       onFocusProject(p.id, [p.gpsLng as number, p.gpsLat as number]);
     } else if (realSpot && onFlyToLocation) {
@@ -324,7 +329,7 @@ export default function DrillDownPanel({
                   <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
                     <span className="inline-flex min-w-0 items-center gap-1">
                       <PinIcon className="h-3 w-3 shrink-0" />
-                      <span className={`truncate ${item.location?.source === 'unknown' ? 'italic' : 'text-slate-200'}`}>
+                      <span className={`truncate ${item.location?.province ? 'text-slate-200' : 'italic'}`}>
                         {placeOf(item)}
                       </span>
                       {item.category && <span className="shrink-0">· {categoryInfo(item.category).label}</span>}
@@ -478,6 +483,20 @@ export default function DrillDownPanel({
               </option>
             ))}
           </select>
+        )}
+
+        {unpinned && !municipality && (
+          <p className="ml-auto flex flex-wrap items-center gap-x-2 text-xs text-slate-300">
+            <span>
+              {unpinned.count.toLocaleString()} more {unpinned.count === 1 ? 'project' : 'projects'} in {unpinned.label}{' '}
+              {unpinned.count === 1 ? 'has' : 'have'} no exact pin yet.
+            </span>
+            {onShowUnpinned && (
+              <button type="button" onClick={onShowUnpinned} className="font-semibold text-amber hover:underline">
+                See the list
+              </button>
+            )}
+          </p>
         )}
       </div>
     </div>

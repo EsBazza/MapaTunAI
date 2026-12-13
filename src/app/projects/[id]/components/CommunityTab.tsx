@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import type { SummaryLang } from '@/lib/ai-summary';
 import { formatDate } from '@/lib/format';
-import { isPlaceholderCoords } from '@/lib/coords';
 import { ISSUE_LABELS, type DistanceBand, type IssueType } from '@/lib/reports/constants';
 import type { PublicReport } from '@/lib/reports/public';
 import type { ProjectDetailData } from '@/hooks/use-projects';
@@ -32,7 +31,7 @@ const T = {
     ctaBody: 'Send photos and tell your community what you saw. Only people who verify their phone number and are within 15 km can post.',
     ctaButton: 'Send a report',
     ctaFirst: 'Send the first report',
-    locationOff: "Reports are off because this project's location is not confirmed.",
+    locationOff: "Reports are off because we don't have this project's exact location yet.",
     problems: 'Problems reported',
     checks: 'Project checks',
     noRating: 'No ratings yet',
@@ -68,7 +67,7 @@ const T = {
     ctaBody: 'Magpadala ng litrato at sabihin sa komunidad ang nakita mo. Ang mga nag-verify ng numero at nasa loob ng 15 km lang ang puwedeng mag-post.',
     ctaButton: 'Magpadala ng report',
     ctaFirst: 'Ipadala ang unang report',
-    locationOff: 'Naka-off ang mga report dahil hindi pa kumpirmado ang lokasyon ng proyektong ito.',
+    locationOff: 'Naka-off ang mga report dahil wala pa kaming eksaktong lokasyon ng proyektong ito.',
     problems: 'Mga naiulat na problema',
     checks: 'Mga pagsusuri',
     noRating: 'Wala pang rating',
@@ -119,7 +118,7 @@ export default function CommunityTab({ project }: CommunityTabProps) {
   const [flow, setFlow] = useState<ReportFlowMode | null>(null);
   const [confirmed, setConfirmed] = useState<Record<string, number>>({});
 
-  const locationConfirmed = !isPlaceholderCoords(project.gpsLat, project.gpsLng);
+  const locationConfirmed = project.location?.exactPin ?? false;
   const total = summary?.total ?? 0;
   const citizenProgress = summary?.avgProgress ?? null;
   const gap = citizenProgress !== null && project.progress - citizenProgress >= 25;
@@ -267,6 +266,7 @@ export default function CommunityTab({ project }: CommunityTabProps) {
           projectName={project.name}
           projectLat={project.gpsLat}
           projectLng={project.gpsLng}
+          exactPin={locationConfirmed}
           mode={flow}
           lang={lang}
           onLangChange={setLang}

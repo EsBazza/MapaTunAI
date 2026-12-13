@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { jsonError, readJson } from '@/lib/api';
 import { calculateHaversineDistance, MAX_REVIEW_RADIUS_KM } from '@/lib/geo';
+import { isExactPinQuality } from '@/lib/location';
 import { isBotRequest } from '@/lib/bot-check';
 import { limit, tooManyRequests } from '@/lib/rate-limit';
 import { getReporterSession } from '@/lib/reporter/session';
@@ -30,10 +31,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const report = await prisma.citizenReport.findFirst({
       where: { id, status: 'PUBLISHED' },
-      select: { id: true, reporterId: true, project: { select: { gpsLat: true, gpsLng: true } } },
+      select: { id: true, reporterId: true, project: { select: { gpsLat: true, gpsLng: true, locationQuality: true } } },
     });
     if (!report) return jsonError(404, 'Report not found.');
     if (report.reporterId === session.reporterId) return jsonError(409, "You can't confirm your own report.");
+    if (!isExactPinQuality(report.project.locationQuality)) {
+      return jsonError(409, "We don't have this project's exact location, so we can't check you are nearby.");
+    }
 
     const km = calculateHaversineDistance(userLat, userLng, report.project.gpsLat, report.project.gpsLng);
     if (!(km <= MAX_REVIEW_RADIUS_KM)) {

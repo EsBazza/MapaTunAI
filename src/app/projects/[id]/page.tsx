@@ -9,6 +9,7 @@ import { useProject, type ProjectDetailData } from '@/hooks/use-projects';
 import { useProjectReports } from '@/hooks/use-reports';
 import { formatDate, cleanContractorName } from '@/lib/format';
 import { getDocumentUrl } from '@/lib/documents';
+import { locationNote } from '@/lib/location';
 import { CountUp, EASE_OUT, FadeIn, Shimmer } from '@/components/motion';
 import OverviewTab from './components/OverviewTab';
 import CommunityTab from './components/CommunityTab';
@@ -257,9 +258,12 @@ export default function ProjectPage({ params }: PageProps) {
   const paidPct = project.budgetPHP > 0 ? Math.round((project.amountPaid / project.budgetPHP) * 100) : null;
   const flags = getFlags(project);
   const documentUrl = getDocumentUrl(project.id, project.contractDocument);
-  const locationUnknown = project.location?.source === 'unknown';
-  const provinceName = project.location?.province || project.province?.name || '';
-  const regionName = locationUnknown ? '' : project.location?.region || project.province?.region?.name || '';
+  const loc = project.location;
+  const exactPin = loc?.exactPin ?? false;
+  const locationUnknown = !loc?.province;
+  const provinceName = loc?.province ?? (loc?.region ? 'Province not confirmed' : 'Location not confirmed');
+  const regionName = loc?.region ?? '';
+  const note = locationNote(loc?.quality);
 
   const tabs: Array<{ id: TabType; label: string; count?: number }> = [
     { id: 'overview', label: 'Overview' },
@@ -281,13 +285,19 @@ export default function ProjectPage({ params }: PageProps) {
                 </>
               )}
               <span className={locationUnknown ? 'italic' : ''}>{provinceName}</span>
-              <Link
-                href={`/map?project=${encodeURIComponent(project.id)}`}
-                className="ml-1 inline-flex items-center gap-1 font-bold text-amber hover:underline"
-              >
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Show on map
-              </Link>
+              {loc?.approximate && (
+                <span className="rounded-full border border-white/25 px-2 py-0.5 text-xs font-semibold text-white/80">Approximate</span>
+              )}
+              {exactPin && (
+                <Link
+                  href={`/map?project=${encodeURIComponent(project.id)}`}
+                  className="ml-1 inline-flex items-center gap-1 font-bold text-amber hover:underline"
+                >
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Show on map
+                </Link>
+              )}
             </nav>
+            {note && <p className="-mt-3 text-sm text-white/60">{note}</p>}
 
             <div className="space-y-3">
               <p className="text-sm font-medium text-white/70">
@@ -353,7 +363,7 @@ export default function ProjectPage({ params }: PageProps) {
 
           <FadeIn immediate delay={0.05} className="space-y-4">
             <RiskGauge score={project.riskScore || 0} />
-            <SitePhoto projectId={project.id} />
+            {exactPin && <SitePhoto projectId={project.id} />}
           </FadeIn>
         </div>
       </header>

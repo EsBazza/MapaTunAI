@@ -49,18 +49,32 @@ export type ClusterFeature = GeoJSON.Feature<
 >;
 export type ClusterOrPoint = ClusterFeature | PinFeature;
 
+/** Every project saved in a province, pinned or not (from the saved location). */
+export interface ProvinceTotal {
+  count: number;
+  /** Projects with a warning (paid but little work, delayed, never started) */
+  flagged: number;
+  /** Total budget in thousands of pesos */
+  budgetK: number;
+}
+
 export interface PointsMetadata {
+  /** Region and province names as saved in the database */
   regions: string[];
   provinces: string[];
   provinceToRegion: number[];
   statusLabels: string[];
+  /** Same order as `provinces`; includes approximate projects with no exact pin */
+  provinceTotals?: ProvinceTotal[];
 }
 
-/** Columnar layout written by scripts/compact-map-data.mjs */
+/** Columnar layout written by scripts/generate-map-data.ts (exact pins only) */
 export interface PointsFile {
   version: number;
   count: number;
   budgetUnit: number;
+  /** Projects left out because they have no exact pin */
+  unpinned?: number;
   metadata: PointsMetadata;
   cats: string[];
   i: string[];

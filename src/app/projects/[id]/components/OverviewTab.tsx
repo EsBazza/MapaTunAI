@@ -37,6 +37,7 @@ export default function OverviewTab({ project, citizenProgress }: OverviewTabPro
   };
 
   const [satView, setSatView] = useState<SatView>('compare');
+  const exactPin = project.location?.exactPin ?? false;
 
 
   return (
@@ -49,10 +50,12 @@ export default function OverviewTab({ project, citizenProgress }: OverviewTabPro
         citizenProgress={citizenProgress}
       />
       <div className="space-y-3">
-        <SatelliteViewToggle view={satView} onChange={setSatView} lang={lang} />
+        {/* Without an exact pin the year-by-year map would show the wrong place; the
+            compare card explains why there is no photo. */}
+        {exactPin && <SatelliteViewToggle view={satView} onChange={setSatView} lang={lang} />}
         {/* Only one satellite view at a time; the year-by-year map is created only when chosen. */}
-        <div id="satellite-view" role="tabpanel" aria-labelledby={`sat-tab-${satView}`}>
-          {satView === 'compare' ? (
+        <div id="satellite-view" role={exactPin ? 'tabpanel' : undefined} aria-labelledby={exactPin ? `sat-tab-${satView}` : undefined}>
+          {satView === 'compare' || !exactPin ? (
             <SatelliteCompare
               projectId={project.id}
               lat={project.gpsLat}

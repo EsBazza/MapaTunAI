@@ -6,15 +6,14 @@
  *   - Province outlines from public/geo/provinces.json (5.5 MB), simplified
  *     (Douglas–Peucker), tiny islets dropped, and projected to a flat plane
  *     with d3-geo so the browser does no geo maths.
- *   - Project counts per province, counted by point-in-polygon from
- *     public/geo/points.json (the same data the map shows). The database's
- *     province column is NOT used: ~50k rows were filed under Ilocos Norte
- *     by the original import, which would make one giant fake column.
- *     Placeholder coordinates (one point in Manila) are skipped.
+ *   - Project counts per province from each project's saved location
+ *     (metadata.provinceTotals in public/geo/points.json, written by
+ *     scripts/generate-map-data.ts). They include approximate projects with no
+ *     exact pin, so the homepage, search and stats give the same numbers.
  *
  * NCR's four districts are merged into "Metro Manila"; Isabela City into Basilan.
  *
- * Usage: npm run generate:points && node scripts/build-ph-3d.mjs
+ * Usage: npm run generate:map && node scripts/build-ph-3d.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +24,6 @@ const OUT = path.join(GEO, 'ph-3d.json');
 
 const SIMPLIFY_DEG = 0.012; // ~1.3 km — invisible at landing-page scale
 const MIN_RING_AREA_DEG2 = 0.0015; // drop islets smaller than ~18 km²
-const PLACEHOLDER = { lat: 14.5995, lng: 120.9842 };
 
 // ---- geometry helpers ------------------------------------------------------
 function perpDist(p, a, b) {
@@ -90,18 +88,29 @@ const regions = JSON.parse(fs.readFileSync(path.join(GEO, 'regions.json'), 'utf8
 const points = JSON.parse(fs.readFileSync(path.join(GEO, 'points.json'), 'utf8'));
 
 const regionByPsgc = new Map(regions.features.map((f) => [String(f.properties.adm1_psgc), f.properties.name]));
+const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** Group key + display name; merges NCR districts and Isabela City. */
+/**
+ * Group key + display name; merges NCR districts and Isabela City.
+ * mapProvince is the province name as saved in the database (null: none).
+ */
 function groupFor(props) {
   const name = String(props.name || props.province_name || '');
-  // BARMM's Special Geographic Area has no name in the source file.
+  // BARMM's Special Geographic Area has no name in the source file and no province in the database.
   if (!name && String(props.adm2_psgc) === '1909900000') {
     return { key: 'barmm-sga', name: 'Special Geographic Area (BARMM)', mapProvince: null };
   }
-  if (/^NCR/i.test(name)) return { key: 'metro-manila', name: 'Metro Manila', mapProvince: null };
+  if (/^NCR/i.test(name)) return { key: 'metro-manila', name: 'Metro Manila', mapProvince: 'Metropolitan Manila' };
   if (/City of Isabela/i.test(name)) return { key: 'basilan', name: 'Basilan', mapProvince: 'Basilan' };
   return { key: name.toLowerCase(), name, mapProvince: name };
 }
+
+// ---- saved-location totals per database province ---------------------------
+const meta = points.metadata;
+if (!meta?.provinceTotals) throw new Error('points.json has no provinceTotals; run npm run generate:map first');
+const pinnedByProvince = new Array(meta.provinces.length).fill(0);
+for (const v of points.v) if (v >= 0) pinnedByProvince[v]++;
+const dbProvinceByKey = new Map(meta.provinces.map((name, i) => [norm(name), i]));
 
 // ---- build province groups -----------------------------------------------
 const groups = new Map();
@@ -125,36 +134,26 @@ for (const f of provinces.features) {
 }
 const groupList = [...groups.values()];
 
-// ---- count projects (full-resolution polygons, bbox prefilter) -------------
-const n = points.i.length;
-let placed = 0;
-let skippedPlaceholder = 0;
-for (let k = 0; k < n; k++) {
-  const x = points.x[k];
-  const y = points.y[k];
-  if (Math.abs(y - PLACEHOLDER.lat) < 0.001 && Math.abs(x - PLACEHOLDER.lng) < 0.001) {
-    skippedPlaceholder++;
-    continue;
-  }
-  for (const g of groupList) {
-    const b = g.bbox;
-    if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
-    let hit = false;
-    for (const poly of g.fullPolys) {
-      if (pointInRing(x, y, poly[0])) {
-        hit = true;
-        break;
-      }
-    }
-    if (!hit) continue;
-    g.count++;
-    // Warning flags only (bit 16 "payment pending" is informational).
-    if ((points.f[k] || 0) & 15) g.flagged++;
-    g.budgetK += points.b[k] || 0;
-    placed++;
-    break;
-  }
+// ---- attach the saved-location totals -----------------------------------
+const used = new Set();
+let approximate = 0;
+for (const g of groupList) {
+  if (!g.mapProvince) continue;
+  const i = dbProvinceByKey.get(norm(g.mapProvince));
+  if (i === undefined) throw new Error(`No database province for outline "${g.name}"`);
+  if (used.has(i)) continue; // a second outline for the same province (Isabela City → Basilan)
+  used.add(i);
+  const t = meta.provinceTotals[i];
+  g.count = t.count;
+  g.flagged = t.flagged;
+  g.budgetK = t.budgetK;
+  g.region = meta.regions[meta.provinceToRegion[i]] || g.region;
+  approximate += t.count - pinnedByProvince[i];
 }
+const missing = meta.provinces.filter((_, i) => !used.has(i) && meta.provinceTotals[i].count > 0);
+if (missing.length) throw new Error(`Provinces with projects but no outline: ${missing.join(', ')}`);
+const placed = groupList.reduce((s, g) => s + g.count, 0);
+const allProjects = points.count + (points.unpinned ?? 0);
 
 // ---- project + simplify ----------------------------------------------------
 // Mercator centred on the archipelago; 1 unit ≈ 1 degree of longitude.
@@ -224,9 +223,10 @@ for (const g of groupList) {
 out.sort((a, b) => b.count - a.count);
 
 const payload = {
-  version: 1,
+  version: 2,
   generatedAt: new Date().toISOString(),
-  totals: { projects: placed, unplaced: n - placed - skippedPlaceholder, placeholder: skippedPlaceholder },
+  // projects: counted in a province; approximate: of those, no exact pin; unplaced: no province known
+  totals: { projects: placed, approximate, unplaced: allProjects - placed },
   provinces: out,
 };
 const json = JSON.stringify(payload);
@@ -234,5 +234,5 @@ fs.writeFileSync(OUT, json);
 
 const verts = out.reduce((s, p) => s + p.shapes.reduce((t, sh) => t + sh.length / 2, 0), 0);
 console.log(`ph-3d.json: ${(json.length / 1024).toFixed(0)} KB, ${out.length} provinces, ${verts} vertices`);
-console.log(`placed ${placed}/${n} projects; ${skippedPlaceholder} placeholder points skipped; ${n - placed - skippedPlaceholder} outside any outline`);
+console.log(`counted ${placed}/${allProjects} projects (${approximate} approximate); ${allProjects - placed} with no province`);
 console.log('top 5:', out.slice(0, 5).map((p) => `${p.name} ${p.count}`).join(', '));

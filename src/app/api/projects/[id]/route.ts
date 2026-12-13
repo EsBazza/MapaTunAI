@@ -1,14 +1,15 @@
 import { NextRequest } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { displayLocation } from '@/lib/location';
+import { legacyProvince, projectLocation, LOCATION_SELECT } from '@/lib/location';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { computeRiskScore } from '@/lib/anomaly-flags';
 import { isValidProjectId, jsonError } from '@/lib/api';
 import { RISK_REPORT_QUERY } from '@/lib/reports/public';
 
 const PROJECT_INCLUDE = {
-  province: { include: { region: true } },
+  resolvedProvince: LOCATION_SELECT.resolvedProvince,
+  resolvedRegion: LOCATION_SELECT.resolvedRegion,
   contractDocument: { include: { engineerSignature: true } },
   // Only for the risk score; stripped from the response (reports have their own endpoint).
   citizenReports: RISK_REPORT_QUERY,
@@ -40,10 +41,8 @@ export async function GET(
       return jsonError(404, 'We could not find this project in the DPWH records.');
     }
 
-    // The DB province can be wrong for older imports; prefer the one the GPS point falls in.
-    const location = displayLocation(project);
-    const resolvedProvince = location.province;
-    const resolvedRegion = location.region || project.province?.region?.name;
+    // The saved location (src/lib/location), never the unreliable record province.
+    const location = projectLocation(project);
 
     const riskScore = computeRiskScore(project);
     const doc = project.contractDocument;
@@ -61,14 +60,7 @@ export async function GET(
       rawName: project.name,
       riskScore,
       location,
-      province: {
-        id: project.province?.id || '',
-        name: resolvedProvince || '',
-        region: {
-          id: project.province?.region?.id || '',
-          name: resolvedRegion || '',
-        },
-      },
+      province: legacyProvince(project),
       contractDocument: doc ? { ...doc, sourcePdfUrl: bestDocUrl } : null,
     };
 

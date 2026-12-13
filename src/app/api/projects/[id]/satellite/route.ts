@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { jsonError } from '@/lib/api';
-import { isPlaceholderCoords } from '@/lib/location';
+import { isExactPinQuality } from '@/lib/location';
 import { getSiteImage, SatelliteUnavailableError } from '@/lib/satellite';
 import { releaseFor, type SatelliteWhen } from '@/lib/satellite-releases';
 
@@ -17,11 +17,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const project = await prisma.project.findUnique({
       where: { id },
-      select: { gpsLat: true, gpsLng: true, startDate: true },
+      select: { gpsLat: true, gpsLng: true, startDate: true, locationQuality: true },
     });
     if (!project) return jsonError(404, 'Project not found.');
-    if (isPlaceholderCoords(project.gpsLat, project.gpsLng)) {
-      return jsonError(404, 'This project has no confirmed location, so there is no satellite photo.');
+    if (!isExactPinQuality(project.locationQuality)) {
+      return jsonError(404, 'This project has no exact location yet, so there is no satellite photo.');
     }
 
     const release = releaseFor(when, project.startDate);

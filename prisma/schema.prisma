@@ -67,9 +67,10 @@ model Province {
 model Project {
   id                 String            @id
   name               String
-  /// The province in the DPWH record (unreliable: see resolvedProvinceId).
-  provinceId         String
-  province           Province          @relation("RecordProvince", fields: [provinceId], references: [id])
+  /// The province in the DPWH record, if it maps to one. Unreliable: pages use
+  /// resolvedProvinceId / resolvedRegionId instead.
+  provinceId         String?
+  recordProvince     Province?         @relation("RecordProvince", fields: [provinceId], references: [id])
   gpsLat             Float
   gpsLng             Float
   /// The location every page should use, saved by src/lib/location/resolve.ts.

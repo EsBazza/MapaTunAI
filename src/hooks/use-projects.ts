@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { ProjectLocation } from '@/lib/location';
 
 interface ProjectsParams {
   region?: string;
@@ -6,6 +7,8 @@ interface ProjectsParams {
   category?: string;
   flag?: string;
   province?: string;
+  /** exact: projects with an exact pin; approximate: the rest */
+  location?: 'exact' | 'approximate';
   page?: number;
   limit?: number;
   sort?: string;
@@ -27,7 +30,8 @@ interface ProjectListResponse {
 interface ProjectWithRelations {
   id: string;
   name: string;
-  provinceId: string;
+  /** The saved location (src/lib/location); `province` below is filled from it. */
+  location?: ProjectLocation;
   province: {
     id: string;
     name: string;
@@ -93,6 +97,7 @@ export function useProjects(params: ProjectsParams) {
   if (params.category) searchParams.set('category', params.category);
   if (params.flag) searchParams.set('flag', params.flag);
   if (params.province) searchParams.set('province', params.province);
+  if (params.location) searchParams.set('location', params.location);
   if (params.page) searchParams.set('page', params.page.toString());
   if (params.limit) searchParams.set('limit', params.limit.toString());
   if (params.sort) searchParams.set('sort', params.sort);
@@ -112,8 +117,7 @@ export function useProjects(params: ProjectsParams) {
 
 export interface ProjectDetailData extends ProjectWithRelations {
   riskScore: number;
-  /** Where the project is, resolved from GPS when the stored province is unreliable */
-  location?: { province: string; region: string; source: 'gps' | 'record' | 'unknown' };
+  location?: ProjectLocation;
   rawName?: string;
   avgRating?: number;
   reviewCount?: number;

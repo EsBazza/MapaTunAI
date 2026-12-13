@@ -7,7 +7,7 @@ import {
 } from '@vercel/blob/client';
 import { prisma } from '@/lib/prisma';
 import { jsonError } from '@/lib/api';
-import { isPlaceholderCoords } from '@/lib/coords';
+import { isExactPinQuality } from '@/lib/location';
 import { limit, tooManyRequests } from '@/lib/rate-limit';
 import { getReporterSession } from '@/lib/reporter/session';
 import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, parseOriginalPathname } from '@/lib/reports/constants';
@@ -37,11 +37,11 @@ async function authorizePath(pathname: string, reporterId: string, multipart: bo
   }
   const project = await prisma.project.findUnique({
     where: { id: parsed.projectId },
-    select: { gpsLat: true, gpsLng: true },
+    select: { locationQuality: true },
   });
   if (!project) throw new UploadRefused('Project not found.');
-  if (isPlaceholderCoords(project.gpsLat, project.gpsLng)) {
-    throw new UploadRefused("This project's location is not confirmed, so reports are turned off for it.");
+  if (!isExactPinQuality(project.locationQuality)) {
+    throw new UploadRefused("We don't have this project's exact location yet, so reports are turned off for it.");
   }
 }
 

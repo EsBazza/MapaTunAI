@@ -101,16 +101,12 @@ export async function POST(request: NextRequest) {
           recordProvinceId,
           title: p.description,
         });
-        // provinceId (the record province) is still required by the schema.
-        const provinceId = recordProvinceId ?? location.provinceId;
+        // provinceId is the record province only (null when the office is not a province).
+        const provinceId = recordProvinceId;
         const locationData = {
           implementingOffice: p.location.province || null,
           ...(manual.has(p.contractId) ? {} : locationFields(location)),
         };
-        if (!provinceId) {
-          skippedCount++;
-          continue;
-        }
 
         const startDate = new Date(p.startDate);
         const completionDate = p.completionDate ? new Date(p.completionDate) : null;

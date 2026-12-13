@@ -11,7 +11,6 @@
     "db:seed": "tsx scripts/seed-all.ts",
     "generate:map": "npx tsx scripts/generate-map-data.ts",
     "generate:centroids": "npx tsx scripts/generate-real-centroids.ts",
-    "generate:points": "node scripts/compact-map-data.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:migrate": "prisma migrate deploy",

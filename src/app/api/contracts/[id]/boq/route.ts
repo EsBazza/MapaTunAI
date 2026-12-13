@@ -17,10 +17,7 @@ export async function GET(
             id: true,
             name: true,
             budgetPHP: true,
-            provinceId: true,
-            province: {
-              select: { regionId: true },
-            },
+            resolvedRegionId: true,
           },
         },
       },
@@ -38,7 +35,7 @@ export async function GET(
       );
     }
 
-    const regionId = contractDoc.project?.province?.regionId;
+    const regionId = contractDoc.project?.resolvedRegionId;
 
     // Fetch benchmarks for comparison
     const itemCodes = contractDoc.billOfQuantities.map((item: any) => item.itemCode);

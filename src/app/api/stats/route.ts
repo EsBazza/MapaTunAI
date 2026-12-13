@@ -2,7 +2,9 @@ import { prisma } from '@/lib/prisma';
 
 export async function GET() {
   try {
-    const [rows, lastProject] = await Promise.all([
+    // Grouped by the saved region (src/lib/location). Projects whose region is
+    // unknown are counted separately so the totals still add up.
+    const [rows, unknown, lastProject] = await Promise.all([
       prisma.$queryRaw<
         Array<{
           regionId: string;
@@ -12,16 +14,19 @@ export async function GET() {
           flaggedProjects: number;
         }>
       >`
-        SELECT 
+        SELECT
           r.id AS "regionId",
           r.name AS "name",
           COUNT(p.id)::int AS "totalProjects",
           COALESCE(SUM(p."budgetPHP"), 0)::float AS "totalBudget",
           COUNT(CASE WHEN (p."flagStalled" = true OR p."flagNeverStarted" = true OR p."flagOverdue" = true OR p."flagOverpaid" = true) THEN 1 END)::int AS "flaggedProjects"
         FROM "Region" r
-        LEFT JOIN "Province" pr ON pr."regionId" = r.id
-        LEFT JOIN "Project" p ON p."provinceId" = pr.id
+        LEFT JOIN "Project" p ON p."resolvedRegionId" = r.id
         GROUP BY r.id, r.name
+      `,
+      prisma.$queryRaw<Array<{ totalProjects: number; totalBudget: number }>>`
+        SELECT COUNT(*)::int AS "totalProjects", COALESCE(SUM("budgetPHP"), 0)::float AS "totalBudget"
+        FROM "Project" WHERE "resolvedRegionId" IS NULL
       `,
       prisma.project.findFirst({
         orderBy: { updatedAt: 'desc' },
@@ -45,12 +50,19 @@ export async function GET() {
     // Sort by anomaly density descending
     regionStats.sort((a: { anomalyDensity: number }, b: { anomalyDensity: number }) => b.anomalyDensity - a.anomalyDensity);
 
-    const totalContracts = regionStats.reduce((sum: number, r: { totalProjects: number }) => sum + r.totalProjects, 0);
-    const totalBudget = regionStats.reduce((sum: number, r: { totalBudget: number }) => sum + r.totalBudget, 0);
+    const unknownLocation = {
+      totalProjects: Number(unknown[0]?.totalProjects) || 0,
+      totalBudget: Number(unknown[0]?.totalBudget) || 0,
+    };
+    const totalContracts =
+      regionStats.reduce((sum: number, r: { totalProjects: number }) => sum + r.totalProjects, 0) + unknownLocation.totalProjects;
+    const totalBudget =
+      regionStats.reduce((sum: number, r: { totalBudget: number }) => sum + r.totalBudget, 0) + unknownLocation.totalBudget;
 
     return Response.json(
       {
         regions: regionStats,
+        unknownLocation,
         totalContracts,
         totalBudget,
         lastSync: lastProject?.updatedAt?.toISOString() ?? null,

@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 export interface Ph3dProvince {
   name: string;
   region: string;
-  /** Name to pass to /map?province=…; null when the map has no single province for it (Metro Manila, SGA). */
+  /** Province name as saved in the database, for /map?province=…; null when there is none (BARMM SGA). */
   mapProvince: string | null;
   count: number;
   flagged: number;
@@ -20,7 +20,8 @@ export interface Ph3dProvince {
 export interface Ph3dData {
   version: number;
   generatedAt: string;
-  totals: { projects: number; unplaced: number; placeholder: number };
+  /** projects: counted in a province; approximate: of those, no exact pin; unplaced: no province known. */
+  totals: { projects: number; approximate: number; unplaced: number };
   provinces: Ph3dProvince[];
 }
 
@@ -64,7 +65,7 @@ export function mapHrefFor(p: Ph3dProvince): string {
   return `/map?${params.toString()}`;
 }
 
-/** Region totals, derived from the same GPS-based counts as the 3D view. */
+/** Region totals, derived from the same saved-location counts as the 3D view. */
 export interface RegionSummary {
   name: string;
   count: number;

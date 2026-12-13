@@ -68,8 +68,6 @@ export interface ResolvedLocation {
 export const shouldResolve = (current: LocationQuality | null | undefined) => current !== 'MANUAL';
 
 /** True when the quality means the coordinates are a real pin. */
-export const isExactPin = (quality: LocationQuality | null | undefined) => quality === 'GPS' || quality === 'GPS_NEAR';
-
 export function resolveLocation(input: ResolveInput, ctx: ResolveContext): ResolvedLocation {
   const fromProvince = (provinceId: string, quality: LocationQuality, cityPsgc: string | null = null): ResolvedLocation => ({
     provinceId,

@@ -161,6 +161,26 @@ backfill. A second run finds 0 rows to change.
 - **`src/lib/dpwh-scraper.ts` turned out to be unused** (nothing imports it since Phase 0). It is not wired to the resolver and is
   deleted in Phase C instead.
 
+## Phase B result (done 2026-12-14)
+
+Migration `20261214120000_record_province_optional` applied on production (`provinceId` may be null; the relation is now
+`recordProvince`). Every reader uses the saved location:
+
+- **APIs:** `/api/projects` (search also matches the saved province and region; `province` and `region` filters use exact names;
+  new `location=exact|approximate`), project detail, share card, AI summary, BOQ benchmarks, news, stats (grouped by saved region,
+  plus `unknownLocation`), nearby, satellite, reports, uploads and corroboration. The last five now gate on `locationQuality` (GPS,
+  GPS_NEAR or MANUAL) instead of the placeholder check. The unused `/api/map/clusters` and `/api/map/choropleth` were deleted.
+- **Pages:** the project header shows the saved province, an "Approximate" badge and one line on where the location comes from;
+  "Show on map", the satellite photo, the year-by-year satellite view and reports appear only for exact pins.
+- **Map:** `scripts/generate-map-data.ts` now reads the database directly (the `all_projects.json` step and
+  `compact-map-data.mjs` are gone). `points.json` holds the 213,407 exact pins under their saved region and province, plus
+  per-province totals that include approximate projects. Picking a region or province shows "N more projects here have no exact
+  pin yet" with a list. Older names in the area list (Compostela Valley, North Cotabato, Maguindanao) map to the current provinces.
+- **Homepage:** `ph-3d.json` counts 245,070 projects by saved province (31,739 of them approximate); 1,106 have no province.
+
+Checks: `/api/stats` totals 246,176 (245,923 in regions + 253 unknown). Cebu: 9,183 projects (7,798 exact, 1,385 approximate).
+`18Z00004` → Davao del Sur · approximate. Nearby at the Manila placeholder point returns no placeholder rows.
+
 ## Phases
 
 ### Phase A: columns, resolver, backfill (no visible change)

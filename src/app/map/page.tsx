@@ -17,6 +17,8 @@ import { ClusterMarkerLayer } from './lib/cluster-markers';
 import {
   BoundaryIndex,
   normName,
+  provinceKeys,
+  regionKey,
   geometriesOf,
   type BoundaryCollection,
 } from './lib/boundaries';
@@ -76,6 +78,34 @@ async function fetchJson<T>(url: string): Promise<T | null> {
     console.error(`Failed to load ${url}:`, err);
     return null;
   }
+}
+
+/** The fields of /api/projects that the side list needs. */
+interface UnpinnedProject {
+  id: string;
+  name: string;
+  budgetPHP: number;
+  progress: number;
+  status: string;
+  category: string;
+  flagOverpaid?: boolean;
+  flagStalled?: boolean;
+  flagNeverStarted?: boolean;
+  flagOverdue?: boolean;
+}
+
+/** Same risk rule as the pins (cluster.worker riskFromFlags). */
+function toSidebarPoint(p: UnpinnedProject): SidebarPoint {
+  const risk = p.flagOverpaid ? 2 : p.flagStalled || p.flagNeverStarted || p.flagOverdue ? 1 : 0;
+  return {
+    id: p.id,
+    name: p.name,
+    budget: p.budgetPHP,
+    progress: p.progress,
+    category: p.category,
+    risk,
+    done: p.status === 'Completed',
+  };
 }
 
 function MapContent() {
@@ -219,15 +249,27 @@ function MapContent() {
 
   // --- Read URL params ------------------------------------------------------
   useEffect(() => {
-    const r = searchParams.get('region');
-    const p = searchParams.get('province');
+    const rawRegion = searchParams.get('region');
+    const rawProvince = searchParams.get('province');
     const m = searchParams.get('city') || searchParams.get('municipality');
+    // Links use the database names ("Region IV-A (CALABARZON)", "Davao de Oro"); the area
+    // lists use older ones ("CALABARZON (Region IV-A)", "Compostela Valley"). Pick the list's.
+    const region = rawRegion ? sortedRegions.find((x) => regionKey(x.name) === regionKey(rawRegion)) : undefined;
+    const r = region?.name ?? rawRegion;
+    let p = rawProvince;
+    if (rawProvince && region) {
+      const key = normName(rawProvince);
+      const match =
+        region.provinces.find((x) => normName(x.name) === key) ??
+        region.provinces.find((x) => provinceKeys(x.name).includes(key));
+      if (match) p = match.name;
+    }
     if (r) drill.setRegion(r);
     if (p) drill.setProvince(p);
     if (m) drill.setMunicipality(m);
-    // Only react to URL changes, not to the (stable) setters
+    // Only react to URL changes (and the area list arriving), not to the (stable) setters
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [searchParams, sortedRegions]);
 
   // --- Load region + province borders once ----------------------------------
   useEffect(() => {
@@ -450,11 +492,12 @@ function MapContent() {
       if (cancelled) return;
       let target = coords;
       if (!target) {
-        const data = await fetchJson<{ project?: { gpsLat?: number; gpsLng?: number } }>(
+        const data = await fetchJson<{ project?: { gpsLat?: number; gpsLng?: number; location?: { exactPin?: boolean } } }>(
           `/api/projects/${encodeURIComponent(selectedProjectId)}`,
         );
         const p = data?.project;
-        target = p?.gpsLat && p?.gpsLng ? [p.gpsLng, p.gpsLat] : null;
+        // Only an exact pin is worth flying to; anything else would point at the wrong place
+        target = p?.location?.exactPin && p.gpsLat && p.gpsLng ? [p.gpsLng, p.gpsLat] : null;
       }
       if (!cancelled && target) {
         flyTo(target, 15);
@@ -554,6 +597,53 @@ function MapContent() {
   } else if (nearAnswer && !nearRadius) {
     nearSubtitle = `Nothing within ${lastRadius} km. These are the closest ones.`;
   }
+  // --- Projects in the picked area that have no exact pin ---------------------
+  // They are counted in the province from DPWH records, not GPS, so they are listed here instead of pinned.
+  const unpinned = useMemo(() => {
+    const totals = metadata?.provinceTotals;
+    if (!metadata || !totals || !provinceCounts.length || drawnArea) return null;
+    let idx: number[];
+    let query: string | null = null;
+    let label: string;
+    if (drill.province) {
+      const keys = new Set(provinceKeys(drill.province));
+      idx = metadata.provinces.flatMap((name, i) => (keys.has(normName(name)) ? [i] : []));
+      if (idx.length === 1) query = `province=${encodeURIComponent(metadata.provinces[idx[0]])}`;
+      label = drill.province;
+    } else if (drill.region) {
+      const key = regionKey(drill.region);
+      const r = metadata.regions.findIndex((name) => regionKey(name) === key);
+      if (r === -1) return null;
+      idx = metadata.provinceToRegion.flatMap((ri, i) => (ri === r ? [i] : []));
+      query = `region=${encodeURIComponent(metadata.regions[r])}`;
+      label = drill.region.replace(/\s*\(.*\)/, '');
+    } else {
+      return null;
+    }
+    const count = idx.reduce((s, i) => s + Math.max(0, (totals[i]?.count ?? 0) - (provinceCounts[i] ?? 0)), 0);
+    return count > 0 ? { count, label, query } : null;
+  }, [metadata, provinceCounts, drawnArea, drill.province, drill.region]);
+
+  const unpinnedQuery = unpinned?.query ?? null;
+  const [unpinnedOpen, setUnpinnedOpen] = useState<string | null>(null);
+  const [unpinnedList, setUnpinnedList] = useState<(Omit<PointList, 'key'> & { query: string }) | null>(null);
+  const showUnpinned = Boolean(unpinnedQuery) && unpinnedOpen === unpinnedQuery && !nearMeCoords;
+
+  useEffect(() => {
+    if (!showUnpinned || !unpinnedQuery || unpinnedList?.query === unpinnedQuery) return;
+    let cancelled = false;
+    void fetchJson<{ projects?: UnpinnedProject[]; pagination?: { total?: number } }>(
+      `/api/projects?${unpinnedQuery}&location=approximate&limit=40&sort=budgetPHP&order=desc`,
+    ).then((data) => {
+      if (cancelled) return;
+      const items = (data?.projects ?? []).map(toSidebarPoint);
+      setUnpinnedList({ query: unpinnedQuery, items, total: data?.pagination?.total ?? items.length });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showUnpinned, unpinnedQuery, unpinnedList?.query]);
+
   const sidebar = nearMeCoords
     ? {
         mode: 'near' as const,
@@ -576,7 +666,16 @@ function MapContent() {
           total: areaList?.key === areaKey ? areaList.total : 0,
           loading: areaList?.key !== areaKey,
         }
-      : null;
+      : showUnpinned && unpinned
+        ? {
+            mode: 'unpinned' as const,
+            title: `No exact pin yet · ${unpinned.label}`,
+            subtitle: 'Placed in this area from DPWH records, not GPS, so they are not on the map.' as string | undefined,
+            items: unpinnedList?.query === unpinnedQuery ? unpinnedList.items : [],
+            total: unpinnedList?.query === unpinnedQuery ? unpinnedList.total : 0,
+            loading: unpinnedList?.query !== unpinnedQuery,
+          }
+        : null;
 
   // --- Mouse / touch interactions -------------------------------------------
   const openProject = useCallback(
@@ -763,6 +862,7 @@ function MapContent() {
   const { reset: resetNearMe } = nearMe;
   const closeSidebar = useCallback(() => {
     if (sidebarMode === 'near') resetNearMe();
+    else if (sidebarMode === 'unpinned') setUnpinnedOpen(null);
     else setMunicipality('');
   }, [sidebarMode, setMunicipality, resetNearMe]);
 
@@ -813,6 +913,8 @@ function MapContent() {
         onNearMe={nearMe.locate}
         onPickOnMap={nearMe.startPicking}
         onCancelNearMe={nearMe.reset}
+        unpinned={unpinned ? { count: unpinned.count, label: unpinned.label } : null}
+        onShowUnpinned={unpinnedQuery ? () => setUnpinnedOpen(unpinnedQuery) : undefined}
       />
 
       <MapLegend unlocated={unlocated} />

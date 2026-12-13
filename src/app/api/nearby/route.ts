@@ -1,7 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { jsonError } from '@/lib/api';
-import { PLACEHOLDER_COORDS, PLACEHOLDER_TOLERANCE } from '@/lib/coords';
 
 const DEFAULT_RADIUS_KM = 5;
 const MAX_RADIUS_KM = 50;
@@ -35,8 +34,8 @@ export async function GET(request: NextRequest) {
     const maxLng = lng + lngDelta;
 
     // Haversine formula with bounding box pre-filter.
-    // Projects parked on the import's placeholder point (or 0,0) have no real
-    // location, so they must never show up as "near" anyone.
+    // Only exact pins (src/lib/location): projects parked on the import's
+    // placeholder point have no real location and must never show up as "near" anyone.
     const projects = await prisma.$queryRaw`
       SELECT
         p.*,
@@ -53,11 +52,7 @@ export async function GET(request: NextRequest) {
       WHERE
         p."gpsLat" BETWEEN ${minLat} AND ${maxLat}
         AND p."gpsLng" BETWEEN ${minLng} AND ${maxLng}
-        AND NOT (p."gpsLat" = 0 AND p."gpsLng" = 0)
-        AND NOT (
-          abs(p."gpsLat" - ${PLACEHOLDER_COORDS.lat}) < ${PLACEHOLDER_TOLERANCE}
-          AND abs(p."gpsLng" - ${PLACEHOLDER_COORDS.lng}) < ${PLACEHOLDER_TOLERANCE}
-        )
+        AND p."locationQuality" IN ('GPS', 'GPS_NEAR', 'MANUAL')
         AND (
           6371 * acos(
             LEAST(1.0, GREATEST(-1.0,

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import Supercluster from 'supercluster';
 import { pointInPolygons, isInBounds, type Position, type LngLatBounds } from '@/lib/geo-bounds';
-import { regionKey, normName } from '../lib/boundaries';
+import { regionKey, normName, provinceKeys } from '../lib/boundaries';
 import type {
   PinFeature,
   PointProps,
@@ -27,7 +27,7 @@ type PointFeature = PinFeature;
 
 /**
  * Projects without a real location were geocoded to this point in Manila.
- * Showing them there would create a fake giant cluster, so they are left off.
+ * points.json now holds exact pins only; this guard stays for older files.
  */
 const PLACEHOLDER_LNG = 120.9842;
 const PLACEHOLDER_LAT = 14.5995;
@@ -123,11 +123,25 @@ function nameIndex(list: string[] | undefined, name: string | undefined, normali
   return key ? list.findIndex((item) => normalize(item) === key) : -1;
 }
 
+/**
+ * Province indexes for a picked name. The area list still uses some older names
+ * (Compostela Valley, Maguindanao), so those expand to the current provinces.
+ */
+function provinceIndexes(name: string | undefined): Set<number> | null {
+  const list = metadata?.provinces;
+  if (!list || !name) return null;
+  const exact = nameIndex(list, name, normName);
+  if (exact !== -1) return new Set([exact]);
+  const keys = new Set(provinceKeys(name));
+  const hits = list.flatMap((item, i) => (keys.has(normName(item)) ? [i] : []));
+  return hits.length ? new Set(hits) : null;
+}
+
 function applyFilters(filters: WorkerFilters): number {
   const polygons: Position[][][] | undefined = filters.polygons?.length ? filters.polygons : undefined;
   const bounds: LngLatBounds | undefined = filters.bounds;
   const regionIdx = nameIndex(metadata?.regions, filters.region, regionKey);
-  const provinceIdx = nameIndex(metadata?.provinces, filters.province, normName);
+  const provinceIdx = provinceIndexes(filters.province);
 
   current = master.filter((feat) => {
     const p = feat.properties;
@@ -140,7 +154,7 @@ function applyFilters(filters: WorkerFilters): number {
     }
 
     if (regionIdx !== -1 && p.r !== regionIdx) return false;
-    if (provinceIdx !== -1 && p.v !== provinceIdx) return false;
+    if (provinceIdx && !provinceIdx.has(p.v)) return false;
     if (filters.category && p.c !== filters.category) return false;
     return true;
   });
@@ -230,7 +244,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
         post({
           type: 'ready',
           totalPoints: master.length,
-          unlocated: unlocatedCount,
+          unlocated: (file.unpinned ?? 0) + unlocatedCount,
           metadata,
           provinceCounts: provinceCounts(master),
         });

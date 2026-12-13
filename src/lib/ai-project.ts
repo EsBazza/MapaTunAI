@@ -2,7 +2,7 @@
 import { prisma } from '@/lib/prisma';
 import { computeRiskScore } from '@/lib/anomaly-flags';
 import { RISK_REPORT_QUERY } from '@/lib/reports/public';
-import { displayLocation } from '@/lib/location';
+import { projectLocation, LOCATION_SELECT } from '@/lib/location';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { buildFacts, parseSummaryCache, type SummaryCache, type SummaryFacts } from '@/lib/ai-summary';
 
@@ -10,7 +10,8 @@ export async function loadProjectForAi(projectId: string) {
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     include: {
-      province: { include: { region: true } },
+      resolvedProvince: LOCATION_SELECT.resolvedProvince,
+      resolvedRegion: LOCATION_SELECT.resolvedRegion,
       citizenReports: RISK_REPORT_QUERY,
     },
   });
@@ -22,15 +23,16 @@ export async function loadProjectForAi(projectId: string) {
     select: { rating: true, progressEstimate: true, workersSeen: true, comment: true },
   });
 
-  // Same location the rest of the site shows (GPS first, catch-all province ignored).
-  const loc = displayLocation(project);
+  // Same saved location the rest of the site shows (province level is reliable
+  // even when the pin is not).
+  const loc = projectLocation(project);
   const riskScore = computeRiskScore(project);
   const facts: SummaryFacts = buildFacts({
     ...project,
     reports,
     name: cleanProjectTitle(project.name),
-    provinceName: loc.source === 'unknown' ? null : loc.province,
-    regionName: loc.source === 'unknown' ? null : loc.region,
+    provinceName: loc.province,
+    regionName: loc.region,
     riskScore,
   });
   return { project, facts, riskScore };

@@ -131,7 +131,8 @@ export default function MapLegend({ unlocated = 0 }: { unlocated?: number }) {
 
           {unlocated > 0 && (
             <p className="border-t border-white/10 pt-2.5 text-slate-400">
-              {unlocated.toLocaleString()} projects have no exact location in DPWH records, so they are not on the map.
+              {unlocated.toLocaleString()} projects have no exact pin yet, so they are not on the map. Pick a region or
+              province to see the ones placed there.
             </p>
           )}
         </div>

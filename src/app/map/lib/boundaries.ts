@@ -57,7 +57,13 @@ const PROVINCE_ALIASES: Record<string, string[]> = {
   northcotabato: ['cotabato'],
 };
 
-const NCR_NAMES = new Set(['metropolitanmanila', 'metromanila', 'ncr', 'nationalcapitalregion']);
+/** Normalized keys a province name stands for, old names expanded (Maguindanao → both halves). */
+export function provinceKeys(value: string | null | undefined): string[] {
+  const key = normName(value);
+  return key ? PROVINCE_ALIASES[key] ?? [key] : [];
+}
+
+const NCR_NAMES =new Set(['metropolitanmanila', 'metromanila', 'ncr', 'nationalcapitalregion']);
 
 export class BoundaryIndex {
   readonly regions: BoundaryFeature[];

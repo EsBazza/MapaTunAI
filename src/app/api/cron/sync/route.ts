@@ -138,11 +138,9 @@ async function upsertProjects(projects: DPWHProject[], source: string): Promise<
         recordProvinceId,
         title: p.description,
       });
-      // provinceId (the record province) is still required by the schema: fall
-      // back to the resolved province until it becomes nullable.
-      const provinceId = recordProvinceId ?? location.provinceId;
+      // provinceId is the record province only (null when the office is not a province).
+      const provinceId = recordProvinceId;
       if (!recordProvinceId) unmappedProvinces.add(`${p.location.province} (${p.location.region})`);
-      if (!provinceId) continue;
       const locationData = manual.has(p.contractId) ? {} : locationFields(location);
 
       // Parse dates
@@ -330,7 +328,7 @@ export async function POST(request: NextRequest) {
             { flagOverdue: true },
           ],
         },
-        include: { province: true },
+        include: { resolvedProvince: true },
         orderBy: { budgetPHP: 'desc' },
         take: 10,
       });
@@ -340,8 +338,8 @@ export async function POST(request: NextRequest) {
           id: proj.id,
           name: proj.name,
           contractorRaw: proj.contractorRaw,
-          province: proj.province,
-          location: proj.province?.name,
+          province: proj.resolvedProvince,
+          location: proj.resolvedProvince?.name,
         }).catch((err) => console.warn(`News scrape error for ${proj.id}:`, err));
       }
     } catch (newsErr) {

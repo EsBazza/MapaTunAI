@@ -1,7 +1,7 @@
 import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { jsonError, readJson } from '@/lib/api';
-import { isPlaceholderCoords } from '@/lib/coords';
+import { isExactPinQuality } from '@/lib/location';
 import { calculateHaversineDistance, MAX_REVIEW_RADIUS_KM } from '@/lib/geo';
 import { getAllActiveFlags } from '@/lib/anomaly-flags';
 import { isBotRequest } from '@/lib/bot-check';
@@ -52,6 +52,7 @@ export async function POST(request: Request) {
         progress: true,
         gpsLat: true,
         gpsLng: true,
+        locationQuality: true,
         flagStalled: true,
         flagNeverStarted: true,
         flagOverdue: true,
@@ -60,8 +61,8 @@ export async function POST(request: Request) {
       },
     });
     if (!project) return jsonError(404, 'Project not found.');
-    if (isPlaceholderCoords(project.gpsLat, project.gpsLng)) {
-      return jsonError(409, "This project's location is not confirmed yet, so reports are turned off for it.");
+    if (!isExactPinQuality(project.locationQuality)) {
+      return jsonError(409, "We don't have this project's exact location yet, so reports are turned off for it.");
     }
 
     const distanceKm = calculateHaversineDistance(input.userLat, input.userLng, project.gpsLat, project.gpsLng);

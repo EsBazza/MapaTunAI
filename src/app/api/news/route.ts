@@ -57,9 +57,7 @@ export async function POST(request: NextRequest) {
 
     const project = await prisma.project.findUnique({
       where: { id: projectId },
-      include: {
-        province: true,
-      },
+      include: { resolvedProvince: true },
     });
 
     if (!project) {
@@ -70,8 +68,8 @@ export async function POST(request: NextRequest) {
       id: project.id,
       name: project.name,
       contractorRaw: project.contractorRaw,
-      province: project.province,
-      location: project.province?.name,
+      province: project.resolvedProvince,
+      location: project.resolvedProvince?.name,
     });
 
     return Response.json({ success: true, count: articles.length, articles });

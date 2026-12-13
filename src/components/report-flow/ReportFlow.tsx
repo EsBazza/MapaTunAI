@@ -5,7 +5,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, MapPin, MapPinOff, X } from 'lucide-react';
 import type { SummaryLang } from '@/lib/ai-summary';
 import { calculateHaversineDistance, MAX_REVIEW_RADIUS_KM } from '@/lib/geo';
-import { isPlaceholderCoords } from '@/lib/coords';
 import { reporterStatusKey, reportsKey, useReporterStatus } from '@/hooks/use-reports';
 import LangToggle from '@/app/projects/[id]/components/LangToggle';
 import { REPORT_FLOW_STRINGS } from './strings';
@@ -23,6 +22,8 @@ interface ReportFlowProps {
   projectName: string;
   projectLat: number;
   projectLng: number;
+  /** The coordinates are a real pin (project.location.exactPin); otherwise reports are off. */
+  exactPin: boolean;
   mode: ReportFlowMode;
   lang: SummaryLang;
   onLangChange: (lang: SummaryLang) => void;
@@ -45,6 +46,7 @@ export default function ReportFlow({
   projectName,
   projectLat,
   projectLng,
+  exactPin,
   mode,
   lang,
   onLangChange,
@@ -67,7 +69,7 @@ export default function ReportFlow({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const placeholder = isPlaceholderCoords(projectLat, projectLng);
+  const placeholder = !exactPin;
   const distanceKm = geo.state.status === 'ok' ? calculateHaversineDistance(geo.state.lat, geo.state.lng, projectLat, projectLng) : null;
   const near = distanceKm !== null && distanceKm <= MAX_REVIEW_RADIUS_KM;
 

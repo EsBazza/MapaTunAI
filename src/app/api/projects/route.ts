@@ -1,9 +1,23 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { displayLocation } from '@/lib/location';
-import type { Prisma } from '@prisma/client';
+import { legacyProvince, projectLocation, LOCATION_SELECT } from '@/lib/location';
+import type { LocationQuality, Prisma } from '@prisma/client';
 import { parseContractors, cleanContractorName } from '@/lib/format';
 import { parsePagination } from '@/lib/api';
+
+const LOCATION_INCLUDE = {
+  resolvedProvince: LOCATION_SELECT.resolvedProvince,
+  resolvedRegion: LOCATION_SELECT.resolvedRegion,
+} satisfies Prisma.ProjectInclude;
+
+const EXACT_PIN_QUALITIES: LocationQuality[] = ['GPS', 'GPS_NEAR', 'MANUAL'];
+
+type ProjectWithLocation = Prisma.ProjectGetPayload<{ include: typeof LOCATION_INCLUDE }>;
+
+/** Adds `location` and fills the legacy `province` object from the saved location. */
+function withLocation(p: ProjectWithLocation) {
+  return { ...p, location: projectLocation(p), province: legacyProvince(p) };
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,6 +27,7 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category');
     const flag = searchParams.get('flag');
     const province = searchParams.get('province');
+    const locationFilter = searchParams.get('location'); // exact | approximate
     const { page, limit, skip } = parsePagination(searchParams, { defaultLimit: 20, maxLimit: 100 });
     const sort = searchParams.get('sort') ?? 'budgetPHP';
     const order = searchParams.get('order') ?? 'desc';
@@ -33,7 +48,7 @@ export async function GET(request: NextRequest) {
       const target = cleanName.toUpperCase();
       const candidates = await prisma.project.findMany({
         where: { contractorRaw: { contains: cleanName, mode: 'insensitive' } },
-        include: { province: { include: { region: true } } },
+        include: LOCATION_INCLUDE,
         orderBy: [{ startDate: 'desc' }, { id: 'asc' }],
         take: 2000,
       });
@@ -42,7 +57,7 @@ export async function GET(request: NextRequest) {
       );
       return Response.json(
         {
-          projects: matches.slice(skip, skip + limit),
+          projects: matches.slice(skip, skip + limit).map(withLocation),
           pagination: {
             page,
             limit,
@@ -62,63 +77,49 @@ export async function GET(request: NextRequest) {
 
     if (q) {
       const tokens = q.trim().split(/\s+/).filter(Boolean);
-      if (tokens.length === 1) {
-        const token = tokens[0];
-        where.OR = [
+      const tokenFilter = (token: string): Prisma.ProjectWhereInput => ({
+        OR: [
           { name: { contains: token, mode: 'insensitive' } },
           { id: { contains: token, mode: 'insensitive' } },
           { contractorRaw: { contains: token, mode: 'insensitive' } },
           { category: { contains: token, mode: 'insensitive' } },
-          { province: { name: { contains: token, mode: 'insensitive' } } },
-          { province: { region: { name: { contains: token, mode: 'insensitive' } } } },
-        ];
-      } else if (tokens.length > 1) {
-        where.AND = tokens.map((token) => ({
-          OR: [
-            { name: { contains: token, mode: 'insensitive' } },
-            { id: { contains: token, mode: 'insensitive' } },
-            { contractorRaw: { contains: token, mode: 'insensitive' } },
-            { category: { contains: token, mode: 'insensitive' } },
-            { province: { name: { contains: token, mode: 'insensitive' } } },
-            { province: { region: { name: { contains: token, mode: 'insensitive' } } } },
-          ],
-        }));
-      }
+          { resolvedProvince: { is: { name: { contains: token, mode: 'insensitive' } } } },
+          { resolvedRegion: { is: { name: { contains: token, mode: 'insensitive' } } } },
+        ],
+      });
+      if (tokens.length > 0) where.AND = tokens.map(tokenFilter);
     }
 
-    if (province || region) {
-      const provinceFilter: Prisma.ProvinceWhereInput = {};
-      if (province) {
-        provinceFilter.name = { contains: province, mode: 'insensitive' };
-      }
-      if (region) {
-        provinceFilter.region = {
-          OR: [
-            { name: { equals: region, mode: 'insensitive' } },
-            { name: { contains: region, mode: 'insensitive' } },
-          ],
-        };
-      }
-
-      const matchingProvinces = await prisma.province.findMany({
-        where: provinceFilter,
+    // Location filters use the saved location (src/lib/location), matched by exact name.
+    // Approximate projects (no exact pin) are included and labelled as such.
+    const empty = () =>
+      Response.json({ projects: [], pagination: { page, limit, total: 0, totalPages: 0 } });
+    if (province) {
+      const matches = await prisma.province.findMany({
+        where: { name: { equals: province.trim(), mode: 'insensitive' } },
         select: { id: true },
       });
-
-      if (matchingProvinces.length > 0) {
-        where.provinceId = { in: matchingProvinces.map((p: { id: string }) => p.id) };
-      } else {
-        return Response.json({
-          projects: [],
-          pagination: {
-            page,
-            limit,
-            total: 0,
-            totalPages: 0,
-          },
-        });
-      }
+      if (matches.length === 0) return empty();
+      where.resolvedProvinceId = { in: matches.map((p) => p.id) };
     }
+    if (region) {
+      const matches = await prisma.region.findMany({
+        where: {
+          OR: [
+            { name: { equals: region.trim(), mode: 'insensitive' } },
+            // "CALABARZON" → "Region IV-A (CALABARZON)"
+            { name: { contains: `(${region.trim()})`, mode: 'insensitive' } },
+            // "MIMAROPA" → "MIMAROPA Region"
+            { name: { equals: `${region.trim()} Region`, mode: 'insensitive' } },
+          ],
+        },
+        select: { id: true },
+      });
+      if (matches.length === 0) return empty();
+      where.resolvedRegionId = { in: matches.map((r) => r.id) };
+    }
+    if (locationFilter === 'exact') where.locationQuality = { in: EXACT_PIN_QUALITIES };
+    else if (locationFilter === 'approximate') where.locationQuality = { notIn: EXACT_PIN_QUALITIES };
 
     if (status) {
       where.status = status;
@@ -156,11 +157,7 @@ export async function GET(request: NextRequest) {
     const [projects, total] = await Promise.all([
       prisma.project.findMany({
         where,
-        include: {
-          province: {
-            include: { region: true },
-          },
-        },
+        include: LOCATION_INCLUDE,
         // Secondary key keeps pages stable when many rows share the sort value.
         orderBy: [{ [sortField]: sortOrder }, { id: 'asc' }],
         skip,
@@ -171,25 +168,9 @@ export async function GET(request: NextRequest) {
 
     const resolvedTotal = total;
 
-    // Stored provinces are unreliable for older imports (e.g. ~50k rows defaulted to
-    // Ilocos Norte). Show the place the GPS point is actually in.
-    type ProjectWithProvince = Prisma.ProjectGetPayload<{ include: { province: { include: { region: true } } } }>;
-    const withLocation = (projects as ProjectWithProvince[]).map((p) => {
-      const location = displayLocation(p);
-      return {
-        ...p,
-        location,
-        province: {
-          ...p.province,
-          name: location.province,
-          region: { ...p.province.region, name: location.region || p.province.region.name },
-        },
-      };
-    });
-
     return Response.json(
       {
-        projects: withLocation,
+        projects: projects.map(withLocation),
         pagination: {
           page,
           limit,

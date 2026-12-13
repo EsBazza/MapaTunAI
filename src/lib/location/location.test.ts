@@ -3,7 +3,9 @@ import { AreaIndex } from './polygons';
 import { polygonTarget, psgc10 } from './names';
 import { buildOfficeIndex, officeCode, type OfficeStats } from './office';
 import { TitleMatcher, buildTitlePhrases, normTitle } from './title';
-import { isExactPin, resolveLocation, shouldResolve, type ResolveContext } from './resolve';
+import { resolveLocation, shouldResolve, type ResolveContext } from './resolve';
+import { isExactPinQuality, locationNote, projectLocation } from './display';
+import type { LocationQuality } from '@prisma/client';
 import { PLACEHOLDER_COORDS } from '@/lib/coords';
 
 // ── polygons ────────────────────────────────────────────────────────────────
@@ -248,12 +250,27 @@ describe('resolveLocation', () => {
 });
 
 describe('helpers', () => {
-  it('isExactPin is true only for GPS and GPS_NEAR', () => {
-    expect(isExactPin('GPS')).toBe(true);
-    expect(isExactPin('GPS_NEAR')).toBe(true);
-    expect(isExactPin('RECORD')).toBe(false);
-    expect(isExactPin('MANUAL')).toBe(false);
-    expect(isExactPin(null)).toBe(false);
+  it('an exact pin is GPS, GPS_NEAR or a hand-checked MANUAL location', () => {
+    expect(isExactPinQuality('GPS')).toBe(true);
+    expect(isExactPinQuality('GPS_NEAR')).toBe(true);
+    expect(isExactPinQuality('MANUAL')).toBe(true);
+    expect(isExactPinQuality('RECORD')).toBe(false);
+    expect(isExactPinQuality('REGION_ONLY')).toBe(false);
+    expect(isExactPinQuality(null)).toBe(false);
+  });
+  it('labels say how sure the location is', () => {
+    const p = (quality: LocationQuality, province: string | null, region: string | null) =>
+      projectLocation({
+        locationQuality: quality,
+        resolvedProvince: province ? { name: province } : null,
+        resolvedRegion: region ? { name: region } : null,
+      });
+    expect(p('GPS', 'Batangas', 'Region IV-A (CALABARZON)').label).toBe('Batangas');
+    expect(p('OFFICE', 'Batangas', 'Region IV-A (CALABARZON)').label).toBe('Batangas · approximate');
+    expect(p('REGION_ONLY', null, 'Region IV-A (CALABARZON)').label).toBe('CALABARZON · province not confirmed');
+    expect(p('UNKNOWN', null, null).label).toBe('Location not confirmed');
+    expect(locationNote('GPS')).toBeNull();
+    expect(locationNote('RECORD')).toMatch(/DPWH record/);
   });
   it('shouldResolve skips MANUAL rows', () => {
     expect(shouldResolve('MANUAL')).toBe(false);

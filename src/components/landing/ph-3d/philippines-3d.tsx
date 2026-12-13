@@ -166,8 +166,9 @@ export function Philippines3DSection() {
 
           {data && (
             <p className="mt-4 text-xs leading-relaxed text-white/50">
-              Counted from each project&apos;s map location.{' '}
-              {data.totals.placeholder.toLocaleString('en-PH')} projects have no exact location yet and are not shown.
+              Counted from each project&apos;s saved location, including{' '}
+              {data.totals.approximate.toLocaleString('en-PH')} approximate ones with no exact pin yet.{' '}
+              {data.totals.unplaced.toLocaleString('en-PH')} projects have no confirmed province and are not shown.
             </p>
           )}
         </motion.div>

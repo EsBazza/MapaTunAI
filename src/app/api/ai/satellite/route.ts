@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { GoogleGenAI, Type, createPartFromBase64, createUserContent } from '@google/genai';
 import { DEFAULT_GEMINI_MODEL } from '@/lib/constants';
-import { isPlaceholderCoords } from '@/lib/location';
+import { isExactPinQuality } from '@/lib/location';
 import { getSiteImage } from '@/lib/satellite';
 import {
   pickReleases,
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     if (!loaded) return reply({ status: 'unavailable', reason: 'not_found' });
     const { project, facts } = loaded;
 
-    if (isPlaceholderCoords(project.gpsLat, project.gpsLng)) {
+    if (!isExactPinQuality(project.locationQuality)) {
       return reply({ status: 'unavailable', reason: 'no_location' });
     }
 
