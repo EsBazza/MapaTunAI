@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { displayLocation } from '@/lib/location';
 import { computeRiskScore } from '@/lib/anomaly-flags';
+import { RISK_REPORT_QUERY } from '@/lib/reports/public';
 import { getWarningLevel, WARNING_LABELS, type WarningLevel } from '@/lib/ai-summary';
 
 export interface ShareSummary {
@@ -42,6 +43,7 @@ export const getShareSummary = cache(async (id: string): Promise<ShareSummary | 
         flagOverpaid: true,
         province: { select: { name: true, region: { select: { name: true } } } },
         reviews: { select: { phoneVerified: true, rating: true } },
+        citizenReports: RISK_REPORT_QUERY,
       },
     });
     if (!p) return null;

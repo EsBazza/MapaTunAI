@@ -6,6 +6,7 @@ import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { computeRiskScore } from '@/lib/anomaly-flags';
 import { isValidProjectId, jsonError } from '@/lib/api';
 import { PUBLIC_REVIEW_SELECT } from '@/lib/review-select';
+import { RISK_REPORT_QUERY } from '@/lib/reports/public';
 
 const PROJECT_INCLUDE = {
   province: { include: { region: true } },
@@ -27,6 +28,8 @@ const PROJECT_INCLUDE = {
     select: PUBLIC_REVIEW_SELECT,
   },
   contractDocument: { include: { engineerSignature: true } },
+  // Only for the risk score; stripped from the response (reports have their own endpoint).
+  citizenReports: RISK_REPORT_QUERY,
 } satisfies Prisma.ProjectInclude;
 
 function findProject(id: string) {
@@ -68,8 +71,10 @@ export async function GET(
         ) ?? ''
       : '';
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { citizenReports: _riskOnly, ...publicProject } = project;
     const enrichedProject = {
-      ...project,
+      ...publicProject,
       name: cleanProjectTitle(project.name),
       rawName: project.name,
       riskScore,

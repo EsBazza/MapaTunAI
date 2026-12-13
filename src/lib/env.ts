@@ -23,7 +23,17 @@ export const env = {
   SEMAPHORE_API_KEY: () => getEnvVar('SEMAPHORE_API_KEY'),
   JWT_SECRET: () => getEnvVar('JWT_SECRET'),
   CRON_SECRET: () => getEnvVar('CRON_SECRET'),
+  /** Keys the phone-number HMAC. Rotating it un-links every existing reporter. */
+  PHONE_HASH_SECRET: () => getEnvVar('PHONE_HASH_SECRET'),
+  /** Signs the 30-day reporter cookie. Rotating it signs everyone out. */
+  REPORTER_SESSION_SECRET: () => getEnvVar('REPORTER_SESSION_SECRET'),
   SUPABASE_URL: () => getOptionalEnvVar('NEXT_PUBLIC_SUPABASE_URL', ''),
   SUPABASE_SERVICE_ROLE_KEY: () => getOptionalEnvVar('SUPABASE_SERVICE_ROLE_KEY', ''),
   DEMO_OTP_BYPASS: () => getOptionalEnvVar('DEMO_OTP_BYPASS', 'false') === 'true',
+  /**
+   * Demo bypass is never allowed on the production deployment. VERCEL_ENV is the
+   * right check: previews also run with NODE_ENV=production.
+   */
+  DEMO_OTP_ALLOWED: () =>
+    getOptionalEnvVar('DEMO_OTP_BYPASS', 'false') === 'true' && process.env.VERCEL_ENV !== 'production',
 } as const;

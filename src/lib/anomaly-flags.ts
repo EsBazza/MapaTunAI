@@ -121,6 +121,8 @@ export function computeRiskScore(
     | 'startDate'
   > & {
     reviews?: Array<{ phoneVerified: boolean; rating: number }>;
+    /** Pass only PUBLISHED, verified reports (see RISK_REPORT_QUERY). */
+    citizenReports?: Array<{ kind: 'PROBLEM' | 'CHECK'; rating: number | null; aiSeverity: string | null }>;
   }
 ): number {
   let score = 0;
@@ -161,13 +163,15 @@ export function computeRiskScore(
     score += 10;
   }
 
-  // 6. Verified negative citizen corroboration (up to 5 points)
-  if (project.reviews && project.reviews.length > 0) {
-    const verifiedNegativeReviews = project.reviews.filter(
-      (r) => r.phoneVerified && r.rating <= 2
-    ).length;
-    score += Math.min(5, verifiedNegativeReviews * 2);
-  }
+  // 6. Verified negative citizen reports (up to 5 points): legacy reviews rated <= 2,
+  // and v2 problem reports triaged high/critical or checks rated <= 2.
+  const negativeReviews = (project.reviews ?? []).filter((r) => r.phoneVerified && r.rating <= 2).length;
+  const negativeReports = (project.citizenReports ?? []).filter(
+    (r) =>
+      (r.kind === 'PROBLEM' && (r.aiSeverity === 'high' || r.aiSeverity === 'critical')) ||
+      (r.rating != null && r.rating <= 2)
+  ).length;
+  score += Math.min(5, (negativeReviews + negativeReports) * 2);
 
   return Math.min(100, Math.max(0, score));
 }

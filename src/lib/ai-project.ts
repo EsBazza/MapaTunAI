@@ -1,6 +1,7 @@
 // Server-only helpers shared by the AI routes (imports prisma).
 import { prisma } from '@/lib/prisma';
 import { computeRiskScore } from '@/lib/anomaly-flags';
+import { RISK_REPORT_QUERY } from '@/lib/reports/public';
 import { displayLocation } from '@/lib/location';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { buildFacts, parseSummaryCache, type SummaryCache, type SummaryFacts } from '@/lib/ai-summary';
@@ -15,6 +16,7 @@ export async function loadProjectForAi(projectId: string) {
         take: 50,
         select: { rating: true, progressRating: true, workersActive: true, comment: true, phoneVerified: true },
       },
+      citizenReports: RISK_REPORT_QUERY,
     },
   });
   if (!project) return null;

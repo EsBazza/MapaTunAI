@@ -3,6 +3,8 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { DEFAULT_GEMINI_MODEL } from '@/lib/constants';
 import { buildSummaryPrompt } from '@/lib/ai-prompt';
 import { loadProjectForAi, updateAiCache } from '@/lib/ai-project';
+import { getClientIp } from '@/lib/api';
+import { limit } from '@/lib/rate-limit';
 import {
   SUMMARY_LANGS,
   buildFallbackSummary,
@@ -80,6 +82,11 @@ export async function POST(request: NextRequest) {
     const key = `${projectId}:${lang}:${hash}`;
     let pending = inFlight.get(key);
     if (!pending) {
+      // Only real Gemini calls count toward the limit; over it, serve the plain summary.
+      const rl = await limit('ai', getClientIp(request));
+      if (!rl.success) {
+        return Response.json({ summary: fallback, riskScore, cached: false, source: 'fallback' });
+      }
       pending = generate(buildSummaryPrompt(facts, lang), fallback).finally(() => inFlight.delete(key));
       inFlight.set(key, pending);
     }

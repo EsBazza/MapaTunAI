@@ -11,6 +11,8 @@ import {
 } from '@/lib/satellite-releases';
 import { buildSatellitePrompt } from '@/lib/ai-prompt';
 import { loadProjectForAi, updateAiCache } from '@/lib/ai-project';
+import { getClientIp } from '@/lib/api';
+import { limit } from '@/lib/rate-limit';
 import {
   SUMMARY_LANGS,
   coerceVerdict,
@@ -128,6 +130,9 @@ export async function POST(request: NextRequest) {
     const flightKey = `${projectId}:${lang}:${key}`;
     let pending = inFlight.get(flightKey);
     if (!pending) {
+      // Only real Gemini calls count toward the limit (the UI offers "Try again").
+      const rl = await limit('ai', getClientIp(request));
+      if (!rl.success) return reply({ status: 'unavailable', reason: 'error', ...base });
       const prompt = buildSatellitePrompt(
         {
           facts,
