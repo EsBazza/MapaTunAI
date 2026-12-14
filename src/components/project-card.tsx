@@ -82,14 +82,10 @@ export function ContractorRow({ contractor: c }: { contractor: ContractorItem })
             <span className="tabular font-semibold text-ink">{formatCurrency(c.totalValuePHP)}</span>
             <span className="tabular">{Math.round(c.avgProgress || 0)}% average work done</span>
           </p>
-          {(c.overdueCount > 0 || c.terminatedCount > 0) && (
+          {/* Late counts need target dates DPWH doesn't publish yet; only cancellations are shown. */}
+          {c.terminatedCount > 0 && (
             <p className="flex flex-wrap gap-1.5 pt-1 text-xs font-medium">
-              {c.overdueCount > 0 && (
-                <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">{c.overdueCount.toLocaleString('en-PH')} past deadline</span>
-              )}
-              {c.terminatedCount > 0 && (
-                <span className="rounded-full bg-sunken px-2 py-0.5 text-ink-muted">{c.terminatedCount.toLocaleString('en-PH')} cancelled</span>
-              )}
+              <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">{c.terminatedCount.toLocaleString('en-PH')} cancelled</span>
             </p>
           )}
         </div>

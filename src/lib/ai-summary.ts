@@ -6,6 +6,7 @@
  * explains them in simple words — it never invents figures or observations.
  */
 import { formatCurrency, formatDate } from '@/lib/format';
+import { paymentRecorded } from '@/lib/anomaly-flags';
 
 export type SummaryLang = 'en' | 'fil';
 export const SUMMARY_LANGS: SummaryLang[] = ['en', 'fil'];
@@ -106,7 +107,9 @@ export interface SummaryFacts {
 }
 
 export function buildFacts(p: SummaryFactsInput): SummaryFacts {
-  const paidPct = p.budgetPHP > 0 ? Math.round((p.amountPaid / p.budgetPHP) * 100) : null;
+  // A 0 in DPWH's data can mean "not published", so only a recorded payment gives a percentage.
+  const hasPayment = paymentRecorded(p.amountPaid);
+  const paidPct = hasPayment && p.budgetPHP > 0 ? Math.round((p.amountPaid / p.budgetPHP) * 100) : null;
   const workPct = Math.round(p.progress || 0);
   const flags: FlagKey[] = [];
   if (p.flagOverpaid) flags.push('overpaid');
@@ -128,7 +131,7 @@ export function buildFacts(p: SummaryFactsInput): SummaryFacts {
     contractor: (p.contractorRaw || 'Unknown').replace(/\s*\([^)]*\)\s*$/, '').trim(),
     location: [p.provinceName, p.regionName].filter(Boolean).join(', ') || 'the Philippines',
     budget: formatCurrency(p.budgetPHP || 0),
-    paid: formatCurrency(p.amountPaid || 0),
+    paid: hasPayment ? formatCurrency(p.amountPaid) : "not in DPWH's public data",
     paidPct,
     workPct,
     gapPct: paidPct === null ? null : paidPct - workPct,
@@ -162,7 +165,7 @@ export function hashFacts(f: SummaryFacts): string {
 }
 
 /** Bump when the prompt or summary shape changes, to invalidate caches. */
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2; // 2: payments of 0 are "not published", not "nothing paid"
 
 // ─── Fallback (no AI available) ──────────────────────────────
 
@@ -187,7 +190,9 @@ export function buildFallbackSummary(f: SummaryFacts, lang: SummaryLang): PlainS
 
   const paidLine =
     f.paidPct === null
-      ? fil ? 'Hindi alam kung magkano na ang nabayaran.' : 'We do not know how much has been paid.'
+      ? fil
+        ? `Wala sa pampublikong datos ng DPWH kung magkano na ang nabayaran. ${f.workPct}% ng trabaho ang naiulat na tapos.`
+        : `DPWH's public data doesn't show how much has been paid. ${f.workPct}% of the work is reported done.`
       : fil
         ? `${f.paid} (${f.paidPct}%) na ang nabayaran, at ${f.workPct}% ng trabaho ang naiulat na tapos.`
         : `${f.paid} (${f.paidPct}%) has been paid so far, and ${f.workPct}% of the work is reported done.`;
@@ -212,8 +217,8 @@ export function buildFallbackSummary(f: SummaryFacts, lang: SummaryLang): PlainS
         ? 'Kung malapit ka, kumuha ng litrato ng site at magsumite ng ulat dito.'
         : 'If you live nearby, take a photo of the site and send a report here.',
       fil
-        ? 'Tingnan ang opisyal na kontrata gamit ang "View Document" na button.'
-        : 'Check the official contract using the "View Document" button.',
+        ? 'Tingnan ang opisyal na kontrata gamit ang "Contract document" na button, kung mayroon.'
+        : 'Check the official contract with the "Contract document" button, if there is one.',
       ...(watch.length > 0
         ? [
             fil

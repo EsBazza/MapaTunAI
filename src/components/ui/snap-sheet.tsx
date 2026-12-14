@@ -68,6 +68,23 @@ export function SnapSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snap, height]);
 
+  // Tell the map how much of it the sheet covers, so its logo and credits stay
+  // visible above the sheet (Mapbox's terms require both). Capped at half height:
+  // fully open, the sheet covers the map and the controls go with it.
+  useEffect(() => {
+    const host = rootRef.current?.parentElement;
+    if (!host || !height) return;
+    const cap = Math.round(height * 0.5);
+    const publish = (v: number) =>
+      host.style.setProperty('--sheet-h', `${Math.min(Math.max(panelHeight - v, 0), cap)}px`);
+    publish(y.get());
+    const stop = y.on('change', publish);
+    return () => {
+      stop();
+      host.style.removeProperty('--sheet-h');
+    };
+  }, [y, panelHeight, height]);
+
   const hiddenBelow = offsets[snap];
 
   return (

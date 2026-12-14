@@ -1,11 +1,13 @@
 'use client';
 
+import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { ButtonLink } from '@/components/ui';
 import { formatCurrency } from '@/lib/format';
 import { riskLabel } from '../lib/map-types';
 import { categoryInfo } from '../lib/pin-icons';
 import type { PinPopupData } from '../lib/popups';
+import { usePublishHeight } from '@/hooks/use-publish-height';
 
 /**
  * Touch devices: tapping a pin shows this card at the bottom of the screen
@@ -13,8 +15,12 @@ import type { PinPopupData } from '../lib/popups';
  */
 export default function PinPreview({ pin, onClose }: { pin: PinPopupData; onClose: () => void }) {
   const status = riskLabel(pin.risk, pin.done);
+  const ref = useRef<HTMLElement>(null);
+  // bottom-2 (8px) below the card, so the map controls clear it by the same gap.
+  usePublishHeight(ref, '--card-h', 16);
   return (
     <section
+      ref={ref}
       aria-label="Selected project"
       className="absolute inset-x-2 bottom-2 z-40 rounded-xl border border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-sheet)]"
     >

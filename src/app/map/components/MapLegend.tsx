@@ -7,8 +7,9 @@ import { useIsDesktop } from '@/hooks/use-media-query';
 import { PIN_COLORS, RISK_LABELS } from '../lib/map-types';
 import { CATEGORY_GLYPHS, CATEGORY_LEGEND } from '../lib/pin-icons';
 
+// Red ("paid but little work done") is left out until DPWH's data includes payments:
+// no pin can be red before then (see paymentRecorded in src/lib/anomaly-flags.ts).
 const STATUS_ROWS = [
-  { color: PIN_COLORS.red, label: RISK_LABELS.red },
   { color: PIN_COLORS.amber, label: RISK_LABELS.amber },
   { color: PIN_COLORS.green, label: RISK_LABELS.green },
   { color: PIN_COLORS.done, label: RISK_LABELS.done },

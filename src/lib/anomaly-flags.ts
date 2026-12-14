@@ -10,12 +10,33 @@ export interface AnomalyFlags {
 }
 
 const STALLED_DAYS = 180;
+/** A project gets this long after its start date before "hasn't started" counts. */
+const NOT_STARTED_GRACE_DAYS = 90;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Compute anomaly flags for a project.
- * Two-tier system:
- * - Anomaly flags (counted in choropleth density): stalled, neverStarted, overdue, overpaid
- * - Informational flags (shown on detail page only): paymentPending
+ * DPWH's public data sends 0 both for "nothing paid" and "payment not published",
+ * and today every project in it has 0. So a payment only counts as known when it
+ * is above zero. Anything that compares money with work must check this first.
+ */
+export function paymentRecorded(amountPaid: number | null | undefined): boolean {
+  return typeof amountPaid === 'number' && amountPaid > 0;
+}
+
+export interface FlagOptions {
+  /**
+   * The source says this project's payments are published, so a 0 really means
+   * nothing has been paid. No source says that yet; until one does,
+   * "payment not yet released" stays off.
+   */
+  paymentsPublished?: boolean;
+}
+
+/**
+ * The one set of rules for the warning signs. The ingest scripts, the recompute
+ * script and the project page all call this, so a flag means the same thing
+ * everywhere. Each flag needs every fact it depends on to be in the record;
+ * a missing date or payment never turns a flag on.
  */
 export function computeAnomalyFlags(
   project: Pick<Project, 'status' | 'progress' | 'startDate' | 'completionDate' | 'amountPaid' | 'budgetPHP'> & {
@@ -23,48 +44,52 @@ export function computeAnomalyFlags(
   },
   latestUpdate: { createdAt: Date } | null,
   /** Published citizen reports on the project. */
-  citizenReportCount: number
+  citizenReportCount: number,
+  options: FlagOptions = {}
 ): AnomalyFlags {
-  const now = new Date();
+  const now = Date.now();
   const status = normalizeStatus(project.status);
+  const start = new Date(project.startDate).getTime();
+  const end = project.completionDate ? new Date(project.completionDate).getTime() : NaN;
 
-  // flagStalled: On-Going and no recorded activity in 180+ days.
-  // Uses the agency update record, falling back to lastActivityAt. With no activity
-  // signal at all we cannot tell if work stopped, so the project is NOT flagged
-  // (previously every ongoing project was flagged because the update was always null).
+  // Stalled: ongoing, unfinished, and no recorded activity for 180+ days.
+  // With no activity date at all we can't tell, so it stays off.
   const referenceRaw = latestUpdate?.createdAt ?? project.lastActivityAt ?? null;
   const referenceTime = referenceRaw ? new Date(referenceRaw).getTime() : NaN;
-  const daysSinceUpdate = Number.isFinite(referenceTime)
-    ? (now.getTime() - referenceTime) / (1000 * 60 * 60 * 24)
-    : 0;
   const flagStalled =
     status === 'On-Going' &&
     project.progress < 100 &&
-    daysSinceUpdate >= STALLED_DAYS;
+    Number.isFinite(referenceTime) &&
+    now - referenceTime >= STALLED_DAYS * DAY_MS;
 
-  // flagNeverStarted: start date passed, progress = 0, no citizen reports
+  // Hasn't started: due to be under way (ongoing or not yet started) for 90+ days,
+  // 0% work done, and no citizen report saying otherwise. Completed, cancelled and
+  // procurement-stage projects never count: a 0% there is a records gap, not a delay.
   const flagNeverStarted =
-    new Date(project.startDate) < now &&
+    (status === 'On-Going' || status === 'Not Yet Started') &&
+    Number.isFinite(start) &&
+    now - start >= NOT_STARTED_GRACE_DAYS * DAY_MS &&
     project.progress === 0 &&
     citizenReportCount === 0;
 
-  // flagOverdue: completion date passed, not completed
+  // Past deadline: the target date has passed and the work is still open.
+  // Needs a target date; cancelled contracts are their own signal, not "late".
   const flagOverdue =
-    project.completionDate !== null &&
-    new Date(project.completionDate) < now &&
-    status !== 'Completed' &&
-    status !== 'Terminated';
+    Number.isFinite(end) &&
+    end < now &&
+    (status === 'On-Going' || status === 'Not Yet Started' || status === 'Suspended');
 
-  // flagOverpaid: progress < 30, amountPaid > 0, amountPaid > 80% of budget
+  // Paid but little work: needs a recorded payment (see paymentRecorded).
   const flagOverpaid =
+    paymentRecorded(project.amountPaid) &&
+    project.budgetPHP > 0 &&
     project.progress < 30 &&
-    project.amountPaid > 0 &&
     project.amountPaid > 0.8 * project.budgetPHP;
 
-  // flagPaymentPending: informational only - progress = 100, amountPaid = 0
+  // Payment not yet released (informational): finished work with nothing paid.
+  // Only meaningful when the source publishes payments for this project.
   const flagPaymentPending =
-    project.progress === 100 &&
-    project.amountPaid === 0;
+    options.paymentsPublished === true && project.progress === 100 && project.amountPaid === 0;
 
   return {
     flagStalled,
@@ -72,6 +97,41 @@ export function computeAnomalyFlags(
     flagOverdue,
     flagOverpaid,
     flagPaymentPending,
+  };
+}
+
+/**
+ * The project with its flags worked out again from its own fields, so a page
+ * never shows a flag that the current rules don't support (stored flags can be
+ * stale until the recompute script has run).
+ */
+export function withCurrentFlags<
+  T extends Pick<Project, 'status' | 'progress' | 'startDate' | 'completionDate' | 'amountPaid' | 'budgetPHP'> & {
+    lastActivityAt?: Date | string | null;
+  },
+>(project: T, publishedReportCount: number): T & AnomalyFlags {
+  return { ...project, ...computeAnomalyFlags(project, null, publishedReportCount) };
+}
+
+/**
+ * For lists, where the published report count isn't loaded: keeps a stored flag
+ * only if the current rules also support it. It can drop a stale flag but never
+ * adds one, so it is safe before the recompute script has run.
+ */
+export function supportedFlags<
+  T extends AnomalyFlags &
+    Pick<Project, 'status' | 'progress' | 'startDate' | 'completionDate' | 'amountPaid' | 'budgetPHP'> & {
+      lastActivityAt?: Date | string | null;
+    },
+>(project: T): T {
+  const current = computeAnomalyFlags(project, null, 0);
+  return {
+    ...project,
+    flagStalled: project.flagStalled && current.flagStalled,
+    flagNeverStarted: project.flagNeverStarted && current.flagNeverStarted,
+    flagOverdue: project.flagOverdue && current.flagOverdue,
+    flagOverpaid: project.flagOverpaid && current.flagOverpaid,
+    flagPaymentPending: project.flagPaymentPending && current.flagPaymentPending,
   };
 }
 
@@ -119,7 +179,6 @@ export function computeRiskScore(
     | 'flagOverdue'
     | 'flagNeverStarted'
     | 'flagOverpaid'
-    | 'startDate'
   > & {
     /** Pass only PUBLISHED, verified reports (see RISK_REPORT_QUERY). */
     citizenReports?: Array<{ kind: 'PROBLEM' | 'CHECK'; rating: number | null; aiSeverity: string | null }>;
@@ -127,8 +186,8 @@ export function computeRiskScore(
 ): number {
   let score = 0;
 
-  // 1. Payment-to-progress gap (max 35 points)
-  if (project.budgetPHP > 0) {
+  // 1. Payment-to-progress gap (max 35 points). Only when a payment is recorded.
+  if (project.budgetPHP > 0 && paymentRecorded(project.amountPaid)) {
     const disbursementPct = project.amountPaid / project.budgetPHP;
     const progressPct = project.progress / 100;
     const gap = disbursementPct - progressPct;
@@ -147,15 +206,9 @@ export function computeRiskScore(
     score += 15;
   }
 
-  // 4. Never started (15 points — only if startDate + 90 days has passed to avoid day-1 false positives)
+  // 4. Hasn't started (15 points; the flag already includes a 90-day grace period)
   if (project.flagNeverStarted) {
-    const startDate = project.startDate ? new Date(project.startDate) : null;
-    const gracePeriodPassed =
-      startDate &&
-      new Date().getTime() > startDate.getTime() + 90 * 24 * 60 * 60 * 1000;
-    if (gracePeriodPassed) {
-      score += 15;
-    }
+    score += 15;
   }
 
   // 5. Overpaid (10 points)

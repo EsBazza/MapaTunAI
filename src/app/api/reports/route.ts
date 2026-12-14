@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { jsonError, readJson } from '@/lib/api';
 import { isExactPinQuality } from '@/lib/location';
 import { calculateHaversineDistance, MAX_REVIEW_RADIUS_KM } from '@/lib/geo';
-import { getAllActiveFlags } from '@/lib/anomaly-flags';
+import { getAllActiveFlags, supportedFlags } from '@/lib/anomaly-flags';
 import { isBotRequest } from '@/lib/bot-check';
 import { limit, tooManyRequests } from '@/lib/rate-limit';
 import { getReporterSession } from '@/lib/reporter/session';
@@ -50,6 +50,11 @@ export async function POST(request: Request) {
         name: true,
         status: true,
         progress: true,
+        startDate: true,
+        completionDate: true,
+        lastActivityAt: true,
+        amountPaid: true,
+        budgetPHP: true,
         gpsLat: true,
         gpsLng: true,
         locationQuality: true,
@@ -148,7 +153,7 @@ export async function POST(request: Request) {
       throw err;
     }
 
-    const activeFlags = getAllActiveFlags(project);
+    const activeFlags = getAllActiveFlags(supportedFlags(project));
     after(() => triageReport(report.id, input, project, activeFlags, photos, localFlags));
 
     return Response.json({ id: report.id, status: 'PUBLISHED' }, { status: 201 });

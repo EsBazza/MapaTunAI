@@ -21,15 +21,14 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 const FILTERS: Array<{ id: RiskFilter; label: string }> = [
   { id: 'all', label: 'All' },
-  { id: 'clean', label: 'No delays' },
-  { id: 'delayed', label: 'Some late' },
-  { id: 'high', label: 'Many late or cancelled' },
+  { id: 'clean', label: 'No cancelled contracts' },
+  { id: 'cancelled', label: 'Has cancelled contracts' },
 ];
 
 const SORT_OPTIONS: Array<{ value: ContractorSortField; label: string }> = [
   { value: 'totalValuePHP', label: 'Most money won' },
   { value: 'totalContracts', label: 'Most projects' },
-  { value: 'overdueCount', label: 'Most projects past deadline' },
+  { value: 'terminatedCount', label: 'Most cancelled contracts' },
   { value: 'avgProgress', label: 'Highest average work done' },
 ];
 
@@ -104,7 +103,7 @@ function ContractorsContent() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Contractors</h1>
             <p className="mt-1 max-w-2xl text-base text-ink-muted">
-              Which companies won DPWH contracts, how much they were given, and how many of their projects are past deadline.
+              Which companies won DPWH contracts, how much they were given, and how many of their contracts were cancelled.
             </p>
           </div>
           <div className="relative">
@@ -211,18 +210,11 @@ function ContractorsContent() {
                             </span>
                             <span className="tabular">{Math.round(c.avgProgress || 0)}% average work done</span>
                           </span>
-                          {risk !== 'clean' && (
+                          {risk === 'cancelled' && (
                             <span className="flex flex-wrap gap-1.5 pt-1 text-xs font-medium">
-                              {c.overdueCount > 0 && (
-                                <span className={`rounded-full px-2 py-0.5 ${risk === 'high' ? 'bg-signal-50 text-signal' : 'bg-amber/15 text-amber-ink'}`}>
-                                  {c.overdueCount.toLocaleString('en-PH')} past deadline
-                                </span>
-                              )}
-                              {c.terminatedCount > 0 && (
-                                <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">
-                                  {c.terminatedCount.toLocaleString('en-PH')} cancelled
-                                </span>
-                              )}
+                              <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">
+                                {c.terminatedCount.toLocaleString('en-PH')} cancelled
+                              </span>
                             </span>
                           )}
                         </span>

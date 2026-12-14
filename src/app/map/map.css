@@ -184,9 +184,13 @@
   }
 }
 
-/* Mapbox controls sit above the phone results sheet and away from the notch. */
+/* Mapbox's logo and credits must stay visible. The phone results sheet and the
+   pin card publish how much of the map they cover (--sheet-h, --card-h; see
+   snap-sheet.tsx and PinPreview.tsx), and the controls sit just above the taller
+   one. Without either, they clear the notch. */
 .mapboxgl-ctrl-bottom-left,
 .mapboxgl-ctrl-bottom-right {
+  bottom: max(var(--sheet-h, 0px), var(--card-h, 0px));
   margin-bottom: env(safe-area-inset-bottom);
 }
 

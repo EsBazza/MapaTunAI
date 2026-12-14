@@ -82,7 +82,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
             <div style={{ display: 'flex', gap: 52, alignItems: 'flex-end' }}>
               <Stat label="Budget" value={peso(s.budgetPHP)} />
-              <Stat label="Paid so far" value={s.paidPct === null ? 'Unknown' : `${s.paidPct}%`} color={AMBER} />
+              <Stat label="Paid so far" value={s.paidPct === null ? 'Not published' : `${s.paidPct}%`} color={AMBER} />
               <Stat label="Work done" value={`${s.workPct}%`} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginLeft: 'auto' }}>
                 <div style={{ fontSize: 24, color: 'rgba(255,255,255,0.65)' }}>Warning level</div>

@@ -48,18 +48,12 @@ export default function ContractorSheet({ contractor, onClose }: { contractor: C
               { label: 'Won in total', value: formatCurrency(contractor.totalValuePHP) },
               { label: 'Average work done', value: `${Math.round(contractor.avgProgress || 0)}%` },
               {
-                label: 'Past deadline',
-                value: contractor.overdueCount.toLocaleString('en-PH'),
-                tone: contractor.overdueCount > 0 ? 'warning' : 'default',
+                label: 'Cancelled contracts',
+                value: contractor.terminatedCount.toLocaleString('en-PH'),
+                tone: contractor.terminatedCount > 0 ? 'warning' : 'default',
               },
             ]}
           />
-          {contractor.terminatedCount > 0 && (
-            <p className="text-sm text-signal">
-              {contractor.terminatedCount.toLocaleString('en-PH')} of their contracts{' '}
-              {contractor.terminatedCount === 1 ? 'was' : 'were'} cancelled.
-            </p>
-          )}
 
           <section aria-labelledby="contractor-projects">
             <h3 id="contractor-projects" className="text-sm font-semibold text-ink">

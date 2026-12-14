@@ -4,6 +4,7 @@ import { legacyProvince, projectLocation, LOCATION_SELECT } from '@/lib/location
 import type { LocationQuality, Prisma } from '@prisma/client';
 import { parseContractors, cleanContractorName } from '@/lib/format';
 import { parsePagination } from '@/lib/api';
+import { supportedFlags } from '@/lib/anomaly-flags';
 
 const LOCATION_INCLUDE = {
   resolvedProvince: LOCATION_SELECT.resolvedProvince,
@@ -16,7 +17,7 @@ type ProjectWithLocation = Prisma.ProjectGetPayload<{ include: typeof LOCATION_I
 
 /** Adds `location` and fills the legacy `province` object from the saved location. */
 function withLocation(p: ProjectWithLocation) {
-  return { ...p, location: projectLocation(p), province: legacyProvince(p) };
+  return { ...supportedFlags(p), location: projectLocation(p), province: legacyProvince(p) };
 }
 
 export async function GET(request: NextRequest) {

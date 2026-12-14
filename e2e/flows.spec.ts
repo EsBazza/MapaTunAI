@@ -28,6 +28,36 @@ test.describe('map', () => {
     await expect(page.getByRole('dialog', { name: 'How to read the map' })).toBeHidden();
   });
 
+  test('phone: Mapbox logo and credits stay visible above the results sheet', async ({ page }, info) => {
+    test.skip(!isPhone(info.project.name), 'phone layout');
+    await page.goto(MALOLOS);
+    const sheet = page.locator('section[aria-label="City of Malolos"]');
+    await expect(sheet).toBeVisible({ timeout: 45_000 });
+
+    // Visible = inside the viewport and the topmost element at its centre (not under the sheet).
+    const uncovered = (selector: string) =>
+      page.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return `${sel} missing`;
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.top < 0 || r.bottom > window.innerHeight) return `${sel} off screen`;
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return hit && (el === hit || el.contains(hit)) ? 'ok' : `${sel} covered`;
+      }, selector);
+
+    // The sheet opens half way; its handle steps half → full → peek.
+    const handle = sheet.getByRole('button', { name: /Expand list|Shrink list/ });
+    const check = async (position: string) => {
+      await page.waitForTimeout(700); // let the sheet spring settle
+      expect(await uncovered('.mapboxgl-ctrl-logo'), `logo, ${position}`).toBe('ok');
+      expect(await uncovered('.mapboxgl-ctrl-attrib'), `credits, ${position}`).toBe('ok');
+    };
+    await check('half');
+    await handle.click();
+    await handle.click();
+    await check('peek');
+  });
+
   test('desktop: side panel lists the area with names', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'desktop layout');
     await page.goto(MALOLOS);

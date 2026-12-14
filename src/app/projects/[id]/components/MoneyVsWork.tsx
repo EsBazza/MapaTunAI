@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'motion/react';
 import { formatCurrency } from '@/lib/format';
+import { paymentRecorded } from '@/lib/anomaly-flags';
 import { CountUp, EASE_OUT, FadeIn } from '@/components/motion';
 
 interface MoneyVsWorkProps {
@@ -39,12 +40,18 @@ function Bar({ label, value, detail, color, delay }: { label: string; value: num
 }
 
 export default function MoneyVsWork({ budgetPHP, amountPaid, progress, citizenProgress }: MoneyVsWorkProps) {
-  const paidPct = budgetPHP > 0 ? Math.round((amountPaid / budgetPHP) * 100) : null;
+  const hasPayment = paymentRecorded(amountPaid);
+  const paidPct = hasPayment && budgetPHP > 0 ? Math.round((amountPaid / budgetPHP) * 100) : null;
   const workPct = Math.round(progress || 0);
   const gap = paidPct === null ? null : paidPct - workPct;
 
   let verdict: { text: string; tone: string };
-  if (paidPct === null) {
+  if (!hasPayment) {
+    verdict = {
+      text: 'DPWH’s public data doesn’t include payments for this project, so we can’t compare money and work yet.',
+      tone: 'border-line text-ink-muted',
+    };
+  } else if (paidPct === null) {
     verdict = { text: 'We don’t know the budget, so we can’t compare money and work.', tone: 'border-line text-ink-muted' };
   } else if (gap !== null && gap >= 25) {
     verdict = {
@@ -69,13 +76,15 @@ export default function MoneyVsWork({ budgetPHP, amountPaid, progress, citizenPr
         </p>
       </div>
       <div className="space-y-4">
-        <Bar
-          label="Money paid"
-          value={paidPct ?? 0}
-          detail={`${formatCurrency(amountPaid)} of ${formatCurrency(budgetPHP)}`}
-          color="bg-amber"
-          delay={0}
-        />
+        {hasPayment && (
+          <Bar
+            label="Money paid"
+            value={paidPct ?? 0}
+            detail={`${formatCurrency(amountPaid)} of ${formatCurrency(budgetPHP)}`}
+            color="bg-amber"
+            delay={0}
+          />
+        )}
         <Bar label="Work done (DPWH report)" value={workPct} color="bg-navy" delay={0.08} />
         {typeof citizenProgress === 'number' && (
           <Bar label="Work done (what citizens saw)" value={citizenProgress} color="bg-navy-300" delay={0.16} />

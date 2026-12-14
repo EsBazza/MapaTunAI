@@ -10,6 +10,7 @@ import { useProject, type ProjectDetailData } from '@/hooks/use-projects';
 import { useProjectReports } from '@/hooks/use-reports';
 import { formatCurrency, formatDate, cleanContractorName } from '@/lib/format';
 import { getDocumentUrl } from '@/lib/documents';
+import { paymentRecorded } from '@/lib/anomaly-flags';
 import { locationNote } from '@/lib/location';
 import OverviewTab from './components/OverviewTab';
 import CommunityTab from './components/CommunityTab';
@@ -179,7 +180,8 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
   };
 
   const contractorName = cleanContractorName(project.contractorRaw || 'Unknown contractor');
-  const paidPct = project.budgetPHP > 0 ? Math.round((project.amountPaid / project.budgetPHP) * 100) : null;
+  const hasPayment = paymentRecorded(project.amountPaid);
+  const paidPct = hasPayment && project.budgetPHP > 0 ? Math.round((project.amountPaid / project.budgetPHP) * 100) : null;
   const flags = getFlags(project);
   const documentUrl = getDocumentUrl(project.contractDocument);
   const loc = project.location;
@@ -232,7 +234,7 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
                 </Link>
                 <span>
                   {formatDate(project.startDate)} to{' '}
-                  {project.completionDate ? formatDate(project.completionDate) : 'no deadline given'}
+                  {project.completionDate ? formatDate(project.completionDate) : 'no target date in the record'}
                 </span>
                 <span>
                   Contract <span className="font-mono text-ink">{project.id}</span>
@@ -257,11 +259,13 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
               size="lg"
               stats={[
                 { label: 'Contract amount', value: formatCurrency(project.budgetPHP), note: 'From the DPWH record' },
-                {
-                  label: 'Paid so far',
-                  value: formatCurrency(project.amountPaid),
-                  note: paidPct === null ? 'Budget unknown' : `${paidPct}% of the contract`,
-                },
+                hasPayment
+                  ? {
+                      label: 'Paid so far',
+                      value: formatCurrency(project.amountPaid),
+                      note: paidPct === null ? 'Budget unknown' : `${paidPct}% of the contract`,
+                    }
+                  : { label: 'Paid so far', value: 'Not published', note: 'Not in DPWH’s public data' },
                 { label: 'Work done', value: `${Math.round(project.progress)}%`, note: 'As reported by DPWH' },
               ]}
             />

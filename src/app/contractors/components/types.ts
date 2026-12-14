@@ -1,6 +1,11 @@
-export type ContractorRisk = 'clean' | 'delayed' | 'high';
+/**
+ * What the records can say about a contractor today. "Late" needs project target
+ * dates, which DPWH's public data doesn't have yet, so the stored late counts are
+ * not shown (see src/lib/anomaly-flags.ts).
+ */
+export type ContractorRisk = 'clean' | 'cancelled';
 export type RiskFilter = 'all' | ContractorRisk;
-export type ContractorSortField = 'totalValuePHP' | 'totalContracts' | 'overdueCount' | 'avgProgress';
+export type ContractorSortField = 'totalValuePHP' | 'totalContracts' | 'terminatedCount' | 'avgProgress';
 
 export interface Contractor {
   id: string;
@@ -15,8 +20,7 @@ export interface Contractor {
 export interface ContractorCounts {
   all: number;
   clean: number;
-  delayed: number;
-  high: number;
+  cancelled: number;
 }
 
 export interface ContractorListResponse {
@@ -35,16 +39,11 @@ export interface ContractorProject {
 }
 
 /** Must mirror RISK_WHERE in src/app/api/contractors/route.ts. */
-const HIGH_DELAY_THRESHOLD = 3;
-
-export function getContractorRisk(c: Pick<Contractor, 'overdueCount' | 'terminatedCount'>): ContractorRisk {
-  if (c.overdueCount > HIGH_DELAY_THRESHOLD || c.terminatedCount > 0) return 'high';
-  if (c.overdueCount > 0) return 'delayed';
-  return 'clean';
+export function getContractorRisk(c: Pick<Contractor, 'terminatedCount'>): ContractorRisk {
+  return c.terminatedCount > 0 ? 'cancelled' : 'clean';
 }
 
 export const RISK_LABELS: Record<ContractorRisk, string> = {
-  clean: 'No delays on record',
-  delayed: 'Some late projects',
-  high: 'Many late or cancelled',
+  clean: 'No cancelled contracts on record',
+  cancelled: 'Has cancelled contracts',
 };

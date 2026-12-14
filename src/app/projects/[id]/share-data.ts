@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { projectLocation, shortRegion, LOCATION_SELECT } from '@/lib/location';
-import { computeRiskScore } from '@/lib/anomaly-flags';
+import { computeRiskScore, paymentRecorded, withCurrentFlags } from '@/lib/anomaly-flags';
 import { RISK_REPORT_QUERY } from '@/lib/reports/public';
 import { getWarningLevel, WARNING_LABELS, type WarningLevel } from '@/lib/ai-summary';
 
@@ -26,7 +26,7 @@ export interface ShareSummary {
  */
 export const getShareSummary = cache(async (id: string): Promise<ShareSummary | null> => {
   try {
-    const p = await prisma.project.findUnique({
+    const stored = await prisma.project.findUnique({
       where: { id },
       select: {
         id: true,
@@ -34,16 +34,16 @@ export const getShareSummary = cache(async (id: string): Promise<ShareSummary | 
         budgetPHP: true,
         amountPaid: true,
         progress: true,
+        status: true,
         startDate: true,
-        flagStalled: true,
-        flagOverdue: true,
-        flagNeverStarted: true,
-        flagOverpaid: true,
+        completionDate: true,
+        lastActivityAt: true,
         ...LOCATION_SELECT,
         citizenReports: RISK_REPORT_QUERY,
       },
     });
-    if (!p) return null;
+    if (!stored) return null;
+    const p = withCurrentFlags(stored, stored.citizenReports.length);
 
     const loc = projectLocation(p);
     const riskScore = computeRiskScore(p);
@@ -55,7 +55,7 @@ export const getShareSummary = cache(async (id: string): Promise<ShareSummary | 
         ? `${loc.province}, ${shortRegion(loc.region)}${loc.approximate ? ' (approximate)' : ''}`
         : loc.label,
       budgetPHP: p.budgetPHP,
-      paidPct: p.budgetPHP > 0 ? Math.round((p.amountPaid / p.budgetPHP) * 100) : null,
+      paidPct: paymentRecorded(p.amountPaid) && p.budgetPHP > 0 ? Math.round((p.amountPaid / p.budgetPHP) * 100) : null,
       workPct: Math.round(p.progress || 0),
       riskScore,
       warningLevel: level,

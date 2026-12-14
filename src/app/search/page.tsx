@@ -14,13 +14,11 @@ import { SiteFooter } from '@/components/site-footer';
 const EXAMPLES = ['Flood control', 'Bulacan', 'Bypass road', 'School building', 'Davao City'];
 
 const STATUSES = ['On-Going', 'Completed', 'Not Yet Started', 'Suspended', 'Terminated'];
-const FLAGS: Array<{ value: string; label: string }> = [
-  { value: 'overpaid', label: 'Paid but little work done' },
-  { value: 'stalled', label: 'No progress for 6+ months' },
-  { value: 'overdue', label: 'Past deadline' },
-  { value: 'neverStarted', label: 'Hasn’t started' },
-  { value: 'paymentPending', label: 'Payment not yet released' },
-];
+// Only signs the current data can show. "Paid but little work done" and "Payment
+// not yet released" need payment amounts, "Past deadline" needs target dates and
+// "No progress for 6+ months" needs activity dates; DPWH's public data has none of
+// these yet (see src/lib/anomaly-flags.ts). Add them back when the sync brings them in.
+const FLAGS: Array<{ value: string; label: string }> = [{ value: 'neverStarted', label: 'Hasn’t started' }];
 const SORTS: Array<{ value: string; label: string }> = [
   { value: 'budgetPHP-desc', label: 'Biggest contract' },
   { value: 'budgetPHP-asc', label: 'Smallest contract' },
@@ -43,7 +41,9 @@ function SearchContent() {
   const tab = (['projects', 'contractors'].includes(params.get('tab') ?? '') ? params.get('tab') : 'all') as Tab;
   const category = params.get('category') ?? '';
   const status = params.get('status') ?? '';
-  const flag = params.get('flag') ?? '';
+  // An old link may carry a sign we no longer offer; ignore it rather than filter invisibly.
+  const flagParam = params.get('flag') ?? '';
+  const flag = FLAGS.some((f) => f.value === flagParam) ? flagParam : '';
   const sort = SORTS.some((s) => s.value === params.get('sort')) ? (params.get('sort') as string) : 'budgetPHP-desc';
   const page = Math.max(1, Number(params.get('page')) || 1);
   const [sortField, sortOrder] = sort.split('-');

@@ -2,29 +2,16 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@prisma/client';
 
-/** A contractor with more than this many late projects counts as "many delays". */
-const HIGH_DELAY_THRESHOLD = 3;
+export type ContractorRisk = 'clean' | 'cancelled';
 
-export type ContractorRisk = 'clean' | 'delayed' | 'high';
-
+// Late counts are not used: they need project target dates, which DPWH's public
+// data doesn't have yet. Cancelled contracts are in the record.
 const RISK_WHERE: Record<ContractorRisk, Prisma.ContractorWhereInput> = {
-  // No late or cancelled projects on record
-  clean: { overdueCount: 0, terminatedCount: 0 },
-  // A few late projects, none cancelled
-  delayed: {
-    overdueCount: { gt: 0, lte: HIGH_DELAY_THRESHOLD },
-    terminatedCount: 0,
-  },
-  // Many late projects, or at least one cancelled contract
-  high: {
-    OR: [
-      { overdueCount: { gt: HIGH_DELAY_THRESHOLD } },
-      { terminatedCount: { gt: 0 } },
-    ],
-  },
+  clean: { terminatedCount: 0 },
+  cancelled: { terminatedCount: { gt: 0 } },
 };
 
-const VALID_SORT_FIELDS = ['totalValuePHP', 'totalContracts', 'avgProgress', 'overdueCount', 'name'] as const;
+const VALID_SORT_FIELDS = ['totalValuePHP', 'totalContracts', 'avgProgress', 'terminatedCount', 'name'] as const;
 
 function toPositiveInt(value: string | null, fallback: number): number {
   const n = Number.parseInt(value ?? '', 10);
@@ -54,7 +41,7 @@ export async function GET(request: NextRequest) {
 
     const sortField = (VALID_SORT_FIELDS as readonly string[]).includes(sort) ? sort : 'totalValuePHP';
 
-    const [contractors, total, all, clean, delayed, high] = await Promise.all([
+    const [contractors, total, all, clean, cancelled] = await Promise.all([
       prisma.contractor.findMany({
         where: listWhere,
         orderBy: [{ [sortField]: order }, { id: 'asc' }],
@@ -64,14 +51,13 @@ export async function GET(request: NextRequest) {
       prisma.contractor.count({ where: listWhere }),
       prisma.contractor.count({ where: searchWhere }),
       prisma.contractor.count({ where: { AND: [searchWhere, RISK_WHERE.clean] } }),
-      prisma.contractor.count({ where: { AND: [searchWhere, RISK_WHERE.delayed] } }),
-      prisma.contractor.count({ where: { AND: [searchWhere, RISK_WHERE.high] } }),
+      prisma.contractor.count({ where: { AND: [searchWhere, RISK_WHERE.cancelled] } }),
     ]);
 
     return Response.json(
       {
         contractors,
-        counts: { all, clean, delayed, high },
+        counts: { all, clean, cancelled },
         pagination: {
           page,
           limit,
