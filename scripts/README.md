@@ -7,8 +7,7 @@ Point `.env` at the Neon `dev` branch, never at production, unless you mean to c
 
 | Script | What it does | Run after |
 |---|---|---|
-| `generate-map-data.ts` (`npm run generate:map`) | Reads projects and writes `points.json` plus the name slices in `names/` | any data change |
-| `reshard-map-data.ts` | Re-slices names for an existing `points.json` without touching the database | changing the slice size |
+| `generate-map-data.ts` (`npm run generate:map`) | Reads projects and writes `points.bin.gz`, `overview.json` (the zoomed-out clusters drawn first) and the name slices in `names/` | any data change |
 | `round-boundaries.ts` | Rounds `regions.json`, `provinces.json` and `municities.json` to 5 decimals | any `download-faeldon-*` |
 | `download-faeldon-medres.mjs` | Downloads region and province boundaries (faeldon/philippines-json-maps 2023) | — |
 | `download-faeldon-municities.mjs` | Downloads city and municipality boundaries into `municities.json` | — |
@@ -16,7 +15,7 @@ Point `.env` at the Neon `dev` branch, never at production, unless you mean to c
 | `prepare-geojson.mjs` | Combines the raw region and province files into the served files | downloads |
 | `build_full_location_hierarchy.mjs` | Builds `full_location_hierarchy.json` (region → province → city) from the raw city files | downloads |
 | `generate-real-centroids.ts` (`npm run generate:centroids`) | Writes `region_centroids.json` (bounds, centre, zoom per area) | downloads |
-| `build-ph-3d.mjs` | Builds `ph-3d.json` for the landing page's 3D map | `generate-map-data` |
+| `build-ph-3d.mjs` (`npx tsx`) | Builds `ph-3d.json` for the landing page's 3D map | `generate-map-data` |
 | `make-hero-bridge.py` | Cuts the hero bridge image into the three animated pieces | changing the photo |
 
 ## Database

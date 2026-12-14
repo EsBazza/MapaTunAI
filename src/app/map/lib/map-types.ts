@@ -4,7 +4,7 @@ import type { Position, LngLatBounds } from '@/lib/geo-bounds';
 export interface PointProps {
   /** Contract ID */
   i: string;
-  /** Index into points.json / names.json */
+  /** Index into points.bin and the name slices */
   k: number;
   /** Budget in pesos */
   b: number;
@@ -122,6 +122,13 @@ export type WorkerRequest =
   | { type: 'findById'; id: number; projectId: string }
   | { type: 'near'; id: number; center: [number, number]; radiusKm: number; limit: number };
 
+export interface LoadTimings {
+  fetch: number;
+  parse: number;
+  decode: number;
+  index: number;
+}
+
 export type WorkerResponse =
   | {
       type: 'ready';
@@ -130,6 +137,8 @@ export type WorkerResponse =
       unlocated: number;
       metadata: PointsMetadata;
       provinceCounts: number[];
+      /** Milliseconds spent on each loading step inside the worker. */
+      timings: LoadTimings;
     }
   | { type: 'namesReady' }
   | { type: 'error'; message: string }

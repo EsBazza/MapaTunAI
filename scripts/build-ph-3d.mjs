@@ -7,17 +7,19 @@
  *     (Douglas–Peucker), tiny islets dropped, and projected to a flat plane
  *     with d3-geo so the browser does no geo maths.
  *   - Project counts per province from each project's saved location
- *     (metadata.provinceTotals in public/geo/points.json, written by
+ *     (metadata.provinceTotals in public/geo/points.bin.gz, written by
  *     scripts/generate-map-data.ts). They include approximate projects with no
  *     exact pin, so the homepage, search and stats give the same numbers.
  *
  * NCR's four districts are merged into "Metro Manila"; Isabela City into Basilan.
  *
- * Usage: npm run generate:map && node scripts/build-ph-3d.mjs
+ * Usage: npm run generate:map && npx tsx scripts/build-ph-3d.mjs
  */
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import { geoMercator } from 'd3-geo';
+import { decodePointsBin } from '../src/app/map/lib/points-bin.ts';
 
 const GEO = path.join(process.cwd(), 'public', 'geo');
 const OUT = path.join(GEO, 'ph-3d.json');
@@ -85,7 +87,7 @@ function polygonsOf(geometry) {
 // ---- load ------------------------------------------------------------------
 const provinces = JSON.parse(fs.readFileSync(path.join(GEO, 'provinces.json'), 'utf8'));
 const regions = JSON.parse(fs.readFileSync(path.join(GEO, 'regions.json'), 'utf8'));
-const points = JSON.parse(fs.readFileSync(path.join(GEO, 'points.json'), 'utf8'));
+const points = decodePointsBin(zlib.gunzipSync(fs.readFileSync(path.join(GEO, 'points.bin.gz'))));
 
 const regionByPsgc = new Map(regions.features.map((f) => [String(f.properties.adm1_psgc), f.properties.name]));
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -107,7 +109,7 @@ function groupFor(props) {
 
 // ---- saved-location totals per database province ---------------------------
 const meta = points.metadata;
-if (!meta?.provinceTotals) throw new Error('points.json has no provinceTotals; run npm run generate:map first');
+if (!meta?.provinceTotals) throw new Error('points.bin.gz has no provinceTotals; run npm run generate:map first');
 const pinnedByProvince = new Array(meta.provinces.length).fill(0);
 for (const v of points.v) if (v >= 0) pinnedByProvince[v]++;
 const dbProvinceByKey = new Map(meta.provinces.map((name, i) => [norm(name), i]));

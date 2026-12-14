@@ -45,6 +45,8 @@ export function useSupercluster() {
       const msg = e.data;
       switch (msg.type) {
         case 'ready':
+          // Read by e2e/perf/map-ttp.mjs; harmless elsewhere.
+          performance.mark('map:worker-ready', { detail: msg.timings });
           setMetadata(msg.metadata);
           setProvinceCounts(msg.provinceCounts);
           setTotalPoints(msg.totalPoints);
@@ -72,7 +74,7 @@ export function useSupercluster() {
     const origin = window.location.origin;
     worker.postMessage({
       type: 'load',
-      pointsUrl: `${origin}/geo/points.json`,
+      pointsUrl: `${origin}/geo/points.bin.gz`,
       namesUrl: `${origin}/geo/names.json`,
       namesBase: `${origin}/geo/names`,
     } satisfies WorkerRequest);
@@ -118,7 +120,7 @@ export function useSupercluster() {
   );
 
   const getExpansionZoom = useCallback(
-    (clusterId: number) => request<number>({ type: 'expansionZoom', clusterId }, 16),
+    (clusterId: number) => request<number>({ type: 'expansionZoom', clusterId }, 0),
     [request],
   );
 

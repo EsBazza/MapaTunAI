@@ -57,25 +57,34 @@ export interface Centroids {
   cities: Record<string, { center: [number, number]; bounds: [[number, number], [number, number]]; zoom: number }>;
 }
 
-export function useLocationHierarchy() {
+/**
+ * The area lists and the fallback camera targets. Both wait for the caller's go-ahead
+ * so they don't compete with the first pins for a phone's bandwidth: region_centroids.json
+ * alone is ~1.8 MB, and is only a fallback for areas without a boundary polygon.
+ */
+export function useLocationHierarchy({ loadLists, loadCentroids }: { loadLists: boolean; loadCentroids: boolean }) {
   const [hierarchy, setHierarchy] = useState<LocationHierarchy | null>(null);
   const [centroids, setCentroids] = useState<Centroids | null>(null);
 
   useEffect(() => {
+    if (!loadLists) return;
     fetch('/api/locations/hierarchy')
       .then((res) => (res.ok ? res.json() : null))
       .then((d) => {
         if (d) setHierarchy(d);
       })
       .catch(console.error);
+  }, [loadLists]);
 
+  useEffect(() => {
+    if (!loadCentroids) return;
     fetch('/geo/region_centroids.json')
       .then((res) => (res.ok ? res.json() : null))
       .then((d) => {
         if (d) setCentroids(d);
       })
       .catch(console.error);
-  }, []);
+  }, [loadCentroids]);
 
   // Sort regions by Philippine standard order
   const sortedRegions = useMemo(() => {

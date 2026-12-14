@@ -1,7 +1,9 @@
 /// <reference lib="webworker" />
-import Supercluster from 'supercluster';
+import type Supercluster from 'supercluster';
 import { pointInPolygons, isInBounds, type Position, type LngLatBounds } from '@/lib/geo-bounds';
 import { regionKey, normName, provinceKeys } from '../lib/boundaries';
+import { createClusterIndex, decodePoints } from '../lib/cluster-index';
+import { decodePointsBin, gunzipPoints } from '../lib/points-bin';
 import type {
   PinFeature,
   PointProps,
@@ -16,25 +18,12 @@ import type {
 
 declare const self: DedicatedWorkerGlobalScope;
 
-// f bitmask from the data generator
-const FLAG_OVERPAID = 1;
-const FLAG_STALLED = 2;
-const FLAG_NEVER_STARTED = 4;
-const FLAG_OVERDUE = 8;
-// 16 = payment pending: informational only, never colours a pin
-
 type PointFeature = PinFeature;
 
-/**
- * Projects without a real location were geocoded to this point in Manila.
- * points.json now holds exact pins only; this guard stays for older files.
- */
-const PLACEHOLDER_LNG = 120.9842;
-const PLACEHOLDER_LAT = 14.5995;
 let unlocatedCount = 0;
 
 let master: PointFeature[] = [];
-/** Pins by their position in points.json (k), for attaching names. */
+/** Pins by their position in points.bin (k), for attaching names. */
 let byK: (PointFeature | undefined)[] = [];
 let nameShard = 0;
 let namesBase = '';
@@ -43,70 +32,15 @@ let current: PointFeature[] = [];
 let metadata: PointsMetadata | null = null;
 let index: Supercluster<PointProps, ClusterProps> | null = null;
 
-function riskFromFlags(f: number): 0 | 1 | 2 {
-  if (f & FLAG_OVERPAID) return 2;
-  if (f & (FLAG_STALLED | FLAG_NEVER_STARTED | FLAG_OVERDUE)) return 1;
-  return 0;
-}
-
 function buildIndex(features: PointFeature[]) {
-  index = new Supercluster<PointProps, ClusterProps>({
-    radius: 48,
-    maxZoom: 15,
-    minZoom: 0,
-    minPoints: 2,
-    map: (p) => ({
-      totalBudget: p.b,
-      totalProjects: 1,
-      flaggedCount: p.risk > 0 ? 1 : 0,
-      redCount: p.risk === 2 ? 1 : 0,
-      amberCount: p.risk === 1 ? 1 : 0,
-      greenCount: p.risk === 0 && p.done === 0 ? 1 : 0,
-      doneCount: p.risk === 0 && p.done === 1 ? 1 : 0,
-    }),
-    reduce: (acc, p) => {
-      acc.totalBudget += p.totalBudget;
-      acc.totalProjects += p.totalProjects;
-      acc.flaggedCount += p.flaggedCount;
-      acc.redCount += p.redCount;
-      acc.amberCount += p.amberCount;
-      acc.greenCount += p.greenCount;
-      acc.doneCount += p.doneCount;
-    },
-  });
+  index = createClusterIndex();
   index.load(features);
 }
 
 function decode(file: PointsFile): PointFeature[] {
-  const out: PointFeature[] = [];
-  const unit = file.budgetUnit || 1000;
-  unlocatedCount = 0;
-  for (let k = 0; k < file.count; k++) {
-    if (file.x[k] === PLACEHOLDER_LNG && file.y[k] === PLACEHOLDER_LAT) {
-      unlocatedCount++;
-      continue;
-    }
-    const f = file.f[k] || 0;
-    const s = file.s[k];
-    out.push({
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [file.x[k], file.y[k]] },
-      properties: {
-        i: file.i[k],
-        k,
-        b: (file.b[k] || 0) * unit,
-        g: file.g[k] || 0,
-        s,
-        r: file.r[k],
-        v: file.v[k],
-        c: file.cats[file.c[k]] ?? 'Other',
-        f,
-        risk: riskFromFlags(f),
-        done: s === 0 ? 1 : 0,
-      },
-    });
-  }
-  return out;
+  const { features, placeholders } = decodePoints(file);
+  unlocatedCount = placeholders;
+  return features;
 }
 
 function provinceCounts(features: PointFeature[]): number[] {
@@ -280,9 +214,13 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   switch (msg.type) {
     case 'load': {
       try {
+        const t0 = performance.now();
         const res = await fetch(msg.pointsUrl);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const file = (await res.json()) as PointsFile;
+        const data = await res.arrayBuffer();
+        const t1 = performance.now();
+        const file: PointsFile = decodePointsBin(await gunzipPoints(data));
+        const t2 = performance.now();
         metadata = file.metadata;
         master = decode(file);
         byK = [];
@@ -290,13 +228,16 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
         nameShard = file.nameShard ?? 0;
         namesBase = msg.namesBase;
         current = master;
+        const t3 = performance.now();
         buildIndex(current);
+        const t4 = performance.now();
         post({
           type: 'ready',
           totalPoints: master.length,
           unlocated: (file.unpinned ?? 0) + unlocatedCount,
           metadata,
           provinceCounts: provinceCounts(master),
+          timings: { fetch: t1 - t0, parse: t2 - t1, decode: t3 - t2, index: t4 - t3 },
         });
         if (!nameShard) void loadAllNames(msg.namesUrl);
       } catch (err) {
@@ -329,11 +270,13 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     }
 
     case 'expansionZoom': {
-      let zoom = 16;
+      // 0 = unknown: the map then zooms in two levels. Overview clusters can be tapped
+      // before the index exists, and ids from an older index can be stale.
+      let zoom = 0;
       try {
         if (index) zoom = index.getClusterExpansionZoom(msg.clusterId);
       } catch {
-        // cluster id from a previous index; fall back to a default zoom
+        // cluster id from a previous index
       }
       post({ type: 'result', id: msg.id, data: zoom });
       return;

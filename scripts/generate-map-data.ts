@@ -2,13 +2,16 @@
  * Builds the map's pin files straight from the database, using each project's
  * saved location (src/lib/location):
  *
- *   public/geo/points.json  – columnar arrays for projects with an exact pin
+ *   public/geo/points.bin.gz – the pins of projects with an exact pin, in the compact
+ *                             binary form of src/app/map/lib/points-bin.ts, gzipped
  *                             (GPS, GPS_NEAR or MANUAL). Region and province are
  *                             the saved ones, so the map, search and stats agree.
  *                             Metadata carries per-province totals that include
  *                             approximate projects, for the "no exact pin" line.
+ *   public/geo/overview.json – the clusters for zoom 0-8, drawn before the map's
+ *                             worker has loaded points.bin (same cluster ids).
  *   public/geo/names/N.json – project names in slices of 2,000, same order as
- *                             points.json (sorted by place, see lib/map-shards).
+ *                             points.bin (sorted by place, see lib/map-shards).
  *                             The map loads a slice only when it shows its pins.
  *
  * Read-only on the database. Usage: npm run generate:map
@@ -18,6 +21,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { NAME_SHARD, orderSpatially, writeNameShards } from './lib/map-shards';
+import { buildOverview, createClusterIndex, decodePoints } from '../src/app/map/lib/cluster-index';
+import { decodePointsBin, encodePointsBin } from '../src/app/map/lib/points-bin';
+import type { PointsFile } from '../src/app/map/lib/map-types';
 
 const prisma = new PrismaClient();
 const GEO_DIR = path.join(process.cwd(), 'public', 'geo');
@@ -168,15 +174,26 @@ async function main() {
     ...ordered.cols,
   };
 
-  const pointsJson = JSON.stringify(points);
+  const pointsBin = encodePointsBin(points as unknown as PointsFile);
+  // mtime 0 keeps the file identical when the pins are (no needless git changes).
+  const pointsGz = zlib.gzipSync(pointsBin, { level: 9 });
+  pointsGz.fill(0, 4, 8);
+  fs.writeFileSync(path.join(GEO_DIR, 'points.bin.gz'), pointsGz);
+  for (const old of ['points.json', 'points.bin']) fs.rmSync(path.join(GEO_DIR, old), { force: true }); // older formats
+
+  // The zoomed-out clusters, built exactly as the worker builds them from points.bin.
+  const overviewIndex = createClusterIndex();
+  overviewIndex.load(decodePoints(decodePointsBin(pointsBin)).features);
+  const overviewJson = JSON.stringify(buildOverview(overviewIndex, points.count, cats, points.generatedAt));
+  fs.writeFileSync(path.join(GEO_DIR, 'overview.json'), overviewJson);
   const namesJson = JSON.stringify(ordered.names);
-  fs.writeFileSync(path.join(GEO_DIR, 'points.json'), pointsJson);
   const shards = writeNameShards(GEO_DIR, ordered.names);
 
   const mb = (n: number) => (n / 1e6).toFixed(2);
-  const gz = (s: string) => zlib.gzipSync(s).length;
+  const gz = (s: string | Uint8Array) => zlib.gzipSync(s).length;
   const noArea = cols.v.filter((v) => v === -1).length;
-  console.log(`points.json: ${points.count.toLocaleString()} pins, ${mb(pointsJson.length)} MB (${mb(gz(pointsJson))} MB gzipped)`);
+  console.log(`points.bin:  ${points.count.toLocaleString()} pins, ${mb(pointsBin.length)} MB (${mb(pointsGz.length)} MB as points.bin.gz)`);
+  console.log(`overview:    ${mb(overviewJson.length)} MB (${(gz(overviewJson) / 1024).toFixed(0)} KB gzipped)`);
   console.log(`names:       ${mb(namesJson.length)} MB in ${shards} slices (${mb(gz(namesJson))} MB gzipped in total)`);
   console.log(`left off (no exact pin): ${points.unpinned.toLocaleString()} of ${allProjects.toLocaleString()}`);
   console.log(`pins without a province: ${noArea}`);

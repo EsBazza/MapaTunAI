@@ -3,12 +3,7 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { registerPinIcons, handleMissingPinIcon } from '../lib/pin-icons';
-
-const BASEMAP_STYLES: Record<string, string> = {
-  streets: 'mapbox://styles/mapbox/streets-v12',
-  satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
-  terrain: 'mapbox://styles/mapbox/outdoors-v12',
-};
+import { BASEMAP_STYLES } from '../lib/basemaps';
 
 const PHILIPPINES_BOUNDS: [[number, number], [number, number]] = [
   [114.0, 4.0],
@@ -133,6 +128,10 @@ export function useMapInstance(
 
     const onStyleLoad = () => {
       setStyleLoadCount((c) => c + 1);
+      // Sources, layers and markers can go on as soon as the style is parsed. The
+      // 'load' event also waits for every tile and label font, seconds later on a phone.
+      if (!performance.getEntriesByName('map:style-loaded').length) performance.mark('map:style-loaded'); // e2e/perf/map-ttp.mjs
+      setIsMapLoaded(true);
       registerPinIcons(map);
       try {
         map.setFog(FOG[basemapRef.current] ?? FOG.satellite);
@@ -156,7 +155,6 @@ export function useMapInstance(
 
     map.on('style.load', onStyleLoad);
     map.on('styleimagemissing', onMissingImage);
-    map.on('load', () => setIsMapLoaded(true));
     map.on('moveend', () => {
       setCurrentZoom(map.getZoom());
       applyTerrain();

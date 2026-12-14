@@ -11,6 +11,8 @@ import MapLegend from './components/MapLegend';
 import PinPreview from './components/PinPreview';
 import { useMapInstance } from './hooks/useMapInstance';
 import { useLocationHierarchy } from './hooks/useLocationHierarchy';
+import { useOverview } from './hooks/useOverview';
+import { overviewClusters } from './lib/cluster-index';
 import { useSupercluster } from './hooks/useSupercluster';
 import { useDrillDown } from './hooks/useDrillDown';
 import { useNearMe, isInPhilippines } from './hooks/useNearMe';
@@ -120,7 +122,6 @@ function MapContent() {
     mapContainerRef,
     basemap,
   );
-  const { sortedRegions, getProvinces, getCities, getCentroid } = useLocationHierarchy();
   const {
     isReady,
     namesReady,
@@ -136,7 +137,18 @@ function MapContent() {
     findProject,
     listNear,
   } = useSupercluster();
+  // Area lists once the map can draw; fallback camera targets once every pin is in.
+  const { sortedRegions, getProvinces, getCities, getCentroid } = useLocationHierarchy({
+    loadLists: isMapLoaded,
+    loadCentroids: isReady,
+  });
+  const overview = useOverview();
   const drill = useDrillDown();
+  /** The overview covers the whole country only: not while an area is picked. */
+  const overviewAllowedRef = useRef(true);
+  useEffect(() => {
+    overviewAllowedRef.current = !drill.region && !drill.province && !drill.municipality;
+  }, [drill.region, drill.province, drill.municipality]);
 
   // --- Boundary data -------------------------------------------------------
   const [regionsFc, setRegionsFc] = useState<BoundaryCollection | null>(null);
@@ -187,15 +199,16 @@ function MapContent() {
   // --- Draw clusters/pins for the current viewport -------------------------
   const renderClusters = useCallback(async () => {
     const map = mapRef.current;
-    if (!map || !isReady) return;
+    if (!map) return;
+    // Until the worker has every pin, zoomed-out views come from the overview file.
+    const fromOverview = !isReady && overview !== null && overviewAllowedRef.current;
+    if (!isReady && !fromOverview) return;
     const bounds = map.getBounds();
     if (!bounds) return;
 
     const seq = ++renderSeqRef.current;
-    const clusters = await getClusters(
-      [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
-      map.getZoom(),
-    );
+    const bbox: [number, number, number, number] = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
+    const clusters = fromOverview ? overviewClusters(overview, bbox, map.getZoom()) : await getClusters(bbox, map.getZoom());
     // A newer render started while we waited: drop this stale result
     if (seq !== renderSeqRef.current || !styleReady(map)) return;
 
@@ -203,7 +216,12 @@ function MapContent() {
     source?.setData({ type: 'FeatureCollection', features: clusters } as GeoJSON.FeatureCollection);
     // Clusters are drawn as HTML donuts; single projects stay map layers
     markersRef.current?.update(clusters as ClusterOrPoint[]);
-  }, [mapRef, isReady, getClusters]);
+  }, [mapRef, isReady, overview, getClusters]);
+
+  // The overview arrived after the map was ready: draw it now.
+  useEffect(() => {
+    if (overview && isMapLoaded && !isReady) void renderClusters();
+  }, [overview, isMapLoaded, isReady, renderClusters]);
 
   // More project names arrived (the worker loads them per area): redraw so popups show them.
   useEffect(() => {

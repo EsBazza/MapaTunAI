@@ -9,6 +9,28 @@ const MALOLOS = '/map?region=Region%20III%20(Central%20Luzon)&province=Bulacan&c
 const isPhone = (name: string) => ['iphone-se', 'iphone-14', 'pixel-7'].includes(name);
 
 test.describe('map', () => {
+  test('draws the overview before every pin has loaded, and its clusters zoom in', async ({ page }) => {
+    // Hold back the full pin file: only overview.json is there to draw from.
+    await page.route('**/geo/points.bin.gz', () => {});
+    await page.goto('/map');
+    const cluster = page.locator('.mtn-cluster').first();
+    await expect(cluster).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('status').filter({ hasText: 'Loading projects' })).toBeVisible();
+
+    // The cluster nearest the middle of the screen (others can sit under the search bar).
+    const middle = await page.evaluate(() => {
+      const cx = innerWidth / 2;
+      const cy = innerHeight / 2;
+      const rects = [...document.querySelectorAll('.mtn-cluster')].map((el) => el.getBoundingClientRect());
+      const d = rects.map((r) => Math.hypot(r.x + r.width / 2 - cx, r.y + r.height / 2 - cy));
+      return d.indexOf(Math.min(...d));
+    });
+    const count = await page.locator('.mtn-cluster').count();
+    await page.locator('.mtn-cluster').nth(middle).click();
+    // Tapping zooms in (two levels without the full index): the clusters split up.
+    await expect.poll(async () => page.locator('.mtn-cluster').count(), { timeout: 10_000 }).not.toBe(count);
+  });
+
   test('phone: area sheet, legend sheet and the results sheet', async ({ page }, info) => {
     test.skip(!isPhone(info.project.name), 'phone layout');
     await page.goto(MALOLOS);

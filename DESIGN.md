@@ -96,13 +96,28 @@ fake "live" coordinates. `npx impeccable detect` flags most of these.
   only for the pins on screen. Border files are rounded to 5 decimals
   (`scripts/round-boundaries.ts`; rerun after re-downloading borders).
 - Images below the fold are lazy; the bridge pieces are WebP.
+- **Map: first pins within 7 s** on a Pixel 7 with Lighthouse's mobile throttling
+  (4× CPU, 1.6 Mbps, 150 ms). Measured 6.6 s; every pin in 16.5 s (Dec 2026).
+  Check with `node e2e/perf/map-ttp.mjs` against `next start` on port 3100.
+  What keeps it there:
+  - `public/geo/overview.json` (~35 KB) holds the clusters for zoom 0–8 and is
+    drawn first; the worker builds the same clusters (same ids) from every pin
+    in the background. Both come from `npm run generate:map`; a unit test fails
+    if they disagree.
+  - Every pin is in `points.bin.gz` (1.9 MB): binary columns, gzipped at build
+    time because hosts send binary files uncompressed.
+  - The page preloads the overview and the default Mapbox style, and connects to
+    Mapbox early. The map draws on `style.load`, not `load`, which also waits for
+    every tile and label font.
+  - The area lists wait for the map, and `region_centroids.json` (1.8 MB) for
+    every pin, so neither competes with the first pins for bandwidth.
 
 ## Testing
 
 - `npm run test:e2e`: every page on iPhone SE, iPhone 14, Pixel 7, iPad Mini and
   desktop: no sideways scroll, no console errors, no serious axe issues, tap
   sizes, input sizes, plus the main flows. All writes, SMS and AI calls are
-  blocked or mocked, because the local database is production.
+  blocked or mocked. Run them against the Neon dev branch, never production.
 - `npm run test:e2e:shots`: full-page screenshots to `.impeccable/after/`.
 - The mocked report-flow test runs against `next dev`; under `next start`
   outside Vercel, BotID rejects the request before the mock (set `E2E_PROD=1`
