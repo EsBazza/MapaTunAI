@@ -63,7 +63,7 @@ async function totalsBy(db: PrismaClient, area: Prisma.Sql, parent: Prisma.Sql):
            COUNT(*) FILTER (WHERE status = 'On-Going') AS ongoing,
            COUNT(*) FILTER (WHERE ${EXACT}) AS exact
     FROM "Project"
-    WHERE ${area} IS NOT NULL
+    WHERE ${area} IS NOT NULL AND "missingSince" IS NULL
     GROUP BY 1, 2, 3`;
 }
 

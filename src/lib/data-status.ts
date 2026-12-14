@@ -53,7 +53,8 @@ async function coverage(): Promise<DataCoverage> {
              COUNT(*) FILTER (WHERE status = 'On-Going')::int AS "ongoing",
              COUNT(*) FILTER (WHERE status = 'On-Going' AND "completionDate" IS NOT NULL)::int AS "ongoingWithTargetDate",
              COUNT(*) FILTER (WHERE "locationQuality" IN ('GPS', 'GPS_NEAR', 'MANUAL'))::int AS "exactPins"
-      FROM "Project"`,
+      FROM "Project"
+      WHERE "missingSince" IS NULL`,
     prisma.contractDocument.count({ where: { biddersJson: { not: null } } }),
   ]);
   return { ...row, withBidders };

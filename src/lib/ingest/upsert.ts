@@ -132,7 +132,17 @@ export function planBatch(incoming: NormalizedProject[], stored: Map<string, Sto
 }
 
 /** Inserts or updates the planned rows in one statement. */
+/** Values each row sends; Postgres allows at most 32,767 in one statement. */
+export const VALUES_PER_ROW = 28;
+export const WRITE_CHUNK = 1_000;
+
 export async function writeRows(db: PrismaClient, rows: ProjectRow[], now: Date): Promise<void> {
+  for (let i = 0; i < rows.length; i += WRITE_CHUNK) {
+    await writeChunk(db, rows.slice(i, i + WRITE_CHUNK), now);
+  }
+}
+
+async function writeChunk(db: PrismaClient, rows: ProjectRow[], now: Date): Promise<void> {
   if (rows.length === 0) return;
   const values = Prisma.join(
     rows.map(

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { planBatch, type StoredProject, type UpsertContext } from './upsert';
+import { Prisma, type PrismaClient } from '@prisma/client';
+import { planBatch, writeRows, VALUES_PER_ROW, type StoredProject, type UpsertContext } from './upsert';
 import { normalizeDpwhItem, type DpwhListItem, type NormalizedProject } from './normalize';
 import { PLACEHOLDER_COORDS } from '@/lib/coords';
 
@@ -110,5 +111,26 @@ describe('planBatch', () => {
     const p = project();
     const plan = planBatch([project({ progress: 70 })], new Map([[p.id, storedFrom(p, { implementingOffice: null })]]), context());
     expect(Object.fromEntries(plan.fieldCounts)).toEqual({ progress: 1, implementingOffice: 1 });
+  });
+});
+
+describe('writeRows', () => {
+  it('keeps every statement under the Postgres limit of 32,767 values', async () => {
+    const counts: number[] = [];
+    const db = {
+      $executeRaw: vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => {
+        counts.push(Prisma.sql(strings, ...values).values.length);
+        return Promise.resolve(0);
+      }),
+    } as unknown as PrismaClient;
+    const items = Array.from({ length: 2_500 }, (_, i) => project({ contractId: `25AI${String(i).padStart(5, '0')}` }));
+    const { rows } = planBatch(items, new Map(), context());
+
+    await writeRows(db, rows, new Date('2026-12-14T00:00:00Z'));
+
+    expect(counts).toHaveLength(3);
+    expect(counts[0]).toBe(1_000 * VALUES_PER_ROW);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(32_767);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(2_500 * VALUES_PER_ROW);
   });
 });

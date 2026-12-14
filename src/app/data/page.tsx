@@ -131,13 +131,18 @@ export default async function DataPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-ink">Recent imports</h2>
+          <h2 id="imports-title" className="text-lg font-semibold text-ink">Recent imports</h2>
           {runs.length === 0 ? (
             <p className="text-base text-ink-muted">
               The nightly import hasn’t run yet. The figures on this site come from an earlier one-time import.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div
+              role="region"
+              aria-labelledby="imports-title"
+              tabIndex={0}
+              className="overflow-x-auto rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-line text-ink-muted">
                   <tr>
