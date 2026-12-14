@@ -7,6 +7,7 @@ name: Nightly DPWH sync
 #   secrets.CRON_SECRET        same value as the site's CRON_SECRET
 #   vars.SITE_URL              e.g. https://mapatunai.vercel.app
 #   vars.SYNC_RUNNER           optional: "self-hosted" if DPWH blocks GitHub's machines
+#   vars.SYNC_ENABLED          "true" turns on the nightly schedule (manual runs always work)
 
 on:
   schedule:
@@ -30,6 +31,7 @@ permissions:
 
 jobs:
   sync:
+    if: github.event_name == 'workflow_dispatch' || vars.SYNC_ENABLED == 'true'
     runs-on: ${{ vars.SYNC_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 240 # the download alone takes about 2 hours
     env:

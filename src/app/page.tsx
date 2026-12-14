@@ -4,6 +4,7 @@ import { CountryMap } from '@/components/landing/ph-3d';
 import { FeaturedProjectSection } from '@/components/landing/featured-project';
 import { RegionsTable } from '@/components/landing/regions-table';
 import { BridgeBand } from '@/components/landing/bridge-band';
+import { ThreeLayers } from '@/components/landing/three-layers';
 import { SiteFooter } from '@/components/site-footer';
 
 export default function HomePage() {
@@ -31,6 +32,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      <ThreeLayers />
       <FeaturedProjectSection />
       <RegionsTable />
       <BridgeBand />
