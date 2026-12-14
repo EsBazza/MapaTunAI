@@ -1,685 +1,369 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useProjects, useContractors, type ProjectWithRelations, type ContractorItem } from '@/hooks/use-projects';
-import { formatCurrency, cleanContractorName } from '@/lib/format';
-import { STATUS_COLORS, FLAG_COLORS, FLAG_LABELS, PROJECT_CATEGORIES } from '@/lib/constants';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { SearchX, Search as SearchIcon, SlidersHorizontal, X } from 'lucide-react';
+import { useProjects, useContractors } from '@/hooks/use-projects';
+import { useIsDesktop } from '@/hooks/use-media-query';
+import { PROJECT_CATEGORIES } from '@/lib/constants';
+import { Button, EmptyState, ErrorState, SegmentedControl, Sheet, selectClass } from '@/components/ui';
+import { ContractorRow, ProjectRow, RowSkeleton } from '@/components/project-card';
+import { SiteFooter } from '@/components/site-footer';
 
-const SUGGESTED_QUERIES = [
-  'Bridges in Cebu',
-  'Flood Control',
-  'Overdue projects',
-  'Road widening',
-  'Bypass road',
-  'School building',
-  'Metro Manila',
-  'Davao City',
+const EXAMPLES = ['Flood control', 'Bulacan', 'Bypass road', 'School building', 'Davao City'];
+
+const STATUSES = ['On-Going', 'Completed', 'Not Yet Started', 'Suspended', 'Terminated'];
+const FLAGS: Array<{ value: string; label: string }> = [
+  { value: 'overpaid', label: 'Paid but little work done' },
+  { value: 'stalled', label: 'No progress for 6+ months' },
+  { value: 'overdue', label: 'Past deadline' },
+  { value: 'neverStarted', label: 'Hasn’t started' },
+  { value: 'paymentPending', label: 'Payment not yet released' },
+];
+const SORTS: Array<{ value: string; label: string }> = [
+  { value: 'budgetPHP-desc', label: 'Biggest contract' },
+  { value: 'budgetPHP-asc', label: 'Smallest contract' },
+  { value: 'progress-asc', label: 'Least work done' },
+  { value: 'progress-desc', label: 'Most work done' },
+  { value: 'startDate-desc', label: 'Newest' },
+  { value: 'startDate-asc', label: 'Oldest' },
 ];
 
+type Tab = 'all' | 'projects' | 'contractors';
+const FILTER_KEYS = ['category', 'status', 'flag'] as const;
+
 function SearchContent() {
-  const searchParams = useSearchParams();
+  const params = useSearchParams();
   const router = useRouter();
-  const rawQuery = searchParams.get('q') ?? searchParams.get('search') ?? '';
+  const isDesktop = useIsDesktop();
+  const query = (params.get('q') ?? params.get('search') ?? '').trim();
 
-  const [inputQuery, setInputQuery] = useState(rawQuery);
-  const [activeTab, setActiveTab] = useState<'all' | 'projects' | 'contractors'>('all');
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [selectedStatus, setSelectedStatus] = useState<string>('All');
-  const [selectedFlag, setSelectedFlag] = useState<string>('All');
-  const [projectPage, setProjectPage] = useState<number>(1);
-  const [contractorPage, setContractorPage] = useState<number>(1);
-  const [projectSort, setProjectSort] = useState<string>('budgetPHP');
-  const [projectOrder, setProjectOrder] = useState<string>('desc');
+  // Every choice lives in the URL, so results can be shared and the back button works.
+  const tab = (['projects', 'contractors'].includes(params.get('tab') ?? '') ? params.get('tab') : 'all') as Tab;
+  const category = params.get('category') ?? '';
+  const status = params.get('status') ?? '';
+  const flag = params.get('flag') ?? '';
+  const sort = SORTS.some((s) => s.value === params.get('sort')) ? (params.get('sort') as string) : 'budgetPHP-desc';
+  const page = Math.max(1, Number(params.get('page')) || 1);
+  const [sortField, sortOrder] = sort.split('-');
 
-  // Synchronize local input state if URL param changes
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setInputQuery(rawQuery);
-      setProjectPage(1);
-      setContractorPage(1);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [rawQuery]);
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = inputQuery.trim();
-    if (trimmed) {
-      router.push(`/search?q=${encodeURIComponent(trimmed)}`);
-    } else {
-      router.push('/search');
+  const setParams = (changes: Record<string, string | null>, mode: 'push' | 'replace' = 'replace') => {
+    const next = new URLSearchParams(params.toString());
+    next.delete('search');
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
     }
+    // Any change other than paging starts again at page 1.
+    if (!('page' in changes)) next.delete('page');
+    const url = `/search${next.size ? `?${next}` : ''}`;
+    if (mode === 'push') router.push(url, { scroll: false });
+    else router.replace(url, { scroll: false });
   };
 
-  const handleQuickSearch = (query: string) => {
-    setInputQuery(query);
-    router.push(`/search?q=${encodeURIComponent(query)}`);
-  };
+  const [draft, setDraft] = useState(query);
+  const [lastQuery, setLastQuery] = useState(query);
+  if (query !== lastQuery) {
+    // The URL changed (back button, example link): show it in the box.
+    setLastQuery(query);
+    setDraft(query);
+  }
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const handleClear = () => {
-    setInputQuery('');
-    router.push('/search');
-  };
-
-  // Query projects matching search term
-  const {
-    data: projectData,
-    isLoading: isProjectsLoading,
-  } = useProjects({
-    q: rawQuery.trim() || undefined,
-    page: projectPage,
-    limit: activeTab === 'all' ? 6 : 12,
-    category: selectedCategory !== 'All' ? selectedCategory : undefined,
-    status: selectedStatus !== 'All' ? selectedStatus : undefined,
-    // Values are the API's flag keys (e.g. "neverStarted"); they are case-sensitive.
-    flag: selectedFlag !== 'All' ? selectedFlag : undefined,
-    sort: projectSort,
-    order: projectOrder,
+  const projectLimit = tab === 'all' ? 8 : 20;
+  const projects = useProjects({
+    q: query || undefined,
+    page: tab === 'projects' ? page : 1,
+    limit: projectLimit,
+    category: category || undefined,
+    status: status || undefined,
+    flag: flag || undefined,
+    sort: sortField,
+    order: sortOrder,
+  });
+  const contractors = useContractors({
+    q: query || undefined,
+    page: tab === 'contractors' ? page : 1,
+    limit: tab === 'all' ? 4 : 20,
   });
 
-  // Query contractors matching search term
-  const {
-    data: contractorData,
-    isLoading: isContractorsLoading,
-  } = useContractors({
-    q: rawQuery.trim() || undefined,
-    page: contractorPage,
-    limit: activeTab === 'all' ? 4 : 12,
-  });
+  const hasQuery = query.length > 0;
+  const totalProjects = projects.data?.pagination?.total ?? 0;
+  const totalContractors = contractors.data?.pagination?.total ?? 0;
+  const activeFilters = FILTER_KEYS.filter((k) => params.get(k)).length;
+  const loading = projects.isLoading || contractors.isLoading;
+  const failed = projects.isError && contractors.isError;
 
-  const totalProjects = projectData?.pagination?.total ?? 0;
-  const totalContractors = contractorData?.pagination?.total ?? 0;
-  const totalMatches = totalProjects + totalContractors;
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = draft.trim();
+    router.push(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+  };
 
-  const projectPages = projectData?.pagination?.totalPages ?? 1;
-  const contractorPages = contractorData?.pagination?.totalPages ?? 1;
+  const filterControls = (
+    <>
+      <label className="block space-y-1.5">
+        <span className="text-sm font-semibold text-ink">Type of work</span>
+        <select className={selectClass} value={category} onChange={(e) => setParams({ category: e.target.value })}>
+          <option value="">All types</option>
+          {PROJECT_CATEGORIES.filter((c) => c !== 'All').map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block space-y-1.5">
+        <span className="text-sm font-semibold text-ink">Status</span>
+        <select className={selectClass} value={status} onChange={(e) => setParams({ status: e.target.value })}>
+          <option value="">Any status</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block space-y-1.5">
+        <span className="text-sm font-semibold text-ink">Warning sign</span>
+        <select className={selectClass} value={flag} onChange={(e) => setParams({ flag: e.target.value })}>
+          <option value="">Any or none</option>
+          {FLAGS.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block space-y-1.5">
+        <span className="text-sm font-semibold text-ink">Sort by</span>
+        <select className={selectClass} value={sort} onChange={(e) => setParams({ sort: e.target.value })}>
+          {SORTS.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
 
-  const isLoading = isProjectsLoading || isContractorsLoading;
-  const hasQuery = rawQuery.trim().length > 0;
+  const pager = (current: number, pages: number) =>
+    pages > 1 && (
+      <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-5">
+        <Button variant="secondary" size="sm" disabled={current <= 1} onClick={() => setParams({ page: String(current - 1) }, 'push')}>
+          Previous
+        </Button>
+        <p className="tabular text-sm text-ink-muted">
+          Page {current} of {pages.toLocaleString('en-PH')}
+        </p>
+        <Button variant="secondary" size="sm" disabled={current >= pages} onClick={() => setParams({ page: String(current + 1) }, 'push')}>
+          Next
+        </Button>
+      </nav>
+    );
+
+  const showProjects = tab !== 'contractors';
+  const showContractors = tab !== 'projects';
 
   return (
-    <div className="space-y-6 w-full max-w-[1600px] mx-auto px-4 sm:px-8 py-6">
-      {/* Search Header and Input */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <form onSubmit={handleSearchSubmit} className="space-y-4">
-          <div className="relative flex items-center">
-            <svg
-              className="absolute left-4 h-5 w-5 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+    <div className="bg-canvas">
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Search projects and contractors</h1>
+          <form role="search" onSubmit={submit} className="mt-4 flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-subtle" aria-hidden="true" />
+              <input
+                type="text"
+                inputMode="search"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                aria-label="Search by project name, contractor, contract ID or place"
+                placeholder="Project, contractor, contract ID or place"
+                enterKeyHint="search"
+                className="min-h-12 w-full rounded-lg border border-line-strong bg-surface pl-10 pr-10 text-base text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
               />
-            </svg>
-
-            <input
-              type="text"
-              value={inputQuery}
-              onChange={(e) => setInputQuery(e.target.value)}
-              placeholder="Search by project name, contractor, contract ID, region, or keyword..."
-              className="w-full rounded-full border border-gray-300 bg-gray-50 py-3.5 pl-12 pr-28 text-base text-gray-900 placeholder:text-gray-400 focus:border-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy/20"
-            />
-
-            <div className="absolute right-2.5 flex items-center gap-1.5">
-              {inputQuery && (
+              {draft && (
                 <button
                   type="button"
-                  onClick={handleClear}
-                  className="rounded-full p-1.5 text-gray-400 hover:bg-gray-200 hover:text-gray-600 transition"
-                  title="Clear search"
+                  onClick={() => {
+                    setDraft('');
+                    router.push('/search');
+                  }}
+                  aria-label="Clear search"
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-subtle hover:text-ink"
                 >
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X className="size-4" aria-hidden="true" />
                 </button>
               )}
-              <button
-                type="submit"
-                className="rounded-full bg-navy px-5 py-2 text-sm font-extrabold text-white shadow-md hover:bg-amber hover:text-navy transition"
-              >
-                Search
-              </button>
             </div>
-          </div>
-
-          {/* Quick Search Suggestion Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
-            <span className="font-medium text-gray-500">Popular:</span>
-            {SUGGESTED_QUERIES.map((suggestion) => (
-              <button
-                key={suggestion}
-                type="button"
-                onClick={() => handleQuickSearch(suggestion)}
-                className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-gray-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 transition"
-              >
-                {suggestion}
-              </button>
+            <Button type="submit" size="lg">
+              Search
+            </Button>
+          </form>
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-ink-muted">
+            <span>Try</span>
+            {EXAMPLES.map((ex) => (
+              <Link key={ex} href={`/search?q=${encodeURIComponent(ex)}`} className="inline-flex min-h-10 items-center font-medium text-accent hover:underline">
+                {ex}
+              </Link>
             ))}
-          </div>
-        </form>
-      </div>
-
-      {/* Results Header: Total count, tabs & filter chips */}
-      {hasQuery && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 pb-3">
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">
-                Search Results
-              </h1>
-              <p className="text-sm text-gray-500">
-                Found <strong className="text-gray-900">{totalMatches.toLocaleString()}</strong> matches for &ldquo;
-                <span className="text-blue-600 font-semibold">{rawQuery}</span>&rdquo;
-              </p>
-            </div>
-
-            {/* Entity Tabs */}
-            <div className="flex items-center gap-1 rounded-lg bg-gray-100 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('all');
-                  setProjectPage(1);
-                  setContractorPage(1);
-                }}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                  activeTab === 'all'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                All ({totalMatches})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('projects');
-                  setProjectPage(1);
-                }}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                  activeTab === 'projects'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                Projects ({totalProjects})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('contractors');
-                  setContractorPage(1);
-                }}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                  activeTab === 'contractors'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                Contractors ({totalContractors})
-              </button>
-            </div>
-          </div>
-
-          {/* Filter Chips Bar (Category, Status, Flags, Sort) */}
-          {(activeTab === 'all' || activeTab === 'projects') && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-gray-50 p-3 border border-gray-200">
-              <span className="text-xs font-semibold text-gray-700">Filters:</span>
-
-              {/* Category Filter */}
-              <select
-                value={selectedCategory}
-                onChange={(e) => {
-                  setSelectedCategory(e.target.value);
-                  setProjectPage(1);
-                }}
-                className="rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              >
-                <option value="All">All Categories</option>
-                {PROJECT_CATEGORIES.filter((c) => c !== 'All').map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-
-              {/* Status Filter */}
-              <select
-                value={selectedStatus}
-                onChange={(e) => {
-                  setSelectedStatus(e.target.value);
-                  setProjectPage(1);
-                }}
-                className="rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              >
-                <option value="All">All Statuses</option>
-                <option value="On-Going">On-Going</option>
-                <option value="Completed">Completed</option>
-                <option value="Not Yet Started">Not Yet Started</option>
-                <option value="Suspended">Suspended</option>
-                <option value="Terminated">Terminated</option>
-              </select>
-
-              {/* Flag Filter */}
-              <select
-                value={selectedFlag}
-                onChange={(e) => {
-                  setSelectedFlag(e.target.value);
-                  setProjectPage(1);
-                }}
-                className="rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              >
-                <option value="All">All warning signs</option>
-                <option value="stalled">No recent progress</option>
-                <option value="neverStarted">Hasn&rsquo;t started</option>
-                <option value="overdue">Past deadline</option>
-                <option value="overpaid">Paid but little work done</option>
-                <option value="paymentPending">Payment not yet released</option>
-              </select>
-
-              {/* Sort Filter */}
-              <div className="ml-auto flex items-center gap-1.5">
-                <span className="text-xs text-gray-500">Sort:</span>
-                <select
-                  value={`${projectSort}-${projectOrder}`}
-                  onChange={(e) => {
-                    const [sort, order] = e.target.value.split('-');
-                    setProjectSort(sort);
-                    setProjectOrder(order);
-                  }}
-                  className="rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="budgetPHP-desc">Budget: High to Low</option>
-                  <option value="budgetPHP-asc">Budget: Low to High</option>
-                  <option value="progress-desc">Work done: High to Low</option>
-                  <option value="progress-asc">Work done: Low to High</option>
-                  <option value="startDate-desc">Start Date: Newest</option>
-                  <option value="startDate-asc">Start Date: Oldest</option>
-                </select>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Loading State */}
-      {isLoading && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="animate-pulse rounded-xl border border-gray-200 bg-white p-5 space-y-3">
-                <div className="flex justify-between">
-                  <div className="h-4 w-3/4 rounded bg-gray-200" />
-                  <div className="h-4 w-16 rounded-full bg-gray-200" />
-                </div>
-                <div className="h-3 w-1/2 rounded bg-gray-200" />
-                <div className="pt-2 flex justify-between">
-                  <div className="h-4 w-20 rounded bg-gray-200" />
-                  <div className="h-3 w-16 rounded bg-gray-200" />
-                </div>
-                <div className="h-2 w-full rounded bg-gray-200" />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Initial Empty State (No query yet) */}
-      {!hasQuery && (
-        <div className="rounded-xl border border-gray-200 bg-white p-12 text-center shadow-sm">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 mb-4">
-            <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-          </div>
-          <h2 className="text-xl font-bold text-gray-900">
-            Search Philippine Infrastructure Database
-          </h2>
-          <p className="mt-2 text-sm text-gray-500 max-w-lg mx-auto">
-            Look up DPWH projects near you, see who built them, and check whether the money paid matches the work done.
           </p>
-
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto text-left">
-            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-              <h3 className="text-sm font-semibold text-gray-900">By Project</h3>
-              <p className="mt-1 text-xs text-gray-500">
-                Search by name, category (e.g. &ldquo;Flood Control&rdquo;), or contract ID.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-              <h3 className="text-sm font-semibold text-gray-900">By Contractor</h3>
-              <p className="mt-1 text-xs text-gray-500">
-                Search construction companies, joint ventures, and evaluate historical completion rates.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-              <h3 className="text-sm font-semibold text-gray-900">By Location</h3>
-              <p className="mt-1 text-xs text-gray-500">
-                Find projects by province, city, or region name across all 17 Philippine regions.
-              </p>
-            </div>
-          </div>
         </div>
-      )}
+      </header>
 
-      {/* No Results Empty State (Query present but 0 matches) */}
-      {!isLoading && hasQuery && totalMatches === 0 && (
-        <div className="rounded-xl border border-gray-200 bg-white p-12 text-center shadow-sm">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-gray-400 mb-4">
-            <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-          </div>
-          <h2 className="text-lg font-bold text-gray-900">
-            No results found for &ldquo;{rawQuery}&rdquo;
-          </h2>
-          <p className="mt-1 text-sm text-gray-500 max-w-md mx-auto">
-            We couldn&apos;t find any DPWH projects or contractors matching your query with the current filters.
-          </p>
+      <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-8">
+        {!hasQuery && (
+          <EmptyState icon={SearchIcon} title="Look up any DPWH project">
+            Search by project name, type of work, contract ID, contractor, or a town or province. Or open the map to
+            browse what is near you.
+          </EmptyState>
+        )}
 
-          {/* Search Tips */}
-          <div className="mt-6 max-w-md mx-auto rounded-lg bg-gray-50 border border-gray-200 p-4 text-left">
-            <h3 className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">
-              Search Tips:
-            </h3>
-            <ul className="space-y-1.5 text-xs text-gray-600 list-disc list-inside">
-              <li>Check the spelling of project names or contractor names</li>
-              <li>Try more general keywords (e.g. &ldquo;Bridge&rdquo;, &ldquo;Drainage&rdquo;, &ldquo;Bacolod&rdquo;)</li>
-              <li>Reset category or status filters to broaden your search</li>
-              <li>Search using the DPWH contract ID or part of the contractor name</li>
-            </ul>
-          </div>
-
-          <div className="mt-6 flex justify-center gap-3">
-            <button
-              onClick={() => {
-                setSelectedCategory('All');
-                setSelectedStatus('All');
-                setSelectedFlag('All');
-              }}
-              className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 transition"
-            >
-              Reset Filters
-            </button>
-            <button
-              onClick={handleClear}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition"
-            >
-              Clear Search
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Main Results Display */}
-      {!isLoading && hasQuery && totalMatches > 0 && (
-        <div className="space-y-8">
-          {/* CONTRACTORS SECTION (Shown if activeTab is 'all' or 'contractors') */}
-          {(activeTab === 'all' || activeTab === 'contractors') && totalContractors > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-gray-900">Contractors</h2>
-                  <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800">
-                    {totalContractors}
-                  </span>
-                </div>
-                {activeTab === 'all' && totalContractors > 4 && (
-                  <button
-                    onClick={() => setActiveTab('contractors')}
-                    className="text-xs font-medium text-blue-600 hover:underline"
-                  >
-                    View all {totalContractors} contractors &rarr;
-                  </button>
+        {hasQuery && (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="min-w-0 flex-1 text-sm text-ink-muted" aria-live="polite">
+                {loading ? (
+                  'Searching…'
+                ) : (
+                  <>
+                    <strong className="tabular text-ink">{totalProjects.toLocaleString('en-PH')}</strong> projects and{' '}
+                    <strong className="tabular text-ink">{totalContractors.toLocaleString('en-PH')}</strong> contractors match &ldquo;
+                    {query}&rdquo;
+                  </>
                 )}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {contractorData?.contractors.map((c: ContractorItem) => (
-                  <div
-                    key={c.id}
-                    className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm hover:border-blue-300 hover:shadow-md transition"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-bold text-gray-900 line-clamp-2">
-                        {c.name}
-                      </h3>
-                      <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
-                        {c.totalContracts} {c.totalContracts === 1 ? 'contract' : 'contracts'}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-between text-xs">
-                      <span className="text-gray-500">Total value of projects:</span>
-                      <span className="font-bold text-gray-900">
-                        {formatCurrency(c.totalValuePHP)}
-                      </span>
-                    </div>
-
-                    <div className="mt-2 flex items-center justify-between text-xs">
-                      <span className="text-gray-500">Average work done:</span>
-                      <span className="font-semibold text-gray-800">
-                        {typeof c.avgProgress === 'number' ? c.avgProgress.toFixed(1) : 0}%
-                      </span>
-                    </div>
-
-                    {/* Overdue / Terminated flags */}
-                    <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-1.5 text-xs">
-                      {c.overdueCount > 0 && (
-                        <span className="rounded-full bg-red-50 border border-red-200 px-2 py-0.5 text-red-700 font-medium">
-                          {c.overdueCount} late
-                        </span>
-                      )}
-                      {c.terminatedCount > 0 && (
-                        <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-amber-700 font-medium">
-                          {c.terminatedCount} cancelled
-                        </span>
-                      )}
-                      {c.overdueCount === 0 && c.terminatedCount === 0 && (
-                        <span className="text-gray-400">No delays on record</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Contractors Pagination (when on contractors tab) */}
-              {activeTab === 'contractors' && contractorPages > 1 && (
-                <div className="flex items-center justify-between border-t border-gray-200 pt-4">
-                  <p className="text-xs text-gray-500">
-                    Showing page <span className="font-semibold text-gray-900">{contractorPage}</span> of{' '}
-                    <span className="font-semibold text-gray-900">{contractorPages}</span>
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      disabled={contractorPage <= 1}
-                      onClick={() => setContractorPage((prev) => Math.max(prev - 1, 1))}
-                      className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition"
-                    >
-                      &larr; Previous
-                    </button>
-                    <button
-                      disabled={contractorPage >= contractorPages}
-                      onClick={() => setContractorPage((prev) => Math.min(prev + 1, contractorPages))}
-                      className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition"
-                    >
-                      Next &rarr;
-                    </button>
-                  </div>
-                </div>
+              </p>
+              {showProjects && !isDesktop && (
+                <Button variant="secondary" onClick={() => setFiltersOpen(true)} className="shrink-0">
+                  <SlidersHorizontal className="size-4" aria-hidden="true" /> Filters
+                  {activeFilters > 0 && (
+                    <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">{activeFilters}</span>
+                  )}
+                </Button>
               )}
+              <SegmentedControl
+                label="Show"
+                value={tab}
+                onChange={(v) => setParams({ tab: v === 'all' ? null : v })}
+                options={[
+                  { value: 'all', label: 'All' },
+                  { value: 'projects', label: 'Projects' },
+                  { value: 'contractors', label: 'Contractors' },
+                ]}
+                className="w-full md:w-auto"
+              />
             </div>
-          )}
 
-          {/* PROJECTS SECTION (Shown if activeTab is 'all' or 'projects') */}
-          {(activeTab === 'all' || activeTab === 'projects') && totalProjects > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-gray-900">Projects</h2>
-                  <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800">
-                    {totalProjects}
-                  </span>
-                </div>
-                {activeTab === 'all' && totalProjects > 6 && (
-                  <button
-                    onClick={() => setActiveTab('projects')}
-                    className="text-xs font-medium text-blue-600 hover:underline"
-                  >
-                    View all {totalProjects} projects &rarr;
-                  </button>
-                )}
-              </div>
+            {showProjects && isDesktop && (
+              <div className="grid grid-cols-4 gap-3 rounded-xl border border-line bg-surface p-4">{filterControls}</div>
+            )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {projectData?.projects.map((project: ProjectWithRelations) => {
-                  const flags: string[] = [];
-                  if (project.flagStalled) flags.push('Stalled');
-                  if (project.flagNeverStarted) flags.push('Never Started');
-                  if (project.flagOverdue) flags.push('Overdue');
-                  if (project.flagOverpaid) flags.push('Overpaid');
+            {failed && (
+              <ErrorState actions={<Button onClick={() => { void projects.refetch(); void contractors.refetch(); }}>Try again</Button>}>
+                We couldn&rsquo;t reach the records. Check your connection and try again.
+              </ErrorState>
+            )}
 
-                  const statusClass = STATUS_COLORS[project.status] ?? 'bg-gray-100 text-gray-800';
-
-                  return (
-                    <Link
-                      key={project.id}
-                      href={`/map?project=${encodeURIComponent(project.id)}`}
-                      className="group flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 shadow-sm hover:border-blue-400 hover:shadow-md transition-all"
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <span className="text-xs font-semibold text-gray-500 truncate">
-                            {project.province?.name ? `${project.province.name}` : project.id}
-                          </span>
-                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${statusClass}`}>
-                            {project.status}
-                          </span>
-                        </div>
-
-                        <h3 className="text-sm font-bold text-gray-900 group-hover:text-blue-600 transition line-clamp-2">
-                          {project.name}
-                        </h3>
-
-                        <p className="mt-1 text-xs text-gray-500 truncate">
-                          {cleanContractorName(project.contractorRaw || 'Unassigned')}
-                        </p>
-
-                        <div className="mt-3 flex items-center justify-between text-xs">
-                          <span className="text-sm font-bold text-gray-900">
-                            {formatCurrency(project.budgetPHP)}
-                          </span>
-                          <span className="rounded bg-gray-100 px-2 py-0.5 font-medium text-gray-600">
-                            {project.category}
-                          </span>
-                        </div>
-
-                        {/* Progress Bar */}
-                        <div className="mt-3">
-                          <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-                            <span>Work done</span>
-                            <span className="font-semibold text-gray-800">
-                              {typeof project.progress === 'number' ? project.progress.toFixed(1) : 0}%
-                            </span>
-                          </div>
-                          <div className="h-2 w-full rounded-full bg-gray-100 overflow-hidden">
-                            <div
-                              className="h-2 rounded-full bg-blue-600 transition-all duration-300"
-                              style={{ width: `${Math.min(Math.max(project.progress, 0), 100)}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Warning signs & live badge */}
-                      <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-1">
-                        {flags.map((flag) => (
-                          <span
-                            key={flag}
-                            className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
-                              FLAG_COLORS[flag] ?? 'bg-gray-100 text-gray-700 border-gray-200'
-                            }`}
-                          >
-                            {FLAG_LABELS[flag] ?? flag}
-                          </span>
-                        ))}
-                        {flags.length === 0 && (
-                          <span className="text-xs text-gray-400">No warning signs</span>
-                        )}
-                      </div>
+            {!failed && !loading && totalProjects + totalContractors === 0 && (
+              <EmptyState
+                icon={SearchX}
+                title={`Nothing matches “${query}”`}
+                actions={
+                  activeFilters > 0 ? (
+                    <Button variant="secondary" onClick={() => setParams({ category: null, status: null, flag: null })}>
+                      Clear filters
+                    </Button>
+                  ) : (
+                    <Link href="/map" className="font-semibold text-accent hover:underline">
+                      Browse the map instead
                     </Link>
-                  );
-                })}
-              </div>
+                  )
+                }
+              >
+                Check the spelling, use a shorter word (for example &ldquo;bridge&rdquo; or a town name), or search by contract ID.
+              </EmptyState>
+            )}
 
-              {/* Projects Pagination (when on projects tab) */}
-              {activeTab === 'projects' && projectPages > 1 && (
-                <div className="flex items-center justify-between border-t border-gray-200 pt-4">
-                  <p className="text-xs text-gray-500">
-                    Showing page <span className="font-semibold text-gray-900">{projectPage}</span> of{' '}
-                    <span className="font-semibold text-gray-900">{projectPages}</span>
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      disabled={projectPage <= 1}
-                      onClick={() => setProjectPage((prev) => Math.max(prev - 1, 1))}
-                      className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition"
-                    >
-                      &larr; Previous
+            {showProjects && (projects.isLoading || totalProjects > 0) && (
+              <section aria-labelledby="project-results" className="overflow-hidden rounded-xl border border-line bg-surface">
+                <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+                  <h2 id="project-results" className="text-base font-semibold text-ink">
+                    Projects
+                  </h2>
+                  {tab === 'all' && totalProjects > projectLimit && (
+                    <button type="button" onClick={() => setParams({ tab: 'projects' })} className="min-h-10 text-sm font-semibold text-accent hover:underline">
+                      See all {totalProjects.toLocaleString('en-PH')}
                     </button>
-                    <button
-                      disabled={projectPage >= projectPages}
-                      onClick={() => setProjectPage((prev) => Math.min(prev + 1, projectPages))}
-                      className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition"
-                    >
-                      Next &rarr;
-                    </button>
-                  </div>
+                  )}
                 </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
+                {projects.isLoading ? (
+                  <RowSkeleton />
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {projects.data?.projects.map((p) => <ProjectRow key={p.id} project={p} />)}
+                  </ul>
+                )}
+                {tab === 'projects' && pager(page, projects.data?.pagination?.totalPages ?? 1)}
+              </section>
+            )}
+            {showContractors && (contractors.isLoading || totalContractors > 0) && (
+              <section aria-labelledby="contractor-results" className="overflow-hidden rounded-xl border border-line bg-surface">
+                <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+                  <h2 id="contractor-results" className="text-base font-semibold text-ink">
+                    Contractors
+                  </h2>
+                  {tab === 'all' && totalContractors > 4 && (
+                    <button type="button" onClick={() => setParams({ tab: 'contractors' })} className="min-h-10 text-sm font-semibold text-accent hover:underline">
+                      See all {totalContractors.toLocaleString('en-PH')}
+                    </button>
+                  )}
+                </div>
+                {contractors.isLoading ? (
+                  <RowSkeleton rows={2} />
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {contractors.data?.contractors.map((c) => <ContractorRow key={c.id} contractor={c} />)}
+                  </ul>
+                )}
+                {tab === 'contractors' && pager(page, contractors.data?.pagination?.totalPages ?? 1)}
+              </section>
+            )}
 
-function SearchLoadingFallback() {
-  return (
-    <div className="space-y-6">
-      <div className="h-16 w-full animate-pulse rounded-xl bg-gray-200" />
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-48 animate-pulse rounded-xl bg-gray-200" />
-        ))}
+          </>
+        )}
       </div>
+
+      <Sheet
+        open={filtersOpen && !isDesktop}
+        onClose={() => setFiltersOpen(false)}
+        title="Filter projects"
+        footer={
+          <div className="flex gap-2">
+            {activeFilters > 0 && (
+              <Button variant="secondary" className="flex-1" onClick={() => setParams({ category: null, status: null, flag: null })}>
+                Clear
+              </Button>
+            )}
+            <Button className="flex-1" onClick={() => setFiltersOpen(false)}>
+              Show {projects.isFetching ? '…' : totalProjects.toLocaleString('en-PH')} projects
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">{filterControls}</div>
+      </Sheet>
+
+      <SiteFooter className="mt-10" />
     </div>
   );
 }
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<SearchLoadingFallback />}>
+    <Suspense fallback={<div className="min-h-dvh bg-canvas" />}>
       <SearchContent />
     </Suspense>
   );

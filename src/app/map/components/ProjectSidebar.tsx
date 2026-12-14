@@ -1,6 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { SnapSheet, type Snap } from '@/components/ui';
+import { useIsDesktop } from '@/hooks/use-media-query';
 import { formatCurrency } from '@/lib/format';
 import { riskLabel, type SidebarPoint } from '../lib/map-types';
 import { categoryInfo } from '../lib/pin-icons';
@@ -17,17 +20,73 @@ interface ProjectSidebarProps {
   onClose: () => void;
 }
 
-export default function ProjectSidebar({
-  title,
-  subtitle,
+function distanceText(km: number) {
+  return `${km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`} away`;
+}
+
+function ProjectRows({
   items,
-  total,
   loading,
-  emptyText = 'No projects found here.',
+  emptyText,
   onSelectProject,
   onHoverProject,
-  onClose,
-}: ProjectSidebarProps) {
+}: Pick<ProjectSidebarProps, 'items' | 'loading' | 'emptyText' | 'onSelectProject' | 'onHoverProject'>) {
+  if (loading) {
+    return (
+      <ul className="divide-y divide-line" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, i) => (
+          <li key={i} className="space-y-2 px-4 py-3">
+            <div className="shimmer h-3 w-1/3 rounded" />
+            <div className="shimmer h-4 w-5/6 rounded" />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if (items.length === 0) return <p className="px-4 py-8 text-center text-sm text-ink-muted">{emptyText}</p>;
+  return (
+    <ul className="divide-y divide-line">
+      {items.map((item) => {
+        const status = riskLabel(item.risk, item.done);
+        return (
+          <li key={item.id}>
+            <button
+              type="button"
+              onClick={() => onSelectProject(item.id)}
+              onMouseEnter={() => onHoverProject?.(item)}
+              onMouseLeave={() => onHoverProject?.(null)}
+              className="flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors duration-150 hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none"
+            >
+              <span className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full" style={{ backgroundColor: status.color }} aria-hidden="true" />
+                  {status.text}
+                </span>
+                <span className="tabular">Work done {Math.round(item.progress)}%</span>
+              </span>
+              <span className="line-clamp-2 text-sm font-medium leading-snug text-ink">
+                {item.name || `Project ${item.id}`}
+              </span>
+              <span className="flex items-center justify-between gap-2 text-xs">
+                <span className="tabular font-semibold text-ink">{formatCurrency(item.budget)}</span>
+                <span className="text-ink-subtle">
+                  {item.distanceKm !== undefined ? distanceText(item.distanceKm) : categoryInfo(item.category).label}
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The list of projects for the area or spot in focus. Side panel on desktop, draggable sheet on phones. */
+export default function ProjectSidebar(props: ProjectSidebarProps) {
+  const { title, subtitle, items, total, loading, onClose } = props;
+  const isDesktop = useIsDesktop();
+  const [snap, setSnap] = useState<Snap>('half');
+
   // Escape closes the list
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -38,74 +97,44 @@ export default function ProjectSidebar({
   }, [onClose]);
 
   const count = total ?? items.length;
+  const countText = loading
+    ? 'Loading projects…'
+    : `${count.toLocaleString('en-PH')} project${count === 1 ? '' : 's'}${count > items.length ? ` · showing ${items.length}` : ''}`;
+
+  const header = (
+    <div className="flex items-start justify-between gap-3 border-b border-line px-4 pb-3 md:pt-3">
+      <div className="min-w-0">
+        <h2 className="truncate text-base font-semibold text-ink">{title}</h2>
+        <p className="tabular text-sm text-ink-muted">{countText}</p>
+        {subtitle && !loading && <p className="mt-1 text-sm text-amber-ink">{subtitle}</p>}
+      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close list"
+        className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-sunken hover:text-ink"
+      >
+        <X className="size-5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  if (!isDesktop) {
+    return (
+      <SnapSheet label={title} snap={snap} onSnapChange={setSnap} header={header} peekHeight={104} topInset={68}>
+        <ProjectRows {...props} />
+      </SnapSheet>
+    );
+  }
 
   return (
-    <aside className="mtn-rise absolute bottom-4 right-4 top-40 z-20 flex w-[min(22rem,calc(100%-2rem))] flex-col rounded-xl border border-white/10 bg-navy-950/95 text-white shadow-xl sm:top-32">
-      <div className="flex items-start justify-between gap-3 border-b border-white/10 p-4">
-        <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold">{title}</h2>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {loading
-              ? 'Loading projects…'
-              : `${count.toLocaleString()} project${count === 1 ? '' : 's'}${count > items.length ? ` · showing ${items.length}` : ''}`}
-          </p>
-          {subtitle && !loading && <p className="mt-1 text-xs text-amber-soft">{subtitle}</p>}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close list"
-          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
-        >
-          ✕
-        </button>
-      </div>
-
-      <div className="flex-1 space-y-2 overflow-y-auto p-3">
-        {loading &&
-          Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-20 animate-pulse rounded-lg bg-white/5" />
-          ))}
-
-        {!loading && items.length === 0 && (
-          <p className="px-2 py-6 text-center text-xs text-slate-400">{emptyText}</p>
-        )}
-
-        {!loading &&
-          items.map((item) => {
-            const status = riskLabel(item.risk, item.done);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectProject(item.id)}
-                onMouseEnter={() => onHoverProject?.(item)}
-                onMouseLeave={() => onHoverProject?.(null)}
-                className="group w-full space-y-1.5 rounded-lg border border-white/10 bg-white/5 p-3 text-left text-xs transition-colors hover:border-amber/60 hover:bg-white/10 focus-visible:border-amber focus-visible:outline-none"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: status.color }} />
-                    {status.text}
-                  </span>
-                  <span className="text-[11px] tabular-nums text-slate-300">
-                    Work done {Math.round(item.progress)}%
-                  </span>
-                </div>
-                <p className="line-clamp-2 font-semibold leading-snug text-slate-100">
-                  {item.name || `Project ${item.id}`}
-                </p>
-                <div className="flex items-center justify-between border-t border-white/5 pt-1">
-                  <span className="font-semibold tabular-nums text-amber">{formatCurrency(item.budget)}</span>
-                  <span className="text-[11px] text-slate-400">
-                    {item.distanceKm !== undefined
-                      ? `${item.distanceKm < 1 ? `${Math.round(item.distanceKm * 1000)} m` : `${item.distanceKm.toFixed(1)} km`} away`
-                      : categoryInfo(item.category).label}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+    <aside
+      aria-label={title}
+      className="absolute bottom-36 right-4 top-4 z-20 flex w-[22rem] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow-float)]"
+    >
+      {header}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <ProjectRows {...props} />
       </div>
     </aside>
   );

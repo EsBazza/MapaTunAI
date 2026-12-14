@@ -1,26 +1,7 @@
 import { NextRequest } from 'next/server';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma';
-import { legacyProvince, projectLocation, LOCATION_SELECT } from '@/lib/location';
-import { cleanProjectTitle } from '@/lib/title-cleaner';
-import { computeRiskScore } from '@/lib/anomaly-flags';
 import { isValidProjectId, jsonError } from '@/lib/api';
-import { directDocumentUrl } from '@/lib/documents';
-import { RISK_REPORT_QUERY } from '@/lib/reports/public';
+import { loadProjectDetail } from '@/lib/project-detail';
 
-const PROJECT_INCLUDE = {
-  resolvedProvince: LOCATION_SELECT.resolvedProvince,
-  resolvedRegion: LOCATION_SELECT.resolvedRegion,
-  contractDocument: { include: { engineerSignature: true } },
-  // Only for the risk score; stripped from the response (reports have their own endpoint).
-  citizenReports: RISK_REPORT_QUERY,
-} satisfies Prisma.ProjectInclude;
-
-function findProject(id: string) {
-  return prisma.project.findUnique({ where: { id }, include: PROJECT_INCLUDE });
-}
-
-/** True for a document URL that points at an actual file rather than a DPWH landing page. */
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -32,34 +13,14 @@ export async function GET(
 
     // Read-only: missing projects are added by the offline sync, never by a page view
     // (the live scraper is slow, needs Python, and writes to the DB).
-    const project = await findProject(id);
+    const enrichedProject = await loadProjectDetail(id);
 
-    if (!project) {
+    if (!enrichedProject) {
       return jsonError(404, 'We could not find this project in the DPWH records.');
     }
 
-    // The saved location (src/lib/location), never the unreliable record province.
-    const location = projectLocation(project);
-
-    const riskScore = computeRiskScore(project);
-    const doc = project.contractDocument;
-    // Only a real document file; the DPWH search pages stored for most projects are dropped.
-    const bestDocUrl = directDocumentUrl(doc) ?? '';
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { citizenReports: _riskOnly, ...publicProject } = project;
-    const enrichedProject = {
-      ...publicProject,
-      name: cleanProjectTitle(project.name),
-      rawName: project.name,
-      riskScore,
-      location,
-      province: legacyProvince(project),
-      contractDocument: doc ? { ...doc, sourcePdfUrl: bestDocUrl } : null,
-    };
-
     return Response.json(
-      { project: enrichedProject, riskScore },
+      { project: enrichedProject, riskScore: enrichedProject.riskScore },
       // CDN-only caching: a browser max-age made refetch() after submitting a report
       // return the old copy for up to a minute.
       { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }

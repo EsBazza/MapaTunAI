@@ -50,3 +50,23 @@ public/geo/2023/municities/
 
 # local agent workspace
 .superpowers/
+
+# playwright output
+e2e/.report/
+e2e/.results/
+playwright-report/
+test-results/
+
+# impeccable runtime + screenshots (keep PRODUCT.md, DESIGN.md, config, surfaces)
+.impeccable/baseline/
+.impeccable/after/
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/live/*
+!.impeccable/live/config.json
+.impeccable/config.local.json
+
+# local Claude settings (impeccable hook lives here)
+.claude/settings.local.json
+.impeccable/hook.cache.json

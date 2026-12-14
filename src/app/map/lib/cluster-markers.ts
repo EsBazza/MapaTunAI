@@ -93,7 +93,7 @@ function donutSvg(mix: ClusterMix, size: number): string {
   return (
     `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true" focusable="false"` +
     ` style="transform:rotate(-90deg)">` +
-    `<circle r="${r}" cx="${size / 2}" cy="${size / 2}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="${stroke}" />` +
+    `<circle r="${r}" cx="${size / 2}" cy="${size / 2}" fill="none" stroke="#ffffff" stroke-width="${stroke}" />` +
     arcs.join('') +
     `</svg>`
   );

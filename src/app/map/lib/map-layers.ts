@@ -84,7 +84,8 @@ const LAYERS: Record<LayerId, mapboxgl.LayerSpecification> = {
     id: 'selection-mask',
     type: 'fill',
     source: SRC.mask,
-    paint: { 'fill-color': '#011438', 'fill-opacity': 0.55 },
+    // Fades everything outside the chosen area (reads on light and satellite maps)
+    paint: { 'fill-color': '#0b1b33', 'fill-opacity': 0.32 },
   },
   'muni-lines': {
     id: 'muni-lines',
@@ -92,7 +93,7 @@ const LAYERS: Record<LayerId, mapboxgl.LayerSpecification> = {
     source: SRC.munis,
     minzoom: 7,
     paint: {
-      'line-color': '#dce3ee',
+      'line-color': '#9aa6b8',
       'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.4, 12, 1],
       'line-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0, 8.5, 0.4, 11, 0.7],
     },
@@ -113,8 +114,8 @@ const LAYERS: Record<LayerId, mapboxgl.LayerSpecification> = {
     type: 'line',
     source: SRC.provinces,
     paint: {
-      'line-color': '#ffffff',
-      'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.6, 10, 1.4],
+      'line-color': '#7f8ea6',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 10, 1.2],
       'line-opacity': 0.45,
     },
   },
@@ -123,8 +124,8 @@ const LAYERS: Record<LayerId, mapboxgl.LayerSpecification> = {
     type: 'line',
     source: SRC.regions,
     paint: {
-      'line-color': '#7fa9e2',
-      'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.2, 10, 2.2],
+      'line-color': '#5d6b82',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1, 10, 2],
       'line-opacity': 0.7,
     },
   },
@@ -133,27 +134,27 @@ const LAYERS: Record<LayerId, mapboxgl.LayerSpecification> = {
     type: 'line',
     source: SRC.selection,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    // A dark casing (not a glow) so the amber outline reads on satellite and light maps alike
-    paint: { 'line-color': '#011438', 'line-width': 6, 'line-opacity': 0.6 },
+    // A white casing so the blue outline reads on satellite and light maps alike
+    paint: { 'line-color': '#ffffff', 'line-width': 6, 'line-opacity': 0.9 },
   },
   'selection-line': {
     id: 'selection-line',
     type: 'line',
     source: SRC.selection,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#ffb241', 'line-width': 2.5 },
+    paint: { 'line-color': '#1556b5', 'line-width': 2.5 },
   },
   'near-me-fill': {
     id: 'near-me-fill',
     type: 'fill',
     source: SRC.nearMe,
-    paint: { 'fill-color': '#01367d', 'fill-opacity': 0.16 },
+    paint: { 'fill-color': '#1556b5', 'fill-opacity': 0.1 },
   },
   'near-me-line': {
     id: 'near-me-line',
     type: 'line',
     source: SRC.nearMe,
-    paint: { 'line-color': '#ffb241', 'line-width': 2, 'line-dasharray': [2, 2] },
+    paint: { 'line-color': '#1556b5', 'line-width': 2, 'line-dasharray': [2, 2] },
   },
   'pin-halo': {
     id: 'pin-halo',
@@ -188,7 +189,7 @@ const LAYERS: Record<LayerId, mapboxgl.LayerSpecification> = {
       ],
       'circle-stroke-color': [
         'case',
-        ['boolean', ['feature-state', 'selected'], false], '#ffb241',
+        ['boolean', ['feature-state', 'selected'], false], '#1556b5',
         '#ffffff',
       ],
       'circle-stroke-width': [

@@ -1,6 +1,9 @@
 'use client';
 
 import { useMemo, useState, useEffect, useRef } from 'react';
+import { ChevronRight, Layers, LoaderCircle, LocateFixed, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Button, SegmentedControl, Sheet, selectClass } from '@/components/ui';
+import { useIsDesktop } from '@/hooks/use-media-query';
 import { formatCurrency } from '@/lib/format';
 import { shortRegion, type ProjectLocation } from '@/lib/location';
 import { categoryInfo } from '../lib/pin-icons';
@@ -57,8 +60,8 @@ interface DrillDownPanelProps {
   setMunicipality: (v: string, file?: string) => void;
   setBarangay: (v: string, bounds?: [[number, number], [number, number]]) => void;
   navigateTo: (level: 'root' | 'region' | 'province' | 'municipality') => void;
-  basemap: string;
-  setBasemap: (v: 'satellite' | 'dark' | 'streets') => void;
+  basemap: Basemap;
+  setBasemap: (v: Basemap) => void;
   getProvinces: (regionName: string) => ProvinceItem[];
   getCities: (regionName: string, provinceName: string) => CityItem[];
   onFlyToLocation?: (coords: [number, number], zoom?: number) => void;
@@ -77,14 +80,13 @@ interface DrillDownPanelProps {
   onShowUnpinned?: () => void;
 }
 
-const BASEMAPS: Array<{ id: 'satellite' | 'dark' | 'streets'; label: string }> = [
-  { id: 'satellite', label: 'Satellite' },
-  { id: 'dark', label: 'Dark' },
-  { id: 'streets', label: 'Terrain' },
-];
+export type Basemap = 'streets' | 'satellite' | 'terrain';
 
-const SELECT_CLASS =
-  'rounded-lg border border-white/15 bg-navy-900 px-2.5 py-1.5 text-xs font-medium text-slate-100 focus:border-amber focus:outline-none';
+const BASEMAPS: Array<{ value: Basemap; label: string }> = [
+  { value: 'streets', label: 'Map' },
+  { value: 'satellite', label: 'Satellite' },
+  { value: 'terrain', label: 'Terrain' },
+];
 
 /** Bolds the first part of the name that matches the search. */
 function Highlight({ text, query }: { text: string; query: string }) {
@@ -103,7 +105,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <mark className="rounded-sm bg-amber/25 px-0.5 text-amber-soft">{text.slice(at, at + len)}</mark>
+      <mark className="rounded-sm bg-accent-100 px-0.5 text-ink">{text.slice(at, at + len)}</mark>
       {text.slice(at + len)}
     </>
   );
@@ -115,15 +117,6 @@ function placeOf(item: SearchProjectResult): string {
   const region = loc.region ? shortRegion(loc.region) : '';
   const place = region && region !== loc.province ? `${loc.province}, ${region}` : loc.province;
   return loc.approximate ? `${place} · approximate` : place;
-}
-
-function PinIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0" />
-      <circle cx="12" cy="10" r="3" />
-    </svg>
-  );
 }
 
 export default function DrillDownPanel({
@@ -226,279 +219,356 @@ export default function DrillDownPanel({
     else onNearMe();
   };
 
-  const countLabel = isReady ? `${totalPoints.toLocaleString()} projects on the map` : 'Loading projects…';
+  const isDesktop = useIsDesktop();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const areaDepth = [region, province, municipality, barangay].filter(Boolean).length;
+  const areaName = barangay || municipality || province || (region ? region.replace(/\s*\(.*\)/, '') : '');
+  const countLabel = isReady ? `${totalPoints.toLocaleString('en-PH')} projects on the map` : 'Loading projects…';
 
-  return (
-    <div className="mtn-rise absolute left-1/2 top-4 z-30 flex w-[calc(100%-2rem)] max-w-6xl -translate-x-1/2 flex-col gap-2.5 rounded-xl border border-white/10 bg-navy-950/95 p-3 text-white shadow-xl">
-      {/* Row 1: where you are · search · near me · basemap */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Area" className="flex shrink-0 items-center gap-1 text-xs text-slate-300">
-          <button onClick={() => navigateTo('root')} className="rounded px-1.5 py-0.5 font-semibold transition-colors hover:text-amber">
-            Philippines
-          </button>
-          {region && (
-            <>
-              <span className="text-slate-500">/</span>
-              <button onClick={() => navigateTo('region')} className="max-w-[10rem] truncate rounded px-1.5 py-0.5 transition-colors hover:text-amber">
-                {region.replace(/\s*\(.*\)/, '')}
-              </button>
-            </>
+  // --- Pieces shared by the phone and desktop layouts -----------------------
+  const searchBox = (
+    <div ref={searchContainerRef} className="relative min-w-0 flex-1">
+      <div className="relative">
+        <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-subtle">
+          {isSearching ? (
+            <LoaderCircle className="size-4 animate-spin text-accent" aria-hidden="true" />
+          ) : (
+            <Search className="size-4" aria-hidden="true" />
           )}
-          {province && (
-            <>
-              <span className="text-slate-500">/</span>
-              <button onClick={() => navigateTo('province')} className="rounded px-1.5 py-0.5 transition-colors hover:text-amber">
-                {province}
-              </button>
-            </>
-          )}
-          {municipality && (
-            <>
-              <span className="text-slate-500">/</span>
-              <button onClick={() => navigateTo('municipality')} className="rounded px-1.5 py-0.5 transition-colors hover:text-amber">
-                {municipality}
-              </button>
-            </>
-          )}
-          {barangay && (
-            <>
-              <span className="text-slate-500">/</span>
-              <span className="px-1.5 font-semibold text-white">{barangay}</span>
-            </>
-          )}
-        </nav>
-
-        {/* Search */}
-        <div ref={searchContainerRef} className="relative min-w-[240px] max-w-lg flex-1">
-          <div className="relative">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-              {isSearching ? (
-                <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-amber border-t-transparent" />
-              ) : (
-                <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              )}
-            </div>
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setShowDropdown(true);
-              }}
-              onFocus={() => setShowDropdown(true)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setShowDropdown(false);
-              }}
-              aria-label="Search projects, contractors or places"
-              placeholder="Search a project, contractor or place"
-              className="w-full rounded-lg border border-white/15 bg-navy-900 py-2 pl-9 pr-8 text-sm text-white placeholder-slate-400 transition-colors focus:border-amber focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setShowDropdown(false);
-                }}
-                aria-label="Clear search"
-                className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-white"
-              >
-                &times;
-              </button>
-            )}
-          </div>
-
-          {showDropdown && (searchResults.length > 0 || noResults) && (
-            <div className="mtn-rise absolute left-0 right-0 z-50 mt-1.5 max-h-80 divide-y divide-white/5 overflow-y-auto rounded-lg border border-white/10 bg-navy-950 shadow-xl">
-              {noResults && <p className="p-3 text-xs text-slate-400">No projects match &ldquo;{trimmedQuery}&rdquo;.</p>}
-              {searchResults.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => handleSelectResult(item)}
-                  className="group flex w-full flex-col gap-1 p-2.5 text-left transition-colors hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="line-clamp-2 text-xs font-semibold leading-snug text-slate-100">
-                      <Highlight text={item.name} query={trimmedQuery} />
-                    </span>
-                    {item.budgetPHP !== undefined && (
-                      <span className="shrink-0 text-xs font-semibold tabular-nums text-amber">{formatCurrency(item.budgetPHP)}</span>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
-                    <span className="inline-flex min-w-0 items-center gap-1">
-                      <PinIcon className="h-3 w-3 shrink-0" />
-                      <span className={`truncate ${item.location?.province ? 'text-slate-200' : 'italic'}`}>
-                        {placeOf(item)}
-                      </span>
-                      {item.category && <span className="shrink-0">· {categoryInfo(item.category).label}</span>}
-                    </span>
-                    <span className="shrink-0 font-mono text-[10px] text-slate-500">{item.id}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
+        </span>
+        <input
+          type="text"
+                inputMode="search"
+          value={searchQuery}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            setShowDropdown(true);
+          }}
+          onFocus={() => setShowDropdown(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowDropdown(false);
+          }}
+          aria-label="Search projects, contractors or places"
+          placeholder="Search projects"
+          enterKeyHint="search"
+          autoComplete="off"
+          className="min-h-11 w-full rounded-lg border border-line-strong bg-surface py-2 pl-9 pr-10 text-base text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+        />
+        {searchQuery && (
           <button
-            onClick={handleNearMe}
-            aria-pressed={nearActive}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-              isLocating || nearActive
-                ? 'border-amber bg-amber text-navy-950'
-                : 'border-white/15 bg-white/10 text-white hover:border-amber/60 hover:bg-white/15'
-            }`}
-            title={nearActive ? 'Stop showing nearby projects' : 'Show projects near you'}
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setShowDropdown(false);
+            }}
+            aria-label="Clear search"
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-ink-subtle hover:text-ink"
           >
-            {isLocating ? (
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-navy-950 border-t-transparent" aria-hidden="true" />
-            ) : (
-              <svg className={`h-3.5 w-3.5 ${nearActive ? '' : 'text-amber'}`} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="8" />
-                <path strokeLinecap="round" d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-                <circle cx="12" cy="12" r="2" fill="currentColor" />
-              </svg>
-            )}
-            <span>{isLocating ? 'Finding you' : 'Near me'}</span>
-            {nearActive && (
-              <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            )}
+            <X className="size-4" aria-hidden="true" />
           </button>
-
-          <span className="hidden rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs tabular-nums text-slate-300 sm:inline">
-            {countLabel}
-          </span>
-
-          <div role="group" aria-label="Map style" className="flex items-center rounded-lg border border-white/15 bg-white/5 p-0.5 text-xs">
-            {BASEMAPS.map((b) => (
-              <button
-                key={b.id}
-                onClick={() => setBasemap(b.id)}
-                aria-pressed={basemap === b.id}
-                className={`rounded-md px-2 py-1 transition-colors ${
-                  basemap === b.id ? 'bg-amber font-semibold text-navy-950' : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                {b.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Near me: progress, problems, and the tap-the-map fallback */}
-      {showNearStatus && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`mtn-rise flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
-            nearMe.kind === 'error' ? 'border-amber/40 bg-amber/10 text-amber-soft' : 'border-white/15 bg-white/5 text-slate-200'
-          }`}
-        >
-          <span className="min-w-0 flex-1">
-            {nearMe.kind === 'locating' && 'Finding your location. If your browser asks, choose Allow.'}
-            {nearMe.kind === 'picking' && 'Tap your spot on the map to see the projects around it.'}
-            {nearMe.kind === 'error' && nearMe.message}
-          </span>
-          <span className="flex shrink-0 items-center gap-1.5">
-            {nearMe.kind !== 'picking' && (
-              <button type="button" onClick={onPickOnMap} className="rounded-md bg-white/15 px-2.5 py-1 font-semibold text-white transition-colors hover:bg-white/25">
-                Tap the map instead
-              </button>
-            )}
-            {nearMe.kind === 'error' && nearMe.reason !== 'unsupported' && nearMe.reason !== 'insecure' && (
-              <button type="button" onClick={onNearMe} className="rounded-md bg-amber px-2.5 py-1 font-semibold text-navy-950 transition-colors hover:bg-amber-soft">
-                Try again
-              </button>
-            )}
-            <button type="button" onClick={onCancelNearMe} className="rounded-md px-2 py-1 text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
-              Cancel
+      {showDropdown && (searchResults.length > 0 || noResults) && (
+        <div className="absolute left-0 right-0 z-50 mt-1.5 max-h-[min(24rem,60dvh)] divide-y divide-line overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface shadow-[var(--shadow-float)]">
+          {noResults && <p className="p-3 text-sm text-ink-muted">No projects match &ldquo;{trimmedQuery}&rdquo;.</p>}
+          {searchResults.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleSelectResult(item)}
+              className="flex w-full flex-col gap-1 px-3 py-2.5 text-left transition-colors hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none"
+            >
+              <span className="flex items-start justify-between gap-2">
+                <span className="line-clamp-2 text-sm font-medium leading-snug text-ink">
+                  <Highlight text={item.name} query={trimmedQuery} />
+                </span>
+                {item.budgetPHP !== undefined && (
+                  <span className="tabular shrink-0 text-sm font-semibold text-ink">{formatCurrency(item.budgetPHP)}</span>
+                )}
+              </span>
+              <span className="flex items-center justify-between gap-2 text-xs text-ink-subtle">
+                <span className="inline-flex min-w-0 items-center gap-1">
+                  <MapPin className="size-3 shrink-0" aria-hidden="true" />
+                  <span className={`truncate ${item.location?.province ? '' : 'italic'}`}>{placeOf(item)}</span>
+                  {item.category && <span className="hidden shrink-0 sm:inline">· {categoryInfo(item.category).label}</span>}
+                </span>
+                <span className="shrink-0 font-mono">{item.id}</span>
+              </span>
             </button>
-          </span>
+          ))}
         </div>
       )}
+    </div>
+  );
 
-      {/* Row 2: pick an area */}
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2">
-        <select aria-label="Region" value={region} onChange={(e) => setRegion(e.target.value)} className={SELECT_CLASS}>
-          <option value="">All regions</option>
-          {sortedRegions.map((r) => (
-            <option key={r.id} value={r.name}>
-              {r.name}
+  const nearMeButton = (
+    <button
+      type="button"
+      onClick={handleNearMe}
+      aria-pressed={nearActive}
+      title={nearActive ? 'Stop showing projects near you' : 'Show projects near you'}
+      className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition-colors duration-150 ${
+        isLocating || nearActive
+          ? 'border-accent bg-accent text-white'
+          : 'border-line-strong bg-surface text-ink hover:bg-sunken'
+      }`}
+    >
+      {isLocating ? (
+        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+      ) : (
+        <LocateFixed className={`size-4 ${nearActive ? '' : 'text-accent'}`} aria-hidden="true" />
+      )}
+      <span className="max-md:sr-only">{isLocating ? 'Finding you' : 'Near me'}</span>
+      {nearActive && <X className="size-3.5 max-md:hidden" aria-hidden="true" />}
+    </button>
+  );
+
+  const breadcrumb = (
+    <nav aria-label="Area" className="flex min-w-0 flex-wrap items-center gap-0.5 text-sm text-ink-muted">
+      <button type="button" onClick={() => navigateTo('root')} className="inline-flex min-h-10 items-center rounded px-1 font-medium hover:text-accent">
+        Philippines
+      </button>
+      {[
+        region && { label: region.replace(/\s*\(.*\)/, ''), go: () => navigateTo('region') },
+        province && { label: province, go: () => navigateTo('province') },
+        municipality && { label: municipality, go: () => navigateTo('municipality') },
+        barangay && { label: barangay, go: undefined },
+      ]
+        .filter(Boolean)
+        .map((crumb) => {
+          const c = crumb as { label: string; go?: () => void };
+          return (
+            <span key={c.label} className="inline-flex min-w-0 items-center gap-0.5">
+              <ChevronRight className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+              {c.go ? (
+                <button type="button" onClick={c.go} className="inline-flex min-h-10 max-w-[12rem] items-center truncate rounded px-1 hover:text-accent">
+                  {c.label}
+                </button>
+              ) : (
+                <span className="truncate px-1 font-semibold text-ink">{c.label}</span>
+              )}
+            </span>
+          );
+        })}
+    </nav>
+  );
+
+  const areaPickers = (
+    <div className="grid gap-2">
+      <select aria-label="Region" value={region} onChange={(e) => setRegion(e.target.value)} className={selectClass}>
+        <option value="">All regions</option>
+        {sortedRegions.map((r) => (
+          <option key={r.id} value={r.name}>
+            {r.name}
+          </option>
+        ))}
+      </select>
+
+      {region && (
+        <select aria-label="Province" value={province} onChange={(e) => setProvince(e.target.value)} className={selectClass}>
+          <option value="">All provinces</option>
+          {currentProvinces.map((p) => (
+            <option key={p.id} value={p.name}>
+              {p.name}
             </option>
           ))}
         </select>
+      )}
 
-        {region && (
-          <select aria-label="Province" value={province} onChange={(e) => setProvince(e.target.value)} className={SELECT_CLASS}>
-            <option value="">All provinces</option>
-            {currentProvinces.map((p) => (
-              <option key={p.id} value={p.name}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+      {province && (
+        <select
+          aria-label="City or town"
+          value={municipality}
+          onChange={(e) => {
+            const val = e.target.value;
+            const cityItem = currentCities.find((c) => c.name === val);
+            setMunicipality(val, cityItem?.file);
+          }}
+          className={selectClass}
+        >
+          <option value="">All cities and towns</option>
+          {currentCities.map((c) => (
+            <option key={c.id} value={c.name}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      )}
+
+      {(municipality || province) && (barangays.length > 0 || loadingBarangays) && (
+        <select
+          aria-label="Barangay"
+          value={barangay}
+          onChange={(e) => {
+            const val = e.target.value;
+            const bObj = barangays.find((b) => b.name === val);
+            setBarangay(val, bObj?.bounds);
+          }}
+          className={selectClass}
+        >
+          <option value="">{loadingBarangays ? 'Loading barangays…' : 'All barangays'}</option>
+          {barangays.map((b) => (
+            <option key={b.name} value={b.name}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+
+  const unpinnedNote = unpinned && !municipality && (
+    <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
+      <span>
+        {unpinned.count.toLocaleString('en-PH')} more {unpinned.count === 1 ? 'project' : 'projects'} in {unpinned.label}{' '}
+        {unpinned.count === 1 ? 'has' : 'have'} no exact pin yet.
+      </span>
+      {onShowUnpinned && (
+        <button
+          type="button"
+          onClick={() => {
+            setFiltersOpen(false);
+            onShowUnpinned();
+          }}
+          className="min-h-9 font-semibold text-accent hover:underline"
+        >
+          See the list
+        </button>
+      )}
+    </p>
+  );
+
+  const basemapControl = (
+    <SegmentedControl label="Map style" value={basemap} options={BASEMAPS} onChange={setBasemap} />
+  );
+
+  const nearStatus = showNearStatus && (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`flex flex-col gap-2 rounded-lg border p-3 text-sm shadow-[var(--shadow-float)] sm:flex-row sm:items-center ${
+        nearMe.kind === 'error' ? 'border-amber/50 bg-[#fffaeb] text-amber-ink' : 'border-line bg-surface text-ink'
+      }`}
+    >
+      <span className="min-w-0 flex-1">
+        {nearMe.kind === 'locating' && 'Finding your location. If your browser asks, choose Allow.'}
+        {nearMe.kind === 'picking' && 'Tap your spot on the map to see the projects around it.'}
+        {nearMe.kind === 'error' && nearMe.message}
+      </span>
+      <span className="flex shrink-0 flex-wrap items-center gap-1.5">
+        {nearMe.kind !== 'picking' && (
+          <Button variant="secondary" size="sm" onClick={onPickOnMap}>
+            Tap the map instead
+          </Button>
         )}
+        {nearMe.kind === 'error' && nearMe.reason !== 'unsupported' && nearMe.reason !== 'insecure' && (
+          <Button size="sm" onClick={onNearMe}>
+            Try again
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" onClick={onCancelNearMe}>
+          Cancel
+        </Button>
+      </span>
+    </div>
+  );
 
-        {province && (
-          <select
-            aria-label="City or town"
-            value={municipality}
-            onChange={(e) => {
-              const val = e.target.value;
-              const cityItem = currentCities.find((c) => c.name === val);
-              setMunicipality(val, cityItem?.file);
-            }}
-            className={SELECT_CLASS}
+  // --- Phones: one row of controls; area and map style live in a sheet ------
+  if (!isDesktop) {
+    return (
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 space-y-2 p-2 [&>*]:pointer-events-auto">
+        <div className="flex gap-2 rounded-xl bg-surface p-1.5 shadow-[var(--shadow-float)]">
+          {searchBox}
+          {nearMeButton}
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            className="relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink hover:bg-sunken"
+            aria-label={areaDepth ? `Area and map style (${areaName} selected)` : 'Area and map style'}
           >
-            <option value="">All cities and towns</option>
-            {currentCities.map((c) => (
-              <option key={c.id} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        )}
-
-        {(municipality || province) && (barangays.length > 0 || loadingBarangays) && (
-          <select
-            aria-label="Barangay"
-            value={barangay}
-            onChange={(e) => {
-              const val = e.target.value;
-              const bObj = barangays.find((b) => b.name === val);
-              setBarangay(val, bObj?.bounds);
-            }}
-            className={SELECT_CLASS}
-          >
-            <option value="">{loadingBarangays ? 'Loading barangays…' : 'All barangays'}</option>
-            {barangays.map((b) => (
-              <option key={b.name} value={b.name}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        )}
-
-        {unpinned && !municipality && (
-          <p className="ml-auto flex flex-wrap items-center gap-x-2 text-xs text-slate-300">
-            <span>
-              {unpinned.count.toLocaleString()} more {unpinned.count === 1 ? 'project' : 'projects'} in {unpinned.label}{' '}
-              {unpinned.count === 1 ? 'has' : 'have'} no exact pin yet.
-            </span>
-            {onShowUnpinned && (
-              <button type="button" onClick={onShowUnpinned} className="font-semibold text-amber hover:underline">
-                See the list
-              </button>
+            <SlidersHorizontal className="size-5" aria-hidden="true" />
+            {areaDepth > 0 && (
+              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">
+                {areaDepth}
+              </span>
             )}
-          </p>
+          </button>
+        </div>
+
+        {areaName && !showNearStatus && (
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-[var(--shadow-float)]"
+          >
+            <MapPin className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+            <span className="truncate">{areaName}</span>
+          </button>
         )}
+
+        {nearStatus}
+
+        <Sheet
+          open={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          title="Area and map style"
+          description={countLabel}
+          footer={
+            <div className="flex gap-2">
+              {areaDepth > 0 && (
+                <Button
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => {
+                    navigateTo('root');
+                  }}
+                >
+                  Clear area
+                </Button>
+              )}
+              <Button className="flex-1" onClick={() => setFiltersOpen(false)}>
+                Show on map
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-5">
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold text-ink">Area</h3>
+              {breadcrumb}
+              {areaPickers}
+              {unpinnedNote}
+            </section>
+            <section className="space-y-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                <Layers className="size-4 text-ink-subtle" aria-hidden="true" /> Map style
+              </h3>
+              {basemapControl}
+            </section>
+          </div>
+        </Sheet>
       </div>
+    );
+  }
+
+  // --- Desktop: a floating panel at the top left ---------------------------
+  return (
+    <div className="absolute left-4 top-4 z-30 w-[26rem] max-w-[calc(100%-2rem)] space-y-2">
+      <div className="space-y-3 rounded-xl border border-line bg-surface p-3 shadow-[var(--shadow-float)]">
+        <div className="flex gap-2">
+          {searchBox}
+          {nearMeButton}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          {breadcrumb}
+          <span className="tabular shrink-0 text-xs text-ink-subtle">{countLabel}</span>
+        </div>
+        {areaPickers}
+        {unpinnedNote}
+        <div className="border-t border-line pt-3">{basemapControl}</div>
+      </div>
+      {nearStatus}
     </div>
   );
 }

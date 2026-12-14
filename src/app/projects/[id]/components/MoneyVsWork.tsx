@@ -61,7 +61,7 @@ export default function MoneyVsWork({ budgetPHP, amountPaid, progress, citizenPr
   }
 
   return (
-    <FadeIn as="section" className="rounded-2xl border border-line bg-surface p-6 sm:p-7 space-y-5">
+    <FadeIn as="section" className="rounded-xl border border-line bg-surface p-6 sm:p-7 space-y-5">
       <div>
         <h3 className="text-lg font-bold text-ink">Money paid vs. work done</h3>
         <p className="mt-0.5 text-sm font-medium text-ink-muted tabular">

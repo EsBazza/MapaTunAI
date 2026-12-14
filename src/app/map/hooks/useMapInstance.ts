@@ -5,9 +5,9 @@ import mapboxgl from 'mapbox-gl';
 import { registerPinIcons, handleMissingPinIcon } from '../lib/pin-icons';
 
 const BASEMAP_STYLES: Record<string, string> = {
+  streets: 'mapbox://styles/mapbox/streets-v12',
   satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
-  dark: 'mapbox://styles/mapbox/dark-v11',
-  streets: 'mapbox://styles/mapbox/outdoors-v12',
+  terrain: 'mapbox://styles/mapbox/outdoors-v12',
 };
 
 const PHILIPPINES_BOUNDS: [[number, number], [number, number]] = [
@@ -28,12 +28,12 @@ const FOG: Record<string, mapboxgl.FogSpecification> = {
     'space-color': '#011438',
     'star-intensity': 0,
   },
-  dark: {
+  terrain: {
     range: [1, 10],
-    color: '#011438',
-    'high-color': '#011a40',
+    color: '#f4f6fa',
+    'high-color': '#d9e6f8',
     'horizon-blend': 0.05,
-    'space-color': '#011438',
+    'space-color': '#d9e6f8',
     'star-intensity': 0,
   },
   streets: {
@@ -108,7 +108,7 @@ export function useMapInstance(
 
     const map = new mapboxgl.Map({
       container,
-      style: BASEMAP_STYLES[basemapRef.current] || BASEMAP_STYLES.satellite,
+      style: BASEMAP_STYLES[basemapRef.current] || BASEMAP_STYLES.streets,
       center: [122.0, 12.8],
       zoom: 5.8,
       minZoom: 4.8,

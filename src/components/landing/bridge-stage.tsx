@@ -22,9 +22,9 @@ const IMG_H = 1667;
 const FOCUS = { x: 465, y: 1232 }; // centre of the broken span
 
 const PIECES = [
-  { src: '/hero/bridge-piece-1.png', x: 252, y: 1114, w: 159, h: 210 },
-  { src: '/hero/bridge-piece-2.png', x: 384, y: 1118, w: 162, h: 220 },
-  { src: '/hero/bridge-piece-3.png', x: 525, y: 1122, w: 152, h: 230 },
+  { src: '/hero/bridge-piece-1.webp', x: 252, y: 1114, w: 159, h: 210 },
+  { src: '/hero/bridge-piece-2.webp', x: 384, y: 1118, w: 162, h: 220 },
+  { src: '/hero/bridge-piece-3.webp', x: 525, y: 1122, w: 152, h: 230 },
 ];
 
 // Broken poses: two segments hang from the stubs, the middle one has fallen.
@@ -59,7 +59,7 @@ function useCoverLayout(frameRef: React.RefObject<HTMLDivElement | null>, stageR
       const scale = Math.max(W / IMG_W, H / IMG_H) * (wide ? 1.22 : 1.15);
       const w = IMG_W * scale;
       const h = IMG_H * scale;
-      const target = wide ? { x: W * 0.2, y: H * 0.76 } : { x: W * 0.5, y: H * 0.84 };
+      const target = wide ? { x: W * 0.2, y: H * 0.76 } : { x: W * 0.5, y: H * 0.3 };
       const left = Math.min(0, Math.max(W - w, target.x - FOCUS.x * scale));
       const top = Math.min(0, Math.max(H - h, target.y - FOCUS.y * scale));
       Object.assign(stage.style, { width: `${w}px`, height: `${h}px`, left: `${left}px`, top: `${top}px` });
@@ -78,7 +78,7 @@ export function BridgeStage({ phase }: { phase: BridgePhase }) {
 
   const assembled = phase === 'repairing' || phase === 'repaired';
 
-  // Preload the cut-outs so the first hover is instant.
+  // Fetch the cut-outs once the band is on its way into view, so the first hover is instant.
   useEffect(() => {
     PIECES.forEach((p) => {
       const img = new window.Image();
@@ -100,7 +100,7 @@ export function BridgeStage({ phase }: { phase: BridgePhase }) {
             transitionDelay: phase === 'repairing' ? `${LIGHTS_AT}ms` : '0ms',
           }}
         >
-          <Image src="/hero/bridge-base.jpg" alt="" fill priority sizes="130vw" className="object-cover" />
+          <Image src="/hero/bridge-base.jpg" alt="" fill sizes="130vw" className="object-cover" />
 
           {PIECES.map((p, i) => (
             // eslint-disable-next-line @next/next/no-img-element -- tiny pre-cut sprites, positioned in photo space

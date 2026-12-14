@@ -4,23 +4,19 @@ import { Component, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, useInView, useReducedMotion } from 'motion/react';
-import { ArrowRight, Box, Hand, MousePointer2 } from 'lucide-react';
+import { useInView, useReducedMotion } from 'motion/react';
+import { Box } from 'lucide-react';
 import { FallbackMap } from './fallback-map';
-import { WARNING_LEVELS, mapHrefFor, usePh3dData, warningLevel, warningShare } from './data';
+import { WARNING_LEVELS, mapHrefFor, usePh3dData } from './data';
 
-// three.js is ~600 KB — only fetched once the section is close to the viewport.
+// three.js is ~600 KB: only fetched on large screens with a mouse, or on request.
 const PhilippinesScene = dynamic(() => import('./scene'), {
   ssr: false,
   loading: () => <StageSkeleton />,
 });
 
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-
 function StageSkeleton() {
-  return (
-    <div className="flex h-full w-full items-center justify-center text-sm text-white/50">Loading the map…</div>
-  );
+  return <div className="shimmer h-full w-full rounded-xl" aria-hidden="true" />;
 }
 
 let webglSupport: boolean | undefined;
@@ -51,8 +47,6 @@ class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode
 }
 
 const noopSubscribe = () => () => undefined;
-
-/** null on the server / first render, then whether the browser can draw WebGL. */
 function useWebGL(): boolean | null {
   return useSyncExternalStore(noopSubscribe, hasWebGL, () => null);
 }
@@ -65,25 +59,31 @@ function usePageVisible() {
   return useSyncExternalStore(subscribeVisibility, () => document.visibilityState === 'visible', () => true);
 }
 
-const COARSE = '(pointer: coarse)';
-function subscribeCoarse(cb: () => void) {
-  const mq = window.matchMedia(COARSE);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-}
-function useCoarsePointer() {
-  return useSyncExternalStore(subscribeCoarse, () => window.matchMedia(COARSE).matches, () => false);
+/** Big screen with a precise pointer: the only place 3D loads by itself. */
+const DESKTOP_3D = '(min-width: 64rem) and (pointer: fine)';
+function useDesktop3d() {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(DESKTOP_3D);
+      mq.addEventListener('change', cb);
+      return () => mq.removeEventListener('change', cb);
+    },
+    () => window.matchMedia(DESKTOP_3D).matches,
+    () => false,
+  );
 }
 
-export function Philippines3DSection() {
+/**
+ * The country at a glance: one column (3D) or dot (flat) per province, sized by
+ * the number of projects and coloured by the share with warning signs.
+ * Phones and reduced-motion visitors get the light flat map, with 3D on request.
+ */
+export function CountryMap({ className = '' }: { className?: string }) {
   const router = useRouter();
   const stageRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion() ?? false;
-  const coarsePointer = useCoarsePointer();
+  const desktop3d = useDesktop3d();
   const pageVisible = usePageVisible();
-
-  // Mount the scene a little before it scrolls in; run the loop only while on screen.
-  const nearViewport = useInView(stageRef, { once: true, margin: '300px 0px' });
   const onScreen = useInView(stageRef, { amount: 0.15 });
 
   const webgl = useWebGL();
@@ -92,162 +92,80 @@ export function Philippines3DSection() {
 
   const { data, isError } = usePh3dData();
   const provinces = data?.provinces ?? [];
-  const top = provinces.slice(0, 6);
 
-  const show3d = webgl === true && (!reducedMotion || wants3d);
-  const flat = (
-    <FallbackMap provinces={provinces} active={active} onActiveChange={setActive} />
-  );
-
-  const reveal = reducedMotion
-    ? { initial: { opacity: 0 }, whileInView: { opacity: 1 } }
-    : { initial: { opacity: 0, transform: 'translateY(8px)' }, whileInView: { opacity: 1, transform: 'translateY(0px)' } };
+  const show3d = webgl === true && (wants3d || (desktop3d && !reducedMotion));
+  const flat = <FallbackMap provinces={provinces} active={active} onActiveChange={setActive} />;
+  const activeProvince = active !== null ? provinces[active] : null;
 
   return (
-    <section aria-labelledby="ph3d-title" className="bg-navy-950 text-white">
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-24 md:px-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
-        <motion.div
-          {...reveal}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.25, ease: EASE_OUT }}
-        >
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-amber">The whole country at a glance</p>
-          <h2 id="ph3d-title" className="mt-4 text-4xl font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-5xl">
-            Where the projects are
-          </h2>
-          <p className="mt-4 max-w-md text-lg leading-relaxed text-white/75">
-            Each column is a province. Taller means more public works projects. The colour shows how many of them have
-            warning signs.
+    <figure className={className}>
+      <div
+        ref={stageRef}
+        className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-line bg-[#f1f4f8] sm:aspect-square"
+      >
+        {isError ? (
+          <p role="alert" className="flex h-full items-center justify-center p-8 text-center text-sm text-ink-muted">
+            The country overview could not be loaded. The&nbsp;
+            <Link href="/map" className="font-semibold text-accent underline">
+              map
+            </Link>
+            &nbsp;still works.
           </p>
+        ) : !data || webgl === null ? (
+          <StageSkeleton />
+        ) : show3d ? (
+          <SceneBoundary fallback={<div className="h-full w-full p-4">{flat}</div>}>
+            <PhilippinesScene
+              provinces={provinces}
+              active={active}
+              onActiveChange={setActive}
+              onOpen={(i) => router.push(mapHrefFor(provinces[i]))}
+              running={onScreen && pageVisible}
+              reducedMotion={reducedMotion}
+              coarsePointer={!desktop3d}
+            />
+          </SceneBoundary>
+        ) : (
+          <div className="h-full w-full p-4">{flat}</div>
+        )}
 
-          <ul aria-label="Colour legend" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/80">
-            {[...WARNING_LEVELS].reverse().map((l) => (
-              <li key={l.label} className="inline-flex items-center gap-2">
-                <span className="size-2.5 rounded-full" style={{ backgroundColor: l.color }} aria-hidden="true" />
-                {l.label}
-              </li>
-            ))}
-          </ul>
-
-          <h3 className="mt-9 text-sm font-semibold text-white/70">Provinces with the most projects</h3>
-          <ol className="mt-3 divide-y divide-white/10 border-y border-white/10">
-            {(top.length ? top : Array.from({ length: 6 }, () => null)).map((p, i) =>
-              p ? (
-                <li key={p.name}>
-                  <Link
-                    href={mapHrefFor(p)}
-                    onMouseEnter={() => setActive(i)}
-                    onMouseLeave={() => setActive(null)}
-                    onFocus={() => setActive(i)}
-                    onBlur={() => setActive(null)}
-                    className={`group flex min-h-11 items-center gap-3 py-2.5 text-sm transition-colors duration-150 ${
-                      active === i ? 'text-white' : 'text-white/80'
-                    }`}
-                  >
-                    <span className="w-5 font-mono text-xs text-white/40 tabular-nums">{i + 1}</span>
-                    <span
-                      className="size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: warningLevel(warningShare(p)).color }}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-                    <span className="font-mono text-xs tabular-nums text-white/70">{p.count.toLocaleString('en-PH')}</span>
-                    <ArrowRight
-                      className="size-3.5 shrink-0 text-amber opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </li>
-              ) : (
-                <li key={i} className="h-11" aria-hidden="true" />
-              )
-            )}
-          </ol>
-
-          {data && (
-            <p className="mt-4 text-xs leading-relaxed text-white/50">
-              Counted from each project&apos;s saved location, including{' '}
-              {data.totals.approximate.toLocaleString('en-PH')} approximate ones with no exact pin yet.{' '}
-              {data.totals.unplaced.toLocaleString('en-PH')} projects have no confirmed province and are not shown.
-            </p>
-          )}
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.25, ease: EASE_OUT }}
-          className="relative"
-        >
-          <div
-            ref={stageRef}
-            className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-white/10 bg-navy-900 sm:aspect-square lg:aspect-[6/7]"
-          >
-            {isError ? (
-              <p role="alert" className="flex h-full items-center justify-center p-8 text-center text-sm text-white/70">
-                The country overview could not be loaded. The{' '}
-                <Link href="/map" className="mx-1 font-semibold text-amber underline underline-offset-4">
-                  interactive map
-                </Link>{' '}
-                still works.
-              </p>
-            ) : !data || webgl === null ? (
-              <StageSkeleton />
+        {/* What's under the pointer (or the hint when nothing is). */}
+        {data && (
+          <p className="pointer-events-none absolute inset-x-3 bottom-3 truncate rounded-lg bg-surface/95 px-3 py-2 text-xs text-ink-muted shadow-[var(--shadow-float)]">
+            {activeProvince ? (
+              <>
+                <strong className="font-semibold text-ink">{activeProvince.name}</strong> ·{' '}
+                {activeProvince.count.toLocaleString('en-PH')} projects ·{' '}
+                {activeProvince.flagged.toLocaleString('en-PH')} with warning signs
+              </>
             ) : show3d ? (
-              nearViewport ? (
-                <SceneBoundary fallback={flat}>
-                  <PhilippinesScene
-                    provinces={provinces}
-                    active={active}
-                    onActiveChange={setActive}
-                    onOpen={(i) => router.push(mapHrefFor(provinces[i]))}
-                    running={onScreen && pageVisible}
-                    reducedMotion={reducedMotion}
-                    coarsePointer={coarsePointer}
-                  />
-                </SceneBoundary>
-              ) : (
-                <StageSkeleton />
-              )
+              desktop3d ? 'Drag to turn. Click a province to open it on the map.' : 'Tap a province, tap again to open it.'
             ) : (
-              <div className="h-full w-full p-4">{flat}</div>
+              'Choose a province to open it on the map.'
             )}
+          </p>
+        )}
 
-            {/* hint chip */}
-            {data && (
-              <div className="pointer-events-none absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-navy-950 px-3 py-1.5 text-xs text-white/75">
-                {show3d ? (
-                  coarsePointer ? (
-                    <>
-                      <Hand className="size-3.5" aria-hidden="true" /> Tap a province, tap again to open it
-                    </>
-                  ) : (
-                    <>
-                      <MousePointer2 className="size-3.5" aria-hidden="true" /> Drag to turn · click a province to open it
-                    </>
-                  )
-                ) : (
-                  <>
-                    <MousePointer2 className="size-3.5" aria-hidden="true" /> Choose a province to open it on the map
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* reduced-motion visitors can still opt in to the (non-rotating) 3D view */}
-            {data && webgl && reducedMotion && !wants3d && (
-              <button
-                type="button"
-                onClick={() => setWants3d(true)}
-                className="absolute right-4 top-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-navy-950 px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-navy-800"
-              >
-                <Box className="size-4" aria-hidden="true" /> Show in 3D
-              </button>
-            )}
-          </div>
-        </motion.div>
+        {data && webgl && !show3d && (
+          <button
+            type="button"
+            onClick={() => setWants3d(true)}
+            className="absolute right-3 top-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink shadow-[var(--shadow-float)] hover:bg-sunken"
+          >
+            <Box className="size-4" aria-hidden="true" /> View in 3D
+          </button>
+        )}
       </div>
-    </section>
+
+      <figcaption className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-muted">
+        <span>One {show3d ? 'column' : 'dot'} per province, sized by number of projects.</span>
+        {[...WARNING_LEVELS].reverse().map((l) => (
+          <span key={l.label} className="inline-flex items-center gap-1.5">
+            <span className="size-2.5 rounded-full" style={{ backgroundColor: l.color }} aria-hidden="true" />
+            {l.label}
+          </span>
+        ))}
+      </figcaption>
+    </figure>
   );
 }

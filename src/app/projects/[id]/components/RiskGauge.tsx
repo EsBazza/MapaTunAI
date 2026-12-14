@@ -46,7 +46,7 @@ interface RiskGaugeProps {
 }
 
 /**
- * Semicircle warning-level gauge for the dark hero. The number and the
+ * Semicircle warning-level gauge. The number and the
  * plain-language level are always written out; colour only supports them.
  */
 export default function RiskGauge({ score, lang = 'en', className = '' }: RiskGaugeProps) {
@@ -57,17 +57,17 @@ export default function RiskGauge({ score, lang = 'en', className = '' }: RiskGa
 
   return (
     <figure
-      className={`rounded-2xl border border-white/15 p-5 ${className}`}
+      className={`rounded-xl border border-line bg-surface p-5 ${className}`}
       aria-label={`Warning level ${value} out of 100: ${label}. ${WARNING_EXPLAINER}`}
     >
-      <figcaption className="flex items-center justify-between gap-2 text-sm font-medium text-white/80">
+      <figcaption className="flex items-center justify-between gap-2 text-sm font-semibold text-ink">
         {lang === 'fil' ? 'Antas ng babala' : 'Warning level'}
         <WarningInfo />
       </figcaption>
 
       <svg viewBox="0 0 200 104" className="mx-auto mt-3 w-full max-w-[220px]" aria-hidden="true">
         {ZONES.map((z) => (
-          <path key={z.from} d={arc(z.from + 0.8, z.to - 0.8)} fill="none" stroke={TOKEN[z.level]} strokeOpacity={0.3} strokeWidth={10} />
+          <path key={z.from} d={arc(z.from + 0.8, z.to - 0.8)} fill="none" stroke={TOKEN[z.level]} strokeOpacity={0.22} strokeWidth={10} />
         ))}
         {value > 0 && (
           <motion.path
@@ -81,19 +81,19 @@ export default function RiskGauge({ score, lang = 'en', className = '' }: RiskGa
             transition={{ duration: reduce ? 0 : 0.6, ease: EASE_OUT, delay: reduce ? 0 : 0.15 }}
           />
         )}
-        <text x={CX} y={CY - 12} textAnchor="middle" fill="#fff" style={{ fontSize: 32, fontWeight: 700 }}>
+        <text x={CX} y={CY - 12} textAnchor="middle" fill="var(--color-ink)" style={{ fontSize: 32, fontWeight: 700 }}>
           {value}
         </text>
-        <text x={CX} y={CY + 8} textAnchor="middle" fill="rgb(255 255 255 / 0.6)" style={{ fontSize: 11, fontWeight: 500 }}>
+        <text x={CX} y={CY + 8} textAnchor="middle" fill="var(--color-ink-subtle)" style={{ fontSize: 11, fontWeight: 500 }}>
           out of 100
         </text>
       </svg>
 
-      <p className="mt-2 flex items-center justify-center gap-2 text-sm font-bold text-white">
+      <p className="mt-2 flex items-center justify-center gap-2 text-sm font-bold text-ink">
         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: TOKEN[level] }} aria-hidden="true" />
         {label}
       </p>
-      <p className="mt-1 text-center text-xs font-medium text-white/60">
+      <p className="mt-1 text-center text-xs text-ink-muted">
         {lang === 'fil' ? 'Mas mataas = mas dapat suriin' : 'Higher means worth checking'}
       </p>
     </figure>

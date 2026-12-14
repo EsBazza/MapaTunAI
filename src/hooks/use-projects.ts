@@ -141,8 +141,11 @@ export interface ProjectDetailData extends ProjectWithRelations {
   } | null;
 }
 
-export function useProject(id: string) {
+/** `initialData` comes from the server-rendered page, so the first paint needs no request. */
+export function useProject(id: string, initialData?: ProjectDetailData) {
   return useQuery<ProjectDetailData>({
+    // Counts as fetched now, so it stays fresh for the default stale time; refetch() still works.
+    initialData,
     queryKey: ['project', id],
     queryFn: async () => {
       const res = await fetch(`/api/projects/${encodeURIComponent(id)}`);

@@ -5,10 +5,10 @@ import { getWarningLevel, WARNING_LABELS, type SummaryLang, type WarningLevel } 
 
 /** Risk tokens from globals.css; the dot is always paired with the text label. */
 const STYLES: Record<WarningLevel, { dot: string; pill: string }> = {
-  low: { dot: 'bg-risk-low', pill: 'border-white/20 text-white' },
-  some: { dot: 'bg-risk-elevated', pill: 'border-white/20 text-white' },
-  high: { dot: 'bg-risk-high', pill: 'border-white/20 text-white' },
-  very_high: { dot: 'bg-risk-critical', pill: 'border-white/20 text-white' },
+  low: { dot: 'bg-risk-low', pill: 'border-line text-ink' },
+  some: { dot: 'bg-risk-elevated', pill: 'border-line text-ink' },
+  high: { dot: 'bg-risk-high', pill: 'border-line text-ink' },
+  very_high: { dot: 'bg-risk-critical', pill: 'border-line text-ink' },
 };
 
 export const WARNING_EXPLAINER =
@@ -20,13 +20,13 @@ export function WarningInfo({ className = '' }: { className?: string }) {
       <button
         type="button"
         aria-label="What does the warning level mean?"
-        className="text-white/60 hover:text-white focus:text-white focus:outline-none"
+        className="-m-3 inline-flex size-11 items-center justify-center rounded-full text-ink-subtle hover:text-ink focus-visible:text-ink"
       >
-        <Info className="h-3.5 w-3.5" />
+        <Info className="size-4" aria-hidden="true" />
       </button>
       <span
         role="tooltip"
-        className="pointer-events-none absolute right-0 top-5 z-40 w-64 rounded-xl bg-navy-950 border border-white/15 p-3 text-xs font-medium normal-case tracking-normal leading-relaxed text-white/90 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+        className="pointer-events-none absolute right-0 top-7 z-40 w-64 rounded-lg border border-line bg-surface p-3 text-sm leading-relaxed text-ink shadow-[var(--shadow-float)] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
       >
         {WARNING_EXPLAINER}
       </span>

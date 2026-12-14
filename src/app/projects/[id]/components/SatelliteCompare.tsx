@@ -127,7 +127,7 @@ export default function SatelliteCompare({ projectId, lat, lng, startDate, lang 
   const afterLabel = `${t.after} · ${monthYear(pair.after.releaseDate, lang)}`;
 
   return (
-    <section aria-labelledby="satellite-title" className="rounded-2xl border border-line bg-surface p-5 sm:p-7">
+    <section aria-labelledby="satellite-title" className="rounded-xl border border-line bg-surface p-5 sm:p-7">
       <h2 id="satellite-title" className="font-display text-xl font-semibold text-ink">
         {t.title}
       </h2>
@@ -158,7 +158,7 @@ export default function SatelliteCompare({ projectId, lat, lng, startDate, lang 
                 afterLabel={afterLabel}
                 sliderLabel={t.sliderLabel}
                 ready={loaded.before && loaded.after}
-                onLoad={(which) => setLoaded((l) => ({ ...l, [which]: true }))}
+                onLoad={(which) => setLoaded((l) => (l[which] ? l : { ...l, [which]: true }))}
                 onError={() => setImageFailed(true)}
               />
             )}
@@ -313,6 +313,10 @@ function CompareSlider({ beforeSrc, afterSrc, beforeLabel, afterLabel, sliderLab
         src={beforeSrc}
         alt={beforeLabel}
         draggable={false}
+        // Server-rendered images can load before React attaches onLoad; catch that on mount.
+        ref={(img) => {
+          if (img?.complete && img.naturalWidth > 0) onLoad('before');
+        }}
         onLoad={() => onLoad('before')}
         onError={onError}
         className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${ready ? 'opacity-100' : 'opacity-0'}`}
@@ -323,6 +327,10 @@ function CompareSlider({ beforeSrc, afterSrc, beforeLabel, afterLabel, sliderLab
           src={afterSrc}
           alt={afterLabel}
           draggable={false}
+          // Server-rendered images can load before React attaches onLoad; catch that on mount.
+          ref={(img) => {
+            if (img?.complete && img.naturalWidth > 0) onLoad('after');
+          }}
           onLoad={() => onLoad('after')}
           onError={onError}
           className={`h-full w-full object-cover transition-opacity duration-200 ${ready ? 'opacity-100' : 'opacity-0'}`}
@@ -346,7 +354,7 @@ function CompareSlider({ beforeSrc, afterSrc, beforeLabel, afterLabel, sliderLab
               aria-valuenow={ariaPos}
               aria-valuetext={`${ariaPos}%`}
               onKeyDown={onKeyDown}
-              className="pointer-events-auto absolute left-0 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-navy shadow-md outline-none focus-visible:ring-2 focus-visible:ring-amber focus-visible:ring-offset-2"
+              className="pointer-events-auto absolute left-0 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-navy shadow-md outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               <ChevronsLeftRight className="h-5 w-5" aria-hidden />
             </div>

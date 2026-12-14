@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PublicReport } from '@/lib/reports/public';
 import type { SummaryLang } from '@/lib/ai-summary';
@@ -79,21 +79,36 @@ export function useInvalidateReports() {
 const LANG_KEY = 'mapatunai:summary-lang';
 
 /** English/Filipino choice shared with the Overview tab (same storage key). */
+const langListeners = new Set<() => void>();
+function subscribeLang(fn: () => void) {
+  langListeners.add(fn);
+  window.addEventListener('storage', fn);
+  return () => {
+    langListeners.delete(fn);
+    window.removeEventListener('storage', fn);
+  };
+}
+function readLang(): SummaryLang {
+  try {
+    return window.localStorage.getItem(LANG_KEY) === 'fil' ? 'fil' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+/**
+ * The reader's language for written explanations, remembered on this device and shared by
+ * every component that uses it. The server renders English; the browser then applies the saved choice.
+ */
 export function useSummaryLang(): [SummaryLang, (lang: SummaryLang) => void] {
-  const [lang, setLang] = useState<SummaryLang>(() => {
-    try {
-      return typeof window !== 'undefined' && window.localStorage.getItem(LANG_KEY) === 'fil' ? 'fil' : 'en';
-    } catch {
-      return 'en';
-    }
-  });
+  const lang = useSyncExternalStore(subscribeLang, readLang, () => 'en' as SummaryLang);
   const choose = useCallback((next: SummaryLang) => {
-    setLang(next);
     try {
       window.localStorage.setItem(LANG_KEY, next);
     } catch {
       /* storage unavailable */
     }
+    langListeners.forEach((fn) => fn());
   }, []);
   return [lang, choose];
 }

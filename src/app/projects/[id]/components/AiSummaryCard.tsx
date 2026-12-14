@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { AlertTriangle, CheckCircle2, RotateCw } from 'lucide-react';
 import type { PlainSummary, SummaryLang } from '@/lib/ai-summary';
 import LangToggle from './LangToggle';
+import { buttonClass } from '@/components/ui';
 
 interface SummaryResponse {
   summary: PlainSummary;
@@ -69,7 +70,7 @@ export default function AiSummaryCard({ projectId, lang, onLangChange }: AiSumma
   const s = data?.summary;
 
   return (
-    <section aria-labelledby="summary-title" className="rounded-2xl border border-line bg-surface p-5 sm:p-7">
+    <section aria-labelledby="summary-title" className="rounded-xl border border-line bg-surface p-5 sm:p-7">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="summary-title" className="font-display text-xl font-semibold text-ink">
           {t.title}
@@ -90,7 +91,7 @@ export default function AiSummaryCard({ projectId, lang, onLangChange }: AiSumma
           <button
             type="button"
             onClick={() => refetch()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-navy px-4 text-sm font-semibold text-white hover:bg-navy-700"
+            className={buttonClass('secondary')}
           >
             <RotateCw className="h-4 w-4" aria-hidden /> {t.retry}
           </button>

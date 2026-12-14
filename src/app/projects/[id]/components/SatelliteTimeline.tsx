@@ -5,6 +5,7 @@ import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { Play, Pause } from 'lucide-react';
 import { ESRI_WAYBACK_CATALOG } from '@/lib/constants';
+import { buttonClass } from '@/components/ui';
 
 const CATALOG_YEARS = Object.keys(ESRI_WAYBACK_CATALOG).map(Number).sort((a, b) => a - b);
 const LATEST_YEAR = CATALOG_YEARS[CATALOG_YEARS.length - 1];
@@ -96,7 +97,7 @@ export default function SatelliteTimeline({ lat, lng, startDate }: SatelliteTime
   const published = new Date(item.releaseDate).toLocaleDateString('en-PH', { month: 'short', year: 'numeric' });
 
   return (
-    <section aria-labelledby="timeline-title" className="overflow-hidden rounded-2xl border border-line bg-surface">
+    <section aria-labelledby="timeline-title" className="overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex flex-wrap items-end justify-between gap-3 p-5 sm:px-7">
         <div>
           <h2 id="timeline-title" className="font-display text-xl font-semibold text-ink">
@@ -130,7 +131,7 @@ export default function SatelliteTimeline({ lat, lng, startDate }: SatelliteTime
               type="button"
               onClick={() => setIsPlaying((p) => !p)}
               aria-label={isPlaying ? 'Pause the year-by-year playback' : 'Play the years in order'}
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-navy px-4 text-sm font-medium text-white hover:bg-navy-700"
+              className={buttonClass('secondary')}
             >
               {isPlaying ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
               {isPlaying ? 'Pause' : 'Play'}
@@ -147,7 +148,7 @@ export default function SatelliteTimeline({ lat, lng, startDate }: SatelliteTime
                 setIsPlaying(false);
                 setYear(Number(e.target.value));
               }}
-              className="h-2 w-full cursor-pointer accent-navy"
+              className="h-2 w-full cursor-pointer accent-accent"
             />
           </div>
           <div className="flex items-center justify-between gap-1 overflow-x-auto">
@@ -161,7 +162,7 @@ export default function SatelliteTimeline({ lat, lng, startDate }: SatelliteTime
                   setYear(y);
                 }}
                 className={`min-h-9 shrink-0 rounded-md px-2 text-sm transition-colors duration-150 ${
-                  y === year ? 'bg-navy font-medium text-white' : 'text-ink-muted hover:bg-sunken hover:text-ink'
+                  y === year ? 'bg-ink font-medium text-white' : 'text-ink-muted hover:bg-sunken hover:text-ink'
                 }`}
               >
                 {y}

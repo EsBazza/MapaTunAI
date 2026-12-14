@@ -1,0 +1,47 @@
+// Server-only: the full project record for the project page and its API route.
+import { cache } from 'react';
+import type { Prisma } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
+import { legacyProvince, projectLocation, LOCATION_SELECT } from '@/lib/location';
+import { cleanProjectTitle } from '@/lib/title-cleaner';
+import { computeRiskScore } from '@/lib/anomaly-flags';
+import { directDocumentUrl } from '@/lib/documents';
+import { RISK_REPORT_QUERY } from '@/lib/reports/public';
+
+const PROJECT_INCLUDE = {
+  resolvedProvince: LOCATION_SELECT.resolvedProvince,
+  resolvedRegion: LOCATION_SELECT.resolvedRegion,
+  contractDocument: { include: { engineerSignature: true } },
+  // Only for the risk score; stripped from the result (reports have their own endpoint).
+  citizenReports: RISK_REPORT_QUERY,
+} satisfies Prisma.ProjectInclude;
+
+/**
+ * Reads one project from the DB (never the live scraper) and adds the public
+ * extras: clean title, risk score, saved location and the real document link.
+ * Returns null when the project is not in the records. Throws on DB errors.
+ * Wrapped in React.cache so the page and anything else in the same request share one query.
+ */
+export const loadProjectDetail = cache(async (id: string) => {
+  const project = await prisma.project.findUnique({ where: { id }, include: PROJECT_INCLUDE });
+  if (!project) return null;
+
+  const location = projectLocation(project);
+  const riskScore = computeRiskScore(project);
+  const doc = project.contractDocument;
+  const bestDocUrl = directDocumentUrl(doc) ?? '';
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { citizenReports: _riskOnly, ...publicProject } = project;
+  return {
+    ...publicProject,
+    name: cleanProjectTitle(project.name),
+    rawName: project.name,
+    riskScore,
+    location,
+    province: legacyProvince(project),
+    contractDocument: doc ? { ...doc, sourcePdfUrl: bestDocUrl } : null,
+  };
+});
+
+export type ProjectDetail = NonNullable<Awaited<ReturnType<typeof loadProjectDetail>>>;

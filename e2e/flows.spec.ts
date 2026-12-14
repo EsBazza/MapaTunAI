@@ -1,0 +1,172 @@
+import { test, expect, settle, EXACT_PROJECT } from './fixtures';
+
+/**
+ * The main things people do, on phones and desktop. Every write is blocked or
+ * mocked (see fixtures.ts): no SMS is sent and nothing is saved.
+ */
+
+const MALOLOS = '/map?region=Region%20III%20(Central%20Luzon)&province=Bulacan&city=City%20of%20Malolos';
+const isPhone = (name: string) => ['iphone-se', 'iphone-14', 'pixel-7'].includes(name);
+
+test.describe('map', () => {
+  test('phone: area sheet, legend sheet and the results sheet', async ({ page }, info) => {
+    test.skip(!isPhone(info.project.name), 'phone layout');
+    await page.goto(MALOLOS);
+    const results = page.getByRole('region', { name: 'City of Malolos' }).or(page.locator('[aria-label="City of Malolos"]'));
+    await expect(results.first()).toBeVisible({ timeout: 20_000 });
+
+    await page.getByRole('button', { name: /Area and map style/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Area and map style' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('combobox', { name: 'Province' })).toHaveValue('Bulacan');
+    await sheet.getByRole('button', { name: 'Show on map' }).click();
+    await expect(sheet).toBeHidden();
+
+    await page.getByRole('button', { name: 'Legend' }).click();
+    await expect(page.getByRole('dialog', { name: 'How to read the map' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'How to read the map' })).toBeHidden();
+  });
+
+  test('desktop: side panel lists the area with names', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'desktop layout');
+    await page.goto(MALOLOS);
+    const panel = page.getByRole('complementary', { name: 'City of Malolos' });
+    await expect(panel).toBeVisible({ timeout: 20_000 });
+    await expect(panel.getByRole('button').nth(1)).toContainText(/\w{4,}/);
+  });
+
+  test('loads project names only for the area on screen', async ({ page, context }) => {
+    test.setTimeout(90_000);
+    const slices: string[] = [];
+    // The worker's fetches are reported on the context, not always on the page.
+    context.on('request', (r) => {
+      const p = new URL(r.url()).pathname;
+      if (p.startsWith('/geo/names')) slices.push(p);
+    });
+    await page.goto(MALOLOS);
+    // The pins file is large in dev; wait for the area list, then for its names.
+    await expect(page.locator('[aria-label="City of Malolos"]').first()).toBeVisible({ timeout: 45_000 });
+    await expect.poll(() => slices.length, { timeout: 30_000 }).toBeGreaterThan(0);
+    expect(slices).not.toContain('/geo/names.json');
+    expect(slices.length).toBeLessThan(8);
+  });
+
+  test('"Projects near me" from the home page asks for the location', async ({ page, context }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 14.8428, longitude: 120.9864 });
+    await page.goto('/map?near=1');
+    await expect(page.getByText(/project/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Near me', pressed: true })).toBeVisible({ timeout: 20_000 });
+  });
+});
+
+test.describe('project page', () => {
+  test('the record is in the server HTML, before any JavaScript', async ({ request }) => {
+    const res = await request.get(`/projects/${EXACT_PROJECT}`);
+    expect(res.status()).toBe(200);
+    const html = await res.text();
+    expect(html).toMatch(/<h1[^>]*>[^<]*BANK IMPROVEMENT/);
+    expect(html).toContain('Contract amount');
+  });
+
+  test('tabs stay under the header while scrolling', async ({ page }) => {
+    await page.goto(`/projects/${EXACT_PROJECT}`);
+    await settle(page);
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await page.waitForTimeout(400);
+    const { tabsTop, headerBottom } = await page.evaluate(() => ({
+      tabsTop: document.querySelector('[role=tablist][aria-label="Project sections"]')!.getBoundingClientRect().top,
+      headerBottom: document.querySelector('header')!.getBoundingClientRect().bottom,
+    }));
+    expect(Math.abs(tabsTop - headerBottom)).toBeLessThanOrEqual(2);
+  });
+
+  test('the before/after slider leaves vertical scrolling to the page', async ({ page }) => {
+    await page.goto(`/projects/${EXACT_PROJECT}`);
+    const slider = page.locator('.cursor-ew-resize').first();
+    await expect(slider).toBeVisible({ timeout: 15_000 });
+    expect(await slider.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-y');
+  });
+
+  test('switching to Citizen reports updates the address', async ({ page }) => {
+    await page.goto(`/projects/${EXACT_PROJECT}`);
+    await page.getByRole('tab', { name: /Citizen reports/ }).click();
+    await expect(page).toHaveURL(/#community$/);
+    await expect(page.getByRole('tabpanel', { name: /Citizen reports/ })).toBeVisible();
+  });
+});
+
+test.describe('report flow (mocked)', () => {
+  test('location, then phone, then code with SMS autofill', async ({ page, context }, info) => {
+    test.skip(!isPhone(info.project.name), 'phones');
+    // BotID guards these requests; outside Vercel its challenge fails before our mock sees them.
+    test.skip(!!process.env.E2E_PROD, 'run against the dev server');
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 14.8428, longitude: 120.9864 });
+    // Mock the SMS step: nothing leaves this machine.
+    await page.route('**/api/verify/start', (r) =>
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ maskedPhone: '0917 *** 4567', ttlMinutes: 5 }) }),
+    );
+
+    await page.goto(`/projects/${EXACT_PROJECT}#community`);
+    await page.getByRole('button', { name: /Send (a|the first) report/ }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+
+    // The dialog fills the phone screen and its action bar is on screen.
+    const box = await dialog.boundingBox();
+    const vp = page.viewportSize()!;
+    expect(box!.height).toBeGreaterThan(vp.height - 2);
+
+    await dialog.getByRole('button', { name: /location/i }).first().click();
+    await expect(dialog.getByRole('status')).toContainText(/can report/i);
+    await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+
+    const phone = dialog.getByLabel(/mobile number/i);
+    await expect(phone).toHaveAttribute('inputmode', 'tel');
+    await expect(phone).toHaveAttribute('autocomplete', 'tel');
+    await phone.fill('09171234567');
+    await dialog.getByRole('button', { name: /text me a code/i }).click();
+
+    const code = dialog.locator('#rf-code');
+    await expect(code).toBeVisible();
+    await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
+    await expect(code).toHaveAttribute('inputmode', 'numeric');
+  });
+});
+
+test.describe('search and contractors', () => {
+  test('search filters change the results and the address', async ({ page }, info) => {
+    await page.goto('/search?q=bridge');
+    await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible({ timeout: 15_000 });
+    if (isPhone(info.project.name)) {
+      await page.getByRole('button', { name: /^Filters/ }).click();
+      const sheet = page.getByRole('dialog', { name: 'Filter projects' });
+      await sheet.getByLabel('Status').selectOption('Completed');
+      await sheet.getByRole('button', { name: /^Show/ }).click();
+      await expect(sheet).toBeHidden();
+    } else {
+      await page.getByLabel('Status').selectOption('Completed');
+    }
+    await expect(page).toHaveURL(/status=Completed/);
+    await expect(page.getByRole('link').filter({ hasText: 'Completed' }).first()).toBeVisible();
+  });
+
+  test('a contractor opens in a sheet and Escape closes it', async ({ page }) => {
+    await page.goto('/contractors');
+    const first = page.locator('ol button').first();
+    await expect(first).toBeVisible({ timeout: 15_000 });
+    await first.click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByText(/Their projects/)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+
+  test('old region links open the map', async ({ page }) => {
+    await page.goto('/regions/Region%20III%20(Central%20Luzon)');
+    await expect(page).toHaveURL(/\/map\?region=/);
+  });
+});

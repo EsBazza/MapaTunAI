@@ -68,9 +68,9 @@ export function FallbackMap({
           >
             <path
               d={paths[i]}
-              fill={isActive ? '#1556b5' : '#012456'}
+              fill={isActive ? '#a3bde3' : '#d3dbe6'}
               stroke="#ffffff"
-              strokeOpacity={isActive ? 0.55 : 0.14}
+              strokeOpacity={isActive ? 1 : 0.9}
               strokeWidth={0.03}
               className="transition-[fill] duration-150"
             />

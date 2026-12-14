@@ -87,12 +87,12 @@ export default function VerifyStep({ t, onVerified }: VerifyStepProps) {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder={t.phonePlaceholder}
-            className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20"
+            className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
           />
           <button
             type="submit"
             disabled={!validPhone || busy}
-            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-navy px-6 text-sm font-bold text-white transition-colors hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {busy ? t.sending : t.sendCode}
@@ -117,17 +117,17 @@ export default function VerifyStep({ t, onVerified }: VerifyStepProps) {
             maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            className="tabular w-full rounded-xl border border-line bg-surface px-4 py-3 text-center text-2xl font-bold tracking-[0.4em] text-ink focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20"
+            className="tabular w-full rounded-xl border border-line bg-surface px-4 py-3 text-center text-2xl font-bold tracking-[0.4em] text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
             autoFocus
           />
           <p className="text-xs text-ink-subtle">{t.codeExpires(ttl)}</p>
           {demoCode && (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-ink">{t.demoCode(demoCode)}</p>
+            <p className="rounded-lg bg-[#fffaeb] px-3 py-2 text-xs font-semibold text-amber-ink">{t.demoCode(demoCode)}</p>
           )}
           <button
             type="submit"
             disabled={code.length !== 6 || busy}
-            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-navy px-6 text-sm font-bold text-white transition-colors hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {busy ? t.confirming : t.confirmCode}
@@ -139,7 +139,7 @@ export default function VerifyStep({ t, onVerified }: VerifyStepProps) {
                 setStage('phone');
                 setError(null);
               }}
-              className="min-h-11 font-medium text-navy underline-offset-2 hover:underline"
+              className="min-h-11 font-medium text-accent underline-offset-2 hover:underline"
             >
               {t.changeNumber}
             </button>
@@ -147,7 +147,7 @@ export default function VerifyStep({ t, onVerified }: VerifyStepProps) {
               type="button"
               disabled={resendIn > 0 || busy}
               onClick={() => void sendCode()}
-              className="min-h-11 font-medium text-navy underline-offset-2 hover:underline disabled:text-ink-subtle disabled:no-underline"
+              className="min-h-11 font-medium text-accent underline-offset-2 hover:underline disabled:text-ink-subtle disabled:no-underline"
             >
               {resendIn > 0 ? t.resendIn(resendIn) : t.resend}
             </button>
@@ -162,7 +162,7 @@ export default function VerifyStep({ t, onVerified }: VerifyStepProps) {
       )}
 
       <p className="flex gap-2 rounded-xl bg-sunken px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-navy" aria-hidden="true" />
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
         <span>{t.verifyPrivacy}</span>
       </p>
     </div>

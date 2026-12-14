@@ -168,14 +168,15 @@ export default function ReportFlow({
   const back = step === 'details' ? 'location' : step === 'photos' ? 'details' : step === 'verify' ? 'location' : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/60 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="rf-title"
         tabIndex={-1}
-        className="flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl"
+        // Phones: the whole screen, so the keyboard never hides the action bar. Larger screens: a dialog.
+        className="flex h-dvh w-full max-w-lg flex-col overflow-hidden bg-surface pt-[env(safe-area-inset-top)] sm:h-auto sm:max-h-[90dvh] sm:rounded-xl sm:pt-0 sm:shadow-[var(--shadow-float)]"
       >
         {/* Header */}
         <div className="border-b border-line px-5 pb-3 pt-4">
@@ -190,7 +191,7 @@ export default function ReportFlow({
               type="button"
               onClick={onClose}
               aria-label={t.close}
-              className="press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-subtle hover:bg-sunken hover:text-ink"
+              className="press -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-subtle hover:bg-sunken hover:text-ink"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -199,7 +200,7 @@ export default function ReportFlow({
             <div className="mt-3 flex items-center justify-between gap-3">
               <div className="flex flex-1 items-center gap-1.5" aria-label={t.stepOf(stepIndex + 1, steps.length)}>
                 {steps.map((s, i) => (
-                  <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? 'bg-navy' : 'bg-sunken'}`} />
+                  <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? 'bg-accent' : 'bg-sunken'}`} />
                 ))}
               </div>
               <LangToggle lang={lang} onChange={onLangChange} />
@@ -208,10 +209,10 @@ export default function ReportFlow({
         </div>
 
         {/* Body */}
-        <div data-scroll className="flex-1 overflow-y-auto px-5 py-5">
+        <div data-scroll className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
           {step === 'location' &&
             (placeholder ? (
-              <div className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+              <div className="space-y-2 rounded-xl border border-amber/40 bg-[#fffaeb] p-4">
                 <MapPinOff className="h-6 w-6 text-amber-ink" aria-hidden="true" />
                 <h3 className="font-bold text-ink">{t.locUnconfirmedTitle}</h3>
                 <p className="text-sm text-ink-muted">{t.locUnconfirmedBody}</p>
@@ -226,7 +227,7 @@ export default function ReportFlow({
                   <button
                     type="button"
                     onClick={geo.request}
-                    className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-navy px-6 text-sm font-bold text-white hover:bg-navy-700"
+                    className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover"
                   >
                     <MapPin className="h-4 w-4" aria-hidden="true" /> {t.locButton}
                   </button>
@@ -240,19 +241,19 @@ export default function ReportFlow({
                   <div
                     role="status"
                     className={`rounded-xl border p-3 text-sm font-medium ${
-                      near ? 'border-risk-low/30 bg-emerald-50 text-emerald-900' : 'border-signal/30 bg-signal-50 text-signal'
+                      near ? 'border-ok/30 bg-ok-50 text-ok' : 'border-signal/30 bg-signal-50 text-signal'
                     }`}
                   >
                     {near ? t.locNear(distanceKm.toFixed(1)) : t.locFar(distanceKm.toFixed(1))}
                   </div>
                 )}
                 {(geo.state.status === 'denied' || geo.state.status === 'unavailable') && (
-                  <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-ink">
+                  <p role="alert" className="rounded-xl border border-amber/40 bg-[#fffaeb] p-3 text-sm text-ink">
                     {geo.state.status === 'denied' ? t.locDenied : t.locUnavailable}
                   </p>
                 )}
                 {(geo.state.status === 'denied' || geo.state.status === 'unavailable' || (distanceKm !== null && !near)) && (
-                  <button type="button" onClick={geo.request} className="min-h-11 text-sm font-semibold text-navy underline-offset-2 hover:underline">
+                  <button type="button" onClick={geo.request} className="min-h-11 text-sm font-semibold text-accent underline-offset-2 hover:underline">
                     {t.locTryAgain}
                   </button>
                 )}
@@ -292,19 +293,19 @@ export default function ReportFlow({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
+        <div className="flex items-center justify-between gap-3 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {step === 'done' ? (
             <button
               type="button"
               onClick={onClose}
-              className="press ml-auto inline-flex min-h-11 items-center rounded-full bg-navy px-6 text-sm font-bold text-white hover:bg-navy-700"
+              className="press ml-auto inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover"
             >
               {t.doneButton}
             </button>
           ) : (
             <>
               {back ? (
-                <button type="button" onClick={() => go(back)} className="min-h-11 rounded-full px-4 text-sm font-semibold text-ink-muted hover:bg-sunken">
+                <button type="button" onClick={() => go(back)} className="min-h-11 rounded-lg px-4 text-sm font-semibold text-ink-muted hover:bg-sunken">
                   {t.back}
                 </button>
               ) : (
@@ -315,7 +316,7 @@ export default function ReportFlow({
                   type="button"
                   onClick={onPrimary}
                   disabled={primaryDisabled}
-                  className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-6 text-sm font-bold text-white transition-colors hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="press inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                   {primaryLabel}

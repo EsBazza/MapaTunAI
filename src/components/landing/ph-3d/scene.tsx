@@ -17,8 +17,8 @@ const LAND_DEPTH = 0.14;
 const MAX_COLUMN = 3.2;
 const MIN_COLUMN = 0.1;
 const COLUMN_SIZE = 0.2; // square columns read as bars, like a printed chart
-const LAND = '#012456'; // --color-navy-800
-const LAND_ACTIVE = '#1556b5'; // --color-navy-500
+const LAND = '#d3dbe6'; // light land on a light page
+const LAND_ACTIVE = '#a3bde3'; // accent tint
 const EDGE = '#ffffff';
 /** Columns grow once, on first view. Short, ease-out, no overshoot. */
 const RISE_SECONDS = 0.4;
@@ -74,7 +74,7 @@ function ProvinceLand({ province, index, isActive, onHover, onSelect }: { provin
       }}
     >
       <meshStandardMaterial color={isActive ? LAND_ACTIVE : LAND} roughness={0.95} metalness={0} />
-      <Edges threshold={20} color={EDGE} transparent opacity={isActive ? 0.55 : 0.14} />
+      <Edges threshold={20} color={EDGE} transparent opacity={isActive ? 1 : 0.7} />
     </mesh>
   );
 }

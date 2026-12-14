@@ -1,0 +1,56 @@
+'use client';
+
+import { X } from 'lucide-react';
+import { ButtonLink } from '@/components/ui';
+import { formatCurrency } from '@/lib/format';
+import { riskLabel } from '../lib/map-types';
+import { categoryInfo } from '../lib/pin-icons';
+import type { PinPopupData } from '../lib/popups';
+
+/**
+ * Touch devices: tapping a pin shows this card at the bottom of the screen
+ * (like a maps app) instead of a popup that can run off the edge.
+ */
+export default function PinPreview({ pin, onClose }: { pin: PinPopupData; onClose: () => void }) {
+  const status = riskLabel(pin.risk, pin.done);
+  return (
+    <section
+      aria-label="Selected project"
+      className="absolute inset-x-2 bottom-2 z-40 rounded-xl border border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-sheet)]"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+              <span className="size-2 rounded-full" style={{ backgroundColor: status.color }} aria-hidden="true" />
+              {status.text}
+            </span>
+            <span>{categoryInfo(pin.category).label}</span>
+          </p>
+          <h2 className="mt-1 line-clamp-3 text-base font-semibold leading-snug text-ink">{pin.name || `Project ${pin.id}`}</h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-sunken"
+        >
+          <X className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+      <dl className="mt-3 flex gap-6 text-sm">
+        <div>
+          <dt className="text-ink-subtle">Contract amount</dt>
+          <dd className="tabular font-semibold text-ink">{formatCurrency(pin.budget)}</dd>
+        </div>
+        <div>
+          <dt className="text-ink-subtle">Work done</dt>
+          <dd className="tabular font-semibold text-ink">{Math.round(pin.progress)}%</dd>
+        </div>
+      </dl>
+      <ButtonLink href={`/projects/${encodeURIComponent(pin.id)}`} className="mt-4 w-full">
+        Open project
+      </ButtonLink>
+    </section>
+  );
+}

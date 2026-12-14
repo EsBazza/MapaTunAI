@@ -43,7 +43,12 @@ export default function ProjectTimeline({ startDate, completionDate, status, pro
   const start = toTime(startDate);
   const deadline = toTime(completionDate);
   // Read the clock once per mount (keeps render pure).
-  const [now] = useState(() => Date.now());
+  // Today at 00:00 UTC: the same on the server and in the browser, so the markers hydrate cleanly.
+  const [now] = useState(() => {
+    const d = new Date();
+    d.setUTCHours(0, 0, 0, 0);
+    return d.getTime();
+  });
   const done = status === 'Completed' || progress >= 100;
 
   if (start === null) return null;
@@ -72,16 +77,16 @@ export default function ProjectTimeline({ startDate, completionDate, status, pro
   };
 
   return (
-    <FadeIn as="section" className="rounded-2xl border border-line bg-surface p-6 sm:p-7">
+    <FadeIn as="section" className="rounded-xl border border-line bg-surface p-6 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-navy tracking-tight">Timeline</h3>
+          <h3 className="text-lg font-bold text-ink">Timeline</h3>
           <p className={`mt-0.5 text-sm font-medium ${overdue ? 'text-signal' : 'text-ink-muted'}`}>{headline}</p>
         </div>
       </div>
 
       {/* Bar */}
-      <div className="relative mt-8 mb-10 h-3" role="img" aria-label={headline}>
+      <div className="relative mb-4 mt-8 h-3 sm:mb-10" role="img" aria-label={headline}>
         <div className="absolute inset-0 rounded-full bg-sunken" />
         {/* Planned period */}
         <motion.div
@@ -116,7 +121,7 @@ export default function ProjectTimeline({ startDate, completionDate, status, pro
         )}
         {/* Today */}
         <div className="absolute -top-2 bottom-[-8px] w-0.5 bg-amber" style={{ left: `${pos(now)}%` }} aria-hidden="true">
-          <span className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber px-2 py-0.5 text-[11px] font-bold text-navy-950">
+          <span className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber px-2 py-0.5 text-[11px] font-bold text-ink">
             Today
           </span>
         </div>
@@ -130,6 +135,20 @@ export default function ProjectTimeline({ startDate, completionDate, status, pro
           />
         ))}
       </div>
+
+      {/* Phones: the bar is too narrow for labels on it, so the dates are listed here. */}
+      <dl className="grid grid-cols-2 gap-3 text-sm sm:hidden">
+        <div>
+          <dt className="text-xs text-ink-subtle">Start</dt>
+          <dd className="font-semibold text-ink">{formatDate(startDate)}</dd>
+        </div>
+        {deadline !== null && (
+          <div>
+            <dt className="text-xs text-ink-subtle">Deadline</dt>
+            <dd className={`font-semibold ${overdue ? 'text-signal' : 'text-ink'}`}>{formatDate(completionDate)}</dd>
+          </div>
+        )}
+      </dl>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-medium text-ink-subtle">
         <Legend swatch="bg-navy" text="Planned work period" />
@@ -168,7 +187,7 @@ function Marker({
   const shift = left < 12 || align === 'start' ? 'translate-x-0' : left > 88 ? '-translate-x-full' : '-translate-x-1/2';
   return (
     <div
-      className={`absolute ${below ? 'top-5' : '-top-7'} ${shift} whitespace-nowrap text-[11px] font-bold ${color}`}
+      className={`absolute max-sm:hidden ${below ? 'top-5' : '-top-7'} ${shift} whitespace-nowrap text-[11px] font-bold ${color}`}
       style={{ left: `${left}%` }}
     >
       <span className="inline-flex items-center gap-1">

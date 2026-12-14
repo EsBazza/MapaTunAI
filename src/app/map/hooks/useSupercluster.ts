@@ -26,7 +26,8 @@ export function useSupercluster() {
   const nextIdRef = useRef(1);
 
   const [isReady, setIsReady] = useState(false);
-  const [namesReady, setNamesReady] = useState(false);
+  /** Goes up each time more project names arrive, so lists and popups can refresh. */
+  const [namesReady, setNamesReady] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [totalPoints, setTotalPoints] = useState(0);
   const [nationalTotal, setNationalTotal] = useState(0);
@@ -52,7 +53,7 @@ export function useSupercluster() {
           setIsReady(true);
           break;
         case 'namesReady':
-          setNamesReady(true);
+          setNamesReady((n) => n + 1);
           break;
         case 'error':
           setLoadError(msg.message);
@@ -73,6 +74,7 @@ export function useSupercluster() {
       type: 'load',
       pointsUrl: `${origin}/geo/points.json`,
       namesUrl: `${origin}/geo/names.json`,
+      namesBase: `${origin}/geo/names`,
     } satisfies WorkerRequest);
     workerRef.current = worker;
 

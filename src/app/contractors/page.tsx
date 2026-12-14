@@ -1,36 +1,36 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ChevronRight, Search as SearchIcon, Users } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
-import ContractorCard from './components/ContractorCard';
-import ContractorDetails from './components/ContractorDetails';
-import ContractorProjectsDrawer from './components/ContractorProjectsDrawer';
-import { AnimatePresence } from 'motion/react';
+import { Button, EmptyState, ErrorState, SegmentedControl, selectClass } from '@/components/ui';
+import { formatCurrency } from '@/lib/format';
+import ContractorSheet from './components/ContractorSheet';
 import type {
   Contractor,
   ContractorListResponse,
   ContractorSortField,
   RiskFilter,
 } from './components/types';
+import { getContractorRisk } from './components/types';
 
 const PAGE_SIZE = 12;
 const SEARCH_DEBOUNCE_MS = 300;
 
-const FILTERS: Array<{ id: RiskFilter; label: string; activeClass: string }> = [
-  { id: 'all', label: 'All', activeClass: 'bg-white text-navy' },
-  { id: 'clean', label: 'No delays', activeClass: 'bg-emerald-500 text-white' },
-  { id: 'delayed', label: 'Some late', activeClass: 'bg-amber text-navy' },
-  { id: 'high', label: 'Many late / cancelled', activeClass: 'bg-signal text-white' },
+const FILTERS: Array<{ id: RiskFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'clean', label: 'No delays' },
+  { id: 'delayed', label: 'Some late' },
+  { id: 'high', label: 'Many late or cancelled' },
 ];
 
 const SORT_OPTIONS: Array<{ value: ContractorSortField; label: string }> = [
-  { value: 'totalValuePHP', label: 'Total value (₱)' },
-  { value: 'totalContracts', label: 'Number of projects' },
-  { value: 'overdueCount', label: 'Late projects' },
-  { value: 'avgProgress', label: 'Average work done' },
+  { value: 'totalValuePHP', label: 'Most money won' },
+  { value: 'totalContracts', label: 'Most projects' },
+  { value: 'overdueCount', label: 'Most projects past deadline' },
+  { value: 'avgProgress', label: 'Highest average work done' },
 ];
 
 function useDebouncedValue<T>(value: T, delayMs: number): T {
@@ -54,8 +54,7 @@ function ContractorsContent() {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [filterRisk, setFilterRisk] = useState<RiskFilter>('all');
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [drawerContractor, setDrawerContractor] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Contractor | null>(null);
 
   // ?q= seeds the search on arrival (e.g. from a project page link); after that,
   // keep the URL in sync with the debounced search so it can be shared.
@@ -90,233 +89,177 @@ function ContractorsContent() {
   const contractors = data?.contractors ?? [];
   const totalPages = data?.pagination.totalPages ?? 1;
   const total = data?.pagination.total ?? 0;
-  const selected: Contractor | null =
-    contractors.find((c) => c.id === selectedId) ?? contractors[0] ?? null;
 
   const changeFilter = (id: RiskFilter) => {
     setFilterRisk(id);
     setPage(1);
   };
 
-  const closeDrawer = useCallback(() => setDrawerContractor(null), []);
+  const closeSheet = useCallback(() => setSelected(null), []);
 
   return (
-    <div className="w-full min-h-screen bg-canvas text-gray-900 overflow-x-hidden font-sans">
-      {/* Header */}
-      <div className="relative w-full bg-navy-950 text-white px-4 sm:px-12 lg:px-16 pt-10 pb-14 rounded-b-[40px] shadow-2xl border-b border-navy/40">
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-30 mix-blend-screen pointer-events-none rounded-b-[40px]"
-          style={{ backgroundImage: "url('/bg2.jpg')" }}
-        />
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-40 mix-blend-overlay pointer-events-none rounded-b-[40px]"
-          style={{ backgroundImage: "url('/bg1.jpg')" }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy-800/95 via-navy/85 to-navy-950/95 pointer-events-none rounded-b-[40px]" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-black text-white border border-white/20 backdrop-blur-md">
-              <span className="h-2 w-2 rounded-full bg-amber" />
-              WHO BUILDS OUR PUBLIC WORKS
-            </div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white uppercase leading-none">
-              <span className="text-signal">MAPA</span>
-              <span className="text-canvas">TUN</span>
-              <span className="text-amber">AI</span> Contractors
-            </h1>
-            <p className="text-sm sm:text-base text-white/85 max-w-2xl font-medium leading-relaxed">
-              See which companies won government projects, how much they were given, and how many of their projects are late.
+    <div className="bg-canvas">
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-8 sm:py-8">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Contractors</h1>
+            <p className="mt-1 max-w-2xl text-base text-ink-muted">
+              Which companies won DPWH contracts, how much they were given, and how many of their projects are past deadline.
             </p>
           </div>
-
-          <Link
-            href="/map"
-            className="self-start lg:self-auto inline-flex items-center gap-2 rounded-full bg-amber px-6 py-2.5 text-xs sm:text-sm font-black text-navy-950 shadow-xl hover:bg-amber-300 transition-all duration-200"
-          >
-            Open the map &rarr;
-          </Link>
-        </div>
-
-        {/* Filters */}
-        <div className="relative z-10 mt-6 flex flex-wrap items-center gap-1.5 bg-white/10 p-1.5 rounded-3xl sm:rounded-full border border-white/20 backdrop-blur-md text-xs font-bold w-fit max-w-full">
-          <span className="px-3 text-white/70 text-[11px] font-black uppercase tracking-wider">Show:</span>
-          {FILTERS.map((f) => {
-            const isActive = filterRisk === f.id;
-            const count = data?.counts ? (f.id === 'all' ? data.counts.all : data.counts[f.id]) : undefined;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => changeFilter(f.id)}
-                aria-pressed={isActive}
-                className={`px-3.5 py-2 rounded-full transition-all duration-200 ${
-                  isActive ? `${f.activeClass} font-black shadow-md` : 'text-white/80 hover:text-white'
-                }`}
-              >
-                {f.label}
-                {count !== undefined && <span className="ml-1.5 opacity-70">{count.toLocaleString()}</span>}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Main */}
-      <div className="w-full px-4 sm:px-12 lg:px-16 py-10 max-w-[1800px] mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* List */}
-          <div className="lg:col-span-8 space-y-6 min-w-0">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-3xl shadow-sm border border-gray-100">
-              <div className="relative flex-1">
-                <svg className="absolute left-4 top-3.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <input
-                  type="search"
-                  value={searchTerm}
-                  onChange={(e) => {
-                    setSearchTerm(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Search a contractor name…"
-                  aria-label="Search contractors"
-                  className="w-full rounded-full border border-gray-200 bg-gray-50 py-3 pl-12 pr-4 text-base sm:text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:border-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy/20 transition-all"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold text-gray-600 shrink-0">
-                <label htmlFor="contractor-sort">Sort by:</label>
-                <select
-                  id="contractor-sort"
-                  value={sortBy}
-                  onChange={(e) => {
-                    setSortBy(e.target.value as ContractorSortField);
-                    setPage(1);
-                  }}
-                  className="rounded-full border border-gray-200 bg-white px-4 py-2 text-xs sm:text-sm font-extrabold text-navy focus:border-navy focus:ring-1 focus:ring-navy shadow-sm"
-                >
-                  {SORT_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSortOrder((o) => (o === 'desc' ? 'asc' : 'desc'));
-                    setPage(1);
-                  }}
-                  className="rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-xs sm:text-sm font-bold text-navy hover:bg-navy hover:text-white transition shadow-sm"
-                >
-                  {sortOrder === 'desc' ? '↓ Highest first' : '↑ Lowest first'}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h2 className="text-xl font-black text-navy tracking-tight flex items-center gap-3">
-                Contractors
-                <span className="text-sm font-bold text-gray-500">{total.toLocaleString()} found</span>
-                {isFetching && !isLoading && (
-                  <span className="text-xs font-semibold text-gray-400" aria-live="polite">
-                    Updating…
-                  </span>
-                )}
-              </h2>
-
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="animate-pulse rounded-3xl bg-white p-7 shadow-sm border border-gray-100 space-y-3">
-                    <div className="h-5 bg-gray-200 rounded w-1/3" />
-                    <div className="h-4 bg-gray-200 rounded w-2/3" />
-                  </div>
-                ))
-              ) : isError ? (
-                <div className="rounded-3xl bg-white p-10 text-center shadow-sm border border-gray-100 space-y-3">
-                  <p className="text-gray-600 font-semibold">We couldn&rsquo;t load contractors right now.</p>
-                  <button
-                    type="button"
-                    onClick={() => refetch()}
-                    className="rounded-full bg-navy px-5 py-2 text-xs font-black text-white hover:bg-amber hover:text-navy transition"
-                  >
-                    Try again
-                  </button>
-                </div>
-              ) : contractors.length > 0 ? (
-                contractors.map((c, idx) => (
-                  <ContractorCard
-                    key={c.id}
-                    contractor={c}
-                    rank={(page - 1) * PAGE_SIZE + idx + 1}
-                    isSelected={selected?.id === c.id}
-                    onSelect={() => setSelectedId(c.id)}
-                    onViewProjects={() => setDrawerContractor(c.name)}
-                  />
-                ))
-              ) : (
-                <div className="rounded-3xl bg-white p-12 text-center text-gray-500 font-semibold shadow-sm border border-gray-100">
-                  {debouncedSearch
-                    ? <>No contractors match &ldquo;{debouncedSearch}&rdquo;.</>
-                    : 'No contractors in this group.'}
-                </div>
-              )}
-
-              {totalPages > 1 && (
-                <nav className="flex items-center justify-between border-t border-gray-200 pt-6" aria-label="Pages">
-                  <p className="text-xs sm:text-sm text-gray-600 font-semibold">
-                    Page <span className="font-extrabold text-navy">{page}</span> of{' '}
-                    <span className="font-extrabold text-navy">{totalPages.toLocaleString()}</span>
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={page <= 1}
-                      onClick={() => setPage((p) => Math.max(p - 1, 1))}
-                      className="rounded-full border border-gray-300 bg-white px-5 py-2 text-xs sm:text-sm font-bold text-navy hover:bg-gray-50 disabled:opacity-50 transition shadow-sm"
-                    >
-                      &larr; Previous
-                    </button>
-                    <button
-                      type="button"
-                      disabled={page >= totalPages}
-                      onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-                      className="rounded-full border border-gray-300 bg-white px-5 py-2 text-xs sm:text-sm font-bold text-navy hover:bg-gray-50 disabled:opacity-50 transition shadow-sm"
-                    >
-                      Next &rarr;
-                    </button>
-                  </div>
-                </nav>
-              )}
-            </div>
-          </div>
-
-          {/* Details */}
-          <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
-            <ContractorDetails
-              contractor={selected}
-              counts={data?.counts ?? null}
-              isSearching={!!debouncedSearch}
-              onViewProjects={(c) => setDrawerContractor(c.name)}
+          <div className="relative">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-subtle" aria-hidden="true" />
+            <input
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search a contractor name"
+              aria-label="Search contractors"
+              className="min-h-12 w-full rounded-lg border border-line-strong bg-surface pl-10 pr-4 text-base text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
             />
           </div>
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <SegmentedControl
+              label="Show contractors with"
+              value={filterRisk}
+              onChange={changeFilter}
+              options={FILTERS.map((f) => ({
+                value: f.id,
+                label: f.label,
+                count: data?.counts ? (f.id === 'all' ? data.counts.all : data.counts[f.id]) : undefined,
+              }))}
+            />
+            <label className="flex items-center gap-2 text-sm text-ink-muted">
+              <span className="shrink-0">Sort by</span>
+              <select
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value as ContractorSortField);
+                  setSortOrder('desc');
+                  setPage(1);
+                }}
+                className={`${selectClass} md:w-64`}
+              >
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
+      </header>
+
+      <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-8">
+        <p className="text-sm text-ink-muted" aria-live="polite">
+          {isLoading ? 'Loading…' : (
+            <>
+              <strong className="tabular text-ink">{total.toLocaleString('en-PH')}</strong> contractors
+              {debouncedSearch && <> matching &ldquo;{debouncedSearch}&rdquo;</>}
+              {isFetching && ' · updating'}
+            </>
+          )}
+        </p>
+
+        {isError ? (
+          <ErrorState actions={<Button onClick={() => refetch()}>Try again</Button>}>
+            We couldn&rsquo;t load contractors right now. Check your connection and try again.
+          </ErrorState>
+        ) : !isLoading && contractors.length === 0 ? (
+          <EmptyState icon={Users} title={debouncedSearch ? `No contractor matches “${debouncedSearch}”` : 'No contractors in this group'}>
+            Try part of the company name, or pick &ldquo;All&rdquo; above.
+          </EmptyState>
+        ) : (
+          <section aria-label="Contractors" className="overflow-hidden rounded-xl border border-line bg-surface">
+            {isLoading ? (
+              <ul className="divide-y divide-line" aria-hidden="true">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <li key={i} className="space-y-2 px-4 py-4 sm:px-5">
+                    <div className="shimmer h-4 w-2/3 rounded" />
+                    <div className="shimmer h-3 w-1/3 rounded" />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ol className="divide-y divide-line">
+                {contractors.map((c, idx) => {
+                  const risk = getContractorRisk(c);
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(c)}
+                        className="group flex w-full items-start gap-3 px-4 py-4 text-left transition-colors duration-150 hover:bg-canvas focus-visible:bg-canvas sm:gap-4 sm:px-5"
+                      >
+                        <span className="tabular w-7 shrink-0 pt-0.5 text-right text-sm text-ink-subtle">
+                          {(page - 1) * PAGE_SIZE + idx + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 space-y-1">
+                          <span className="line-clamp-2 block text-[15px] font-semibold leading-snug text-ink group-hover:text-accent">
+                            {c.name}
+                          </span>
+                          <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+                            <span className="tabular font-semibold text-ink">{formatCurrency(c.totalValuePHP)}</span>
+                            <span className="tabular">
+                              {c.totalContracts.toLocaleString('en-PH')} {c.totalContracts === 1 ? 'project' : 'projects'}
+                            </span>
+                            <span className="tabular">{Math.round(c.avgProgress || 0)}% average work done</span>
+                          </span>
+                          {risk !== 'clean' && (
+                            <span className="flex flex-wrap gap-1.5 pt-1 text-xs font-medium">
+                              {c.overdueCount > 0 && (
+                                <span className={`rounded-full px-2 py-0.5 ${risk === 'high' ? 'bg-signal-50 text-signal' : 'bg-amber/15 text-amber-ink'}`}>
+                                  {c.overdueCount.toLocaleString('en-PH')} past deadline
+                                </span>
+                              )}
+                              {c.terminatedCount > 0 && (
+                                <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">
+                                  {c.terminatedCount.toLocaleString('en-PH')} cancelled
+                                </span>
+                              )}
+                            </span>
+                          )}
+                        </span>
+                        <ChevronRight className="mt-1 size-4 shrink-0 text-ink-subtle group-hover:text-accent" aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            {totalPages > 1 && (
+              <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-5">
+                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(p - 1, 1))}>
+                  Previous
+                </Button>
+                <p className="tabular text-sm text-ink-muted">
+                  Page {page} of {totalPages.toLocaleString('en-PH')}
+                </p>
+                <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(p + 1, totalPages))}>
+                  Next
+                </Button>
+              </nav>
+            )}
+          </section>
+        )}
+        <p className="text-xs text-ink-subtle">Based on DPWH records. A late or cancelled project is not by itself a finding of wrongdoing.</p>
       </div>
 
-      <AnimatePresence>
-        {drawerContractor && (
-          <ContractorProjectsDrawer key={drawerContractor} contractorName={drawerContractor} onClose={closeDrawer} />
-        )}
-      </AnimatePresence>
-      <SiteFooter className="mt-16" />
+      <ContractorSheet contractor={selected} onClose={closeSheet} />
+      <SiteFooter className="mt-10" />
     </div>
   );
 }
 
 export default function ContractorsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-canvas" />}>
       <ContractorsContent />
     </Suspense>
   );

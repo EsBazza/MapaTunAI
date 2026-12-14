@@ -7,8 +7,9 @@
  *                             the saved ones, so the map, search and stats agree.
  *                             Metadata carries per-province totals that include
  *                             approximate projects, for the "no exact pin" line.
- *   public/geo/names.json   – project names, same order as points.json.
- *                             Loaded lazily after the pins are on screen.
+ *   public/geo/names/N.json – project names in slices of 2,000, same order as
+ *                             points.json (sorted by place, see lib/map-shards).
+ *                             The map loads a slice only when it shows its pins.
  *
  * Read-only on the database. Usage: npm run generate:map
  */
@@ -16,6 +17,7 @@ import { PrismaClient, type LocationQuality } from '@prisma/client';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { NAME_SHARD, orderSpatially, writeNameShards } from './lib/map-shards';
 
 const prisma = new PrismaClient();
 const GEO_DIR = path.join(process.cwd(), 'public', 'geo');
@@ -144,6 +146,9 @@ async function main() {
     console.log(`  ${cols.i.length.toLocaleString()} pins…`);
   }
 
+  // Nearby pins next to each other, so one screen of pins needs one or two name slices.
+  const ordered = orderSpatially(cols, names);
+
   const points = {
     version: 2,
     generatedAt: new Date().toISOString(),
@@ -158,19 +163,20 @@ async function main() {
       provinceTotals,
     },
     cats,
-    ...cols,
+    nameShard: NAME_SHARD,
+    ...ordered.cols,
   };
 
   const pointsJson = JSON.stringify(points);
-  const namesJson = JSON.stringify(names);
+  const namesJson = JSON.stringify(ordered.names);
   fs.writeFileSync(path.join(GEO_DIR, 'points.json'), pointsJson);
-  fs.writeFileSync(path.join(GEO_DIR, 'names.json'), namesJson);
+  const shards = writeNameShards(GEO_DIR, ordered.names);
 
   const mb = (n: number) => (n / 1e6).toFixed(2);
   const gz = (s: string) => zlib.gzipSync(s).length;
   const noArea = cols.v.filter((v) => v === -1).length;
   console.log(`points.json: ${points.count.toLocaleString()} pins, ${mb(pointsJson.length)} MB (${mb(gz(pointsJson))} MB gzipped)`);
-  console.log(`names.json:  ${mb(namesJson.length)} MB (${mb(gz(namesJson))} MB gzipped)`);
+  console.log(`names:       ${mb(namesJson.length)} MB in ${shards} slices (${mb(gz(namesJson))} MB gzipped in total)`);
   console.log(`left off (no exact pin): ${points.unpinned.toLocaleString()} of ${allProjects.toLocaleString()}`);
   console.log(`pins without a province: ${noArea}`);
   console.log(`categories: ${cats.join(', ')}`);

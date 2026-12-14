@@ -1,14 +1,19 @@
 'use client';
 
 import { useState } from 'react';
+import { useSummaryLang } from '@/hooks/use-reports';
 import type { ProjectDetailData } from '@/hooks/use-projects';
 import type { SummaryLang } from '@/lib/ai-summary';
 import AiSummaryCard from './AiSummaryCard';
 import MoneyVsWork from './MoneyVsWork';
 import SatelliteCompare from './SatelliteCompare';
-import SatelliteTimeline from './SatelliteTimeline';
+import dynamic from 'next/dynamic';
 
-const LANG_KEY = 'mapatunai:summary-lang';
+// Uses mapbox-gl; load it only when someone opens the year-by-year view.
+const SatelliteTimeline = dynamic(() => import('./SatelliteTimeline'), {
+  ssr: false,
+  loading: () => <div className="h-[30rem] rounded-xl border border-line bg-surface sm:h-[36rem]" aria-busy="true" />,
+});
 
 interface OverviewTabProps {
   project: ProjectDetailData;
@@ -17,24 +22,8 @@ interface OverviewTabProps {
 }
 
 export default function OverviewTab({ project, citizenProgress }: OverviewTabProps) {
-  // One language choice for every written explanation on this tab.
-  // Rendered only after the project loads on the client, so reading storage here is safe.
-  const [lang, setLang] = useState<SummaryLang>(() => {
-    try {
-      return window.localStorage.getItem(LANG_KEY) === 'fil' ? 'fil' : 'en';
-    } catch {
-      return 'en';
-    }
-  });
-
-  const chooseLang = (next: SummaryLang) => {
-    setLang(next);
-    try {
-      window.localStorage.setItem(LANG_KEY, next);
-    } catch {
-      /* storage unavailable */
-    }
-  };
+  // One language choice for every written explanation, shared with the Citizen reports tab.
+  const [lang, chooseLang] = useSummaryLang();
 
   const [satView, setSatView] = useState<SatView>('compare');
   const exactPin = project.location?.exactPin ?? false;
@@ -58,8 +47,9 @@ export default function OverviewTab({ project, citizenProgress }: OverviewTabPro
           {satView === 'compare' || !exactPin ? (
             <SatelliteCompare
               projectId={project.id}
-              lat={project.gpsLat}
-              lng={project.gpsLng}
+              // Without an exact pin the coordinates are a placeholder: no photos, just the explanation.
+              lat={exactPin ? project.gpsLat : 0}
+              lng={exactPin ? project.gpsLng : 0}
               startDate={project.startDate}
               lang={lang}
             />
@@ -114,8 +104,8 @@ function SatelliteViewToggle({
             aria-controls="satellite-view"
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(v)}
-            className={`press rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
-              active ? 'bg-navy text-white' : 'text-ink-muted hover:text-ink'
+            className={`press inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              active ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink'
             }`}
           >
             {SAT_VIEW_LABELS[lang][v]}

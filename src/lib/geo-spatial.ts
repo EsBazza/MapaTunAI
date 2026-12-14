@@ -37,7 +37,7 @@ function loadProvinces(): SpatialProvince[] {
   if (cachedProvinces) return cachedProvinces;
 
   try {
-    const filePath = path.join(process.cwd(), 'public', 'geo', 'spatial_province_polygons.json');
+    const filePath = path.join(process.cwd(), 'data', 'geo', 'spatial_province_polygons.json');
     if (fs.existsSync(filePath)) {
       const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
       cachedProvinces = data.map((item: any) => {

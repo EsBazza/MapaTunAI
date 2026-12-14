@@ -128,7 +128,7 @@ export default function CommunityTab({ project }: CommunityTabProps) {
       type="button"
       onClick={() => setFlow({ type: 'report' })}
       disabled={!locationConfirmed}
-      className="press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-navy px-6 text-sm font-bold text-white transition-colors hover:bg-amber hover:text-navy-950 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-navy disabled:hover:text-white"
+      className="press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
     >
       <Camera className="h-4 w-4" aria-hidden="true" />
       {label}
@@ -138,13 +138,13 @@ export default function CommunityTab({ project }: CommunityTabProps) {
   return (
     <div className="space-y-6">
       {/* Call to action */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:p-7">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:p-7">
         <div className="flex items-start gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy text-amber">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-accent">
             <Camera className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-base font-bold tracking-tight text-navy">{t.ctaTitle}</h3>
+            <h3 className="text-base font-bold tracking-tight text-ink">{t.ctaTitle}</h3>
             <p className="mt-0.5 text-sm text-ink-muted">{t.ctaBody}</p>
             {!locationConfirmed && (
               <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-amber-ink">
@@ -161,19 +161,19 @@ export default function CommunityTab({ project }: CommunityTabProps) {
 
       {/* Summary */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border border-line bg-surface p-6 sm:p-7">
+        <div className="space-y-4 rounded-xl border border-line bg-surface p-6 sm:p-7">
           <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="flex items-center gap-2 text-sm font-bold text-ink">
                 <AlertTriangle className="h-4 w-4 text-signal" aria-hidden="true" /> {t.problems}
               </div>
-              <p className="tabular mt-2 text-3xl font-bold text-navy">{summary?.problems ?? 0}</p>
+              <p className="tabular mt-2 text-3xl font-bold text-ink">{summary?.problems ?? 0}</p>
             </div>
             <div>
               <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                <ClipboardCheck className="h-4 w-4 text-navy" aria-hidden="true" /> {t.checks}
+                <ClipboardCheck className="h-4 w-4 text-accent" aria-hidden="true" /> {t.checks}
               </div>
-              <p className="tabular mt-2 text-3xl font-bold text-navy">{summary?.checks ?? 0}</p>
+              <p className="tabular mt-2 text-3xl font-bold text-ink">{summary?.checks ?? 0}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 border-t border-line pt-4 text-sm text-ink-muted">
@@ -186,10 +186,10 @@ export default function CommunityTab({ project }: CommunityTabProps) {
           </div>
         </div>
 
-        <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-line bg-surface p-6 sm:p-7">
+        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-line bg-surface p-6 sm:p-7">
           <div>
             <div className="mb-4 flex items-center gap-2 text-sm font-bold text-ink">
-              <Users className="h-5 w-5 text-navy" aria-hidden="true" /> {t.seenVsReported}
+              <Users className="h-5 w-5 text-accent" aria-hidden="true" /> {t.seenVsReported}
             </div>
             <div className="space-y-4">
               <Bar label={t.dpwhSays} value={project.progress} tone="bg-navy" />
@@ -197,7 +197,7 @@ export default function CommunityTab({ project }: CommunityTabProps) {
             </div>
           </div>
           {gap && (
-            <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-ink">
+            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-ink">
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t.gapWarning}</span>
             </div>
@@ -214,13 +214,13 @@ export default function CommunityTab({ project }: CommunityTabProps) {
         {isLoading ? (
           <div className="space-y-4" aria-busy="true">
             {[0, 1].map((i) => (
-              <div key={i} className="h-40 animate-pulse rounded-2xl border border-line bg-surface" />
+              <div key={i} className="h-40 animate-pulse rounded-xl border border-line bg-surface" />
             ))}
           </div>
         ) : isError ? (
-          <div className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-muted">
+          <div className="rounded-xl border border-line bg-surface p-6 text-center text-sm text-ink-muted">
             <p>{t.loadError}</p>
-            <button type="button" onClick={() => refetch()} className="mt-2 min-h-11 font-semibold text-navy hover:underline">
+            <button type="button" onClick={() => refetch()} className="mt-2 min-h-11 font-semibold text-accent hover:underline">
               {t.retry}
             </button>
           </div>
@@ -243,7 +243,7 @@ export default function CommunityTab({ project }: CommunityTabProps) {
                 type="button"
                 onClick={() => fetchNextPage()}
                 disabled={isFetchingNextPage}
-                className="press mx-auto flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-6 text-sm font-semibold text-navy hover:border-navy"
+                className="press mx-auto flex min-h-11 items-center gap-2 rounded-lg border border-line-strong bg-surface px-5 text-sm font-semibold text-ink hover:bg-sunken"
               >
                 {isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {t.showMore}
@@ -251,9 +251,9 @@ export default function CommunityTab({ project }: CommunityTabProps) {
             )}
           </>
         ) : (
-          <div className="space-y-2 rounded-2xl border border-dashed border-line bg-surface p-12 text-center">
+          <div className="space-y-2 rounded-xl border border-dashed border-line bg-surface p-12 text-center">
             <MessageSquare className="mx-auto mb-2 h-10 w-10 text-line" aria-hidden="true" />
-            <p className="text-base font-bold text-navy">{t.emptyTitle}</p>
+            <p className="text-base font-bold text-ink">{t.emptyTitle}</p>
             <p className="mx-auto mb-4 max-w-sm text-sm text-ink-muted">{t.emptyBody}</p>
             <div className="flex justify-center">{reportButton(t.ctaFirst)}</div>
           </div>
@@ -287,7 +287,7 @@ function Bar({ label, value, tone, empty }: { label: string; value: number | nul
     <div>
       <div className="mb-1.5 flex justify-between text-xs font-bold">
         <span className="text-ink-muted">{label}</span>
-        <span className="tabular text-navy">{value !== null ? `${Math.round(value)}%` : empty}</span>
+        <span className="tabular text-ink">{value !== null ? `${Math.round(value)}%` : empty}</span>
       </div>
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-sunken">
         <div className={`h-full rounded-full ${tone} transition-all duration-500`} style={{ width: `${Math.min(100, value ?? 0)}%` }} />
@@ -313,7 +313,7 @@ function ReportCard({
   const youConfirmed = extraWitnesses !== undefined;
 
   return (
-    <article className="space-y-3 rounded-2xl border border-line bg-surface p-6">
+    <article className="space-y-3 rounded-xl border border-line bg-surface p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {r.kind === 'PROBLEM' ? (
@@ -321,7 +321,7 @@ function ReportCard({
               <AlertTriangle className="h-3 w-3" aria-hidden="true" /> {t.problem}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-bold text-navy">
+            <span className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-bold text-accent">
               <ClipboardCheck className="h-3 w-3" aria-hidden="true" /> {t.check}
             </span>
           )}
@@ -352,7 +352,7 @@ function ReportCard({
         </span>
         {r.distance && (
           <span className="inline-flex items-center gap-1 text-ink-muted">
-            <MapPin className="h-3.5 w-3.5 text-navy" aria-hidden="true" /> {t.distance[r.distance]}
+            <MapPin className="h-3.5 w-3.5 text-accent" aria-hidden="true" /> {t.distance[r.distance]}
           </span>
         )}
         {r.workersSeen !== null && (
@@ -381,7 +381,7 @@ function ReportCard({
               href={p.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="block overflow-hidden rounded-xl border border-line transition-colors hover:border-navy"
+              className="block overflow-hidden rounded-xl border border-line transition-colors hover:border-accent"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -408,7 +408,7 @@ function ReportCard({
             onClick={onSawToo}
             disabled={youConfirmed}
             className={`press inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors ${
-              youConfirmed ? 'cursor-default border-navy-200 bg-navy-50 text-navy' : 'border-line bg-surface text-ink hover:border-amber hover:bg-amber-50'
+              youConfirmed ? 'cursor-default border-accent-200 bg-accent-50 text-accent' : 'border-line-strong bg-surface text-ink hover:bg-sunken'
             }`}
           >
             <Users className="h-4 w-4" aria-hidden="true" />

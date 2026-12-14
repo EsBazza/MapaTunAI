@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo, JetBrains_Mono, Public_Sans } from 'next/font/google';
+import { Public_Sans } from 'next/font/google';
 import './globals.css';
 import { QueryProvider } from '@/lib/query-client';
 import { Header } from '@/components/header';
@@ -11,29 +11,15 @@ const publicSans = Public_Sans({
   display: 'swap',
 });
 
-// Only body text is needed on every page, so only Public Sans is preloaded.
-// Archivo (headings) and JetBrains Mono (labels) load when a page uses them.
-const archivo = Archivo({
-  subsets: ['latin'],
-  variable: '--font-archivo',
-  display: 'swap',
-  preload: false,
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-jetbrains-mono',
-  display: 'swap',
-  preload: false,
-});
-
 export const metadata: Metadata = {
-  title: "MAPATUNAI: Mapping What's Real — Exposing Ghost Projects Across the Philippines",
-  description: "MAPATUNAI: Mapping What's Real — Exposing Ghost Projects Across the Philippines. Track, investigate, and verify public infrastructure contracts with citizen truth and satellite proof.",
+  title: "MapaTunAI: Mapping what's real",
+  description:
+    "Every DPWH public works contract in the Philippines, checked against satellite photos and reports from people who live near the site.",
 };
 
 export const viewport: Viewport = {
-  themeColor: '#011438',
+  themeColor: '#ffffff',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -42,11 +28,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${publicSans.variable} ${archivo.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-canvas text-ink antialiased overflow-x-hidden">
+    <html lang="en" className={publicSans.variable}>
+      <body className="min-h-dvh bg-canvas text-ink antialiased overflow-x-hidden">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-amber focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-navy-950"
+          className="fixed left-4 top-4 z-[100] -translate-y-[200%] rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-white transition-transform focus:translate-y-0"
         >
           Skip to content
         </a>

@@ -17,7 +17,7 @@ export default function LangToggle({ lang, onChange }: { lang: SummaryLang; onCh
           type="button"
           aria-pressed={lang === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-9 rounded-full px-4 font-medium transition-colors duration-150 ${
+          className={`min-h-10 rounded-full px-4 font-medium transition-colors duration-150 ${
             lang === o.value ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted hover:text-ink'
           }`}
         >

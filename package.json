@@ -15,7 +15,9 @@
     "test:watch": "vitest",
     "db:migrate": "prisma migrate deploy",
     "db:status": "prisma migrate status",
-    "db:verify-copy": "tsx --env-file=.env scripts/verify-migration.ts SUPABASE_DIRECT_URL DIRECT_URL"
+    "db:verify-copy": "tsx --env-file=.env scripts/verify-migration.ts SUPABASE_DIRECT_URL DIRECT_URL",
+    "test:e2e": "playwright test",
+    "test:e2e:shots": "playwright test e2e/screens.spec.ts"
   },
   "prisma": {
     "seed": "tsx scripts/seed-all.ts"
@@ -51,6 +53,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.10",

@@ -75,6 +75,8 @@ export interface PointsFile {
   budgetUnit: number;
   /** Projects left out because they have no exact pin */
   unpinned?: number;
+  /** Names come in slices of this many (names/<n>.json); absent in older files (one names.json). */
+  nameShard?: number;
   metadata: PointsMetadata;
   cats: string[];
   i: string[];
@@ -112,7 +114,7 @@ export interface SidebarPoint {
 }
 
 export type WorkerRequest =
-  | { type: 'load'; pointsUrl: string; namesUrl: string }
+  | { type: 'load'; pointsUrl: string; namesUrl: string; namesBase: string }
   | { type: 'getClusters'; id: number; bbox: [number, number, number, number]; zoom: number }
   | { type: 'filter'; id: number; filters: WorkerFilters }
   | { type: 'list'; id: number; limit: number }

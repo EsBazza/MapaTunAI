@@ -34,6 +34,11 @@ const PLACEHOLDER_LAT = 14.5995;
 let unlocatedCount = 0;
 
 let master: PointFeature[] = [];
+/** Pins by their position in points.json (k), for attaching names. */
+let byK: (PointFeature | undefined)[] = [];
+let nameShard = 0;
+let namesBase = '';
+const shardLoads = new Map<number, Promise<boolean>>();
 let current: PointFeature[] = [];
 let metadata: PointsMetadata | null = null;
 let index: Supercluster<PointProps, ClusterProps> | null = null;
@@ -177,13 +182,15 @@ function toSidebarPoint(feat: PointFeature, distanceKm?: number): SidebarPoint {
   };
 }
 
-function listPoints(limit: number): { total: number; items: SidebarPoint[] } {
+async function listPoints(limit: number): Promise<{ total: number; items: SidebarPoint[] }> {
   const sorted = [...current].sort((a, b) => {
     // Problems first, then biggest budget
     if (b.properties.risk !== a.properties.risk) return b.properties.risk - a.properties.risk;
     return b.properties.b - a.properties.b;
   });
-  return { total: current.length, items: sorted.slice(0, limit).map((f) => toSidebarPoint(f)) };
+  const top = sorted.slice(0, limit);
+  await ensureNames(top);
+  return { total: current.length, items: top.map((f) => toSidebarPoint(f)) };
 }
 
 function haversineKm(lng1: number, lat1: number, lng2: number, lat2: number): number {
@@ -194,7 +201,7 @@ function haversineKm(lng1: number, lat1: number, lng2: number, lat2: number): nu
   return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-function nearPoints(center: [number, number], radiusKm: number, limit: number) {
+async function nearPoints(center: [number, number], radiusKm: number, limit: number) {
   const [lng, lat] = center;
   const dLat = radiusKm / 110.574;
   const dLng = radiusKm / (111.32 * Math.cos((lat * Math.PI) / 180));
@@ -206,10 +213,13 @@ function nearPoints(center: [number, number], radiusKm: number, limit: number) {
     if (d <= radiusKm) hits.push({ feat, d });
   }
   hits.sort((a, b) => a.d - b.d);
-  return { total: hits.length, items: hits.slice(0, limit).map((h) => toSidebarPoint(h.feat, h.d)) };
+  const top = hits.slice(0, limit);
+  await ensureNames(top.map((h) => h.feat));
+  return { total: hits.length, items: top.map((h) => toSidebarPoint(h.feat, h.d)) };
 }
 
-async function loadNames(url: string) {
+/** Older data files: every name in one names.json, loaded after the pins. */
+async function loadAllNames(url: string) {
   try {
     const res = await fetch(url);
     if (!res.ok) return;
@@ -222,6 +232,42 @@ async function loadNames(url: string) {
   } catch (err) {
     console.warn('Project names could not be loaded:', err);
   }
+}
+
+/** Fetches one slice of names (once) and attaches them. Resolves true when names were added. */
+function loadShard(shard: number): Promise<boolean> {
+  let load = shardLoads.get(shard);
+  if (!load) {
+    load = fetch(`${namesBase}/${shard}.json`)
+      .then((res) => (res.ok ? (res.json() as Promise<string[]>) : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((names) => {
+        const start = shard * nameShard;
+        names.forEach((name, j) => {
+          const feat = byK[start + j];
+          if (feat && name) feat.properties.n = name;
+        });
+        return true;
+      })
+      .catch((err) => {
+        console.warn(`Project names (slice ${shard}) could not be loaded:`, err);
+        shardLoads.delete(shard); // let a later view try again
+        return false;
+      });
+    shardLoads.set(shard, load);
+  }
+  return load;
+}
+
+/** Makes sure these pins have their names. With one names.json this is a no-op. */
+async function ensureNames(feats: PointFeature[]): Promise<boolean> {
+  if (!nameShard) return false;
+  const shards = new Set<number>();
+  for (const feat of feats) {
+    if (!feat.properties.n) shards.add(Math.floor(feat.properties.k / nameShard));
+  }
+  if (!shards.size) return false;
+  const results = await Promise.all([...shards].map(loadShard));
+  return results.some(Boolean);
 }
 
 function post(message: WorkerResponse) {
@@ -239,6 +285,10 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
         const file = (await res.json()) as PointsFile;
         metadata = file.metadata;
         master = decode(file);
+        byK = [];
+        for (const feat of master) byK[feat.properties.k] = feat;
+        nameShard = file.nameShard ?? 0;
+        namesBase = msg.namesBase;
         current = master;
         buildIndex(current);
         post({
@@ -248,7 +298,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
           metadata,
           provinceCounts: provinceCounts(master),
         });
-        void loadNames(msg.namesUrl);
+        if (!nameShard) void loadAllNames(msg.namesUrl);
       } catch (err) {
         post({ type: 'error', message: `Could not load project pins (${(err as Error).message})` });
       }
@@ -258,6 +308,12 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     case 'getClusters': {
       const data = index ? index.getClusters(msg.bbox, Math.floor(msg.zoom)) : [];
       post({ type: 'result', id: msg.id, data });
+      // Single pins on screen need their names for popups: fetch those slices, then ask for a redraw.
+      const pins = data.filter((d) => !('cluster' in d.properties && d.properties.cluster)) as PointFeature[];
+      if (pins.length && pins.length <= 4000) {
+        const pinFeats = pins.map((p) => byK[p.properties.k]).filter((f): f is PointFeature => !!f);
+        void ensureNames(pinFeats).then((added) => added && post({ type: 'namesReady' }));
+      }
       return;
     }
 
@@ -268,7 +324,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     }
 
     case 'list': {
-      post({ type: 'result', id: msg.id, data: listPoints(msg.limit) });
+      post({ type: 'result', id: msg.id, data: await listPoints(msg.limit) });
       return;
     }
 
@@ -284,7 +340,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     }
 
     case 'near': {
-      post({ type: 'result', id: msg.id, data: nearPoints(msg.center, msg.radiusKm, msg.limit) });
+      post({ type: 'result', id: msg.id, data: await nearPoints(msg.center, msg.radiusKm, msg.limit) });
       return;
     }
 

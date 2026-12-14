@@ -2,29 +2,23 @@
 
 import { usePathname } from 'next/navigation';
 
+/**
+ * The map fills the screen under the header; every other page owns its own
+ * width and padding so headers and bands can run edge to edge.
+ */
 export function MainLayoutWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isFullscreenRoute = pathname === '/map';
-  const isFullWidthPage = pathname === '/' || pathname === '/contractors';
 
-  if (isFullscreenRoute) {
+  if (pathname === '/map') {
     return (
-      <main id="main-content" className="w-full h-[calc(100dvh-4rem)] overflow-hidden p-0 m-0">
-        {children}
-      </main>
-    );
-  }
-
-  if (isFullWidthPage) {
-    return (
-      <main id="main-content" className="w-full p-0 m-0 overflow-x-hidden bg-canvas">
+      <main id="main-content" className="h-[calc(100dvh-var(--header-total))] w-full overflow-hidden">
         {children}
       </main>
     );
   }
 
   return (
-    <main id="main-content" className="w-full px-4 sm:px-8 py-8 min-h-[calc(100dvh-4rem)] bg-canvas">
+    <main id="main-content" className="w-full overflow-x-clip">
       {children}
     </main>
   );

@@ -29,8 +29,8 @@ interface DetailsStepProps {
 }
 
 const chip = (active: boolean) =>
-  `min-h-11 rounded-full border px-4 text-sm font-medium transition-colors ${
-    active ? 'border-navy bg-navy text-white' : 'border-line bg-surface text-ink hover:border-navy'
+  `min-h-11 rounded-lg border px-4 text-sm font-medium transition-colors ${
+    active ? 'border-accent bg-accent text-white' : 'border-line-strong bg-surface text-ink hover:border-accent'
   }`;
 
 export default function DetailsStep({ t, lang, value, onChange }: DetailsStepProps) {
@@ -61,10 +61,10 @@ export default function DetailsStep({ t, lang, value, onChange }: DetailsStepPro
               aria-pressed={value.kind === kind}
               onClick={() => switchKind(kind)}
               className={`flex flex-col items-start gap-1 rounded-xl border-2 p-3 text-left transition-colors ${
-                value.kind === kind ? 'border-navy bg-navy-50' : 'border-line bg-surface hover:border-navy-300'
+                value.kind === kind ? 'border-accent bg-accent-50' : 'border-line-strong bg-surface hover:border-accent-200'
               }`}
             >
-              <Icon className={`h-5 w-5 ${kind === 'PROBLEM' ? 'text-signal' : 'text-navy'}`} aria-hidden="true" />
+              <Icon className={`h-5 w-5 ${kind === 'PROBLEM' ? 'text-signal' : 'text-accent'}`} aria-hidden="true" />
               <span className="text-sm font-bold text-ink">{label}</span>
               <span className="text-xs text-ink-muted">{hint}</span>
             </button>
@@ -125,7 +125,7 @@ export default function DetailsStep({ t, lang, value, onChange }: DetailsStepPro
             type="checkbox"
             checked={value.progressEstimate !== null}
             onChange={(e) => set({ progressEstimate: e.target.checked ? 50 : null })}
-            className="h-5 w-5 accent-navy"
+            className="h-5 w-5 accent-accent"
           />
           {t.progressToggle}
         </label>
@@ -139,7 +139,7 @@ export default function DetailsStep({ t, lang, value, onChange }: DetailsStepPro
               value={value.progressEstimate}
               onChange={(e) => set({ progressEstimate: Number(e.target.value) })}
               aria-label={t.progressLabel(value.progressEstimate)}
-              className="w-full accent-navy"
+              className="w-full accent-accent"
             />
             <p className="tabular text-sm text-ink-muted">{t.progressLabel(value.progressEstimate)}</p>
           </div>
@@ -178,7 +178,7 @@ export default function DetailsStep({ t, lang, value, onChange }: DetailsStepPro
           value={value.comment}
           onChange={(e) => set({ comment: e.target.value })}
           placeholder={t.commentPlaceholder}
-          className="mt-2 w-full rounded-xl border border-line bg-surface p-3 text-base text-ink focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20"
+          className="mt-2 w-full rounded-xl border border-line bg-surface p-3 text-base text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
         <p id="rf-comment-count" className="tabular flex justify-between text-xs text-ink-subtle">
           <span>{len > 0 && len < COMMENT_MIN ? t.commentTooShort(COMMENT_MIN) : ''}</span>

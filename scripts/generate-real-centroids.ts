@@ -251,7 +251,8 @@ async function main() {
     list.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  const brgyOutFile = path.join(geoDir, 'city_barangays.json');
+  // Script-only data: kept out of public/ so it is not deployed as a static file.
+  const brgyOutFile = path.join(process.cwd(), 'data', 'geo', 'city_barangays.json');
   fs.writeFileSync(brgyOutFile, JSON.stringify(cityBarangays));
   const bStats = fs.statSync(brgyOutFile);
   console.log(`  📁 Wrote city_barangays.json — Size: ${(bStats.size / 1024 / 1024).toFixed(2)} MB`);

@@ -40,6 +40,7 @@ interface PhotosStepProps {
 
 export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos, onError }: PhotosStepProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
 
   // Free preview URLs when the step goes away.
   const photosRef = useRef(photos);
@@ -112,7 +113,7 @@ export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p.previewUrl} alt="" className="h-full w-full object-cover" />
             {p.status === 'uploading' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-navy-950/60 text-xs font-semibold text-white">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/60 text-xs font-semibold text-white">
                 <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                 <span>{t.uploading(p.progress)}</span>
                 <div className="h-1 w-3/4 overflow-hidden rounded-full bg-white/30">
@@ -136,7 +137,7 @@ export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos
               type="button"
               onClick={() => remove(p)}
               aria-label={t.remove}
-              className="absolute right-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black"
+              className="absolute right-1 top-1 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -148,7 +149,7 @@ export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line bg-surface text-sm font-semibold text-navy transition-colors hover:border-navy hover:bg-navy-50"
+              className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line bg-surface text-sm font-semibold text-accent transition-colors hover:border-accent hover:bg-accent-50"
             >
               <Camera className="h-6 w-6" aria-hidden="true" />
               <span>{photos.length === 0 ? t.takePhoto : t.addPhoto}</span>
@@ -160,6 +161,30 @@ export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos
         )}
       </ul>
 
+      {photos.length < MAX_PHOTOS && (
+        // Phones: a direct way to the rear camera, next to the picker above.
+        <button
+          type="button"
+          onClick={() => cameraRef.current?.click()}
+          className="hidden min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-sunken pointer-coarse:inline-flex"
+        >
+          <Camera className="h-4 w-4 text-accent" aria-hidden="true" /> {t.openCamera}
+        </button>
+      )}
+
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          addFiles(e.target.files);
+          e.target.value = '';
+        }}
+      />
       <input
         ref={inputRef}
         type="file"
