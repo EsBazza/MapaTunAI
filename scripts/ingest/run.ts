@@ -21,7 +21,6 @@ import { loadLocationContext } from '../../src/lib/location/context';
 import { normalizeDpwhItem, type DpwhListItem, type NormalizedProject } from '../../src/lib/ingest/normalize';
 import { planBatch, readStored, writeRows, type TrackedChanges } from '../../src/lib/ingest/upsert';
 import { recomputeFlags } from '../../src/lib/ingest/flags';
-import { refreshLegacyContractors } from '../../src/lib/ingest/legacy-contractors';
 import { rebuildContractorEntities } from '../../src/lib/ingest/contractor-entities';
 import { computeAreaStats, writeAreaStats } from '../../src/lib/ingest/area-stats';
 import { writeSnapshots } from '../../src/lib/ingest/snapshots';
@@ -148,8 +147,6 @@ async function main() {
     const flags = await recomputeFlags(prisma, { apply: APPLY });
     log(`Warning signs: ${flags.changes.length.toLocaleString()} projects ${APPLY ? 'changed' : 'would change'}.`);
     console.table(flags.totals.map((t) => ({ ...t, change: t.recomputed - t.stored })));
-    const legacy = await refreshLegacyContractors(prisma, { apply: APPLY });
-    log(`Contractor list (old table): ${legacy.changed.toLocaleString()} of ${legacy.rows.toLocaleString()} rows ${APPLY ? 'updated' : 'would update'}.`);
 
     // 4. Contractor companies
     if (pipeline) {

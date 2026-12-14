@@ -180,6 +180,7 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
   };
 
   const contractorName = cleanContractorName(project.contractorRaw || 'Unknown contractor');
+  const companies = (project.contractors ?? []).map((pc) => pc.contractor);
   const hasPayment = paymentRecorded(project.amountPaid);
   const paidPct = hasPayment && project.budgetPHP > 0 ? Math.round((project.amountPaid / project.budgetPHP) * 100) : null;
   const flags = getFlags(project);
@@ -232,13 +233,27 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
                 {project.name}
               </h1>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-sm text-ink-muted">
-                <Link
-                  href={`/contractors?q=${encodeURIComponent(contractorName)}`}
-                  className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-accent hover:underline"
-                >
-                  <Building2 className="size-4 shrink-0" aria-hidden="true" />
-                  {contractorName}
-                </Link>
+                {companies.length > 0 ? (
+                  <span className="inline-flex min-h-10 flex-wrap items-center gap-x-1.5">
+                    <Building2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                    {companies.map((c, i) => (
+                      <span key={c.id}>
+                        {i > 0 && <span className="text-ink-muted"> and </span>}
+                        <Link href={`/contractors/${encodeURIComponent(c.id)}`} className="font-semibold text-accent hover:underline">
+                          {c.name}
+                        </Link>
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  <Link
+                    href={`/contractors?q=${encodeURIComponent(contractorName)}`}
+                    className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-accent hover:underline"
+                  >
+                    <Building2 className="size-4 shrink-0" aria-hidden="true" />
+                    {contractorName}
+                  </Link>
+                )}
                 <span>
                   {project.startDate ? formatDate(project.startDate) : 'No start date in the record'}
                   {project.startDate && (

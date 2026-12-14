@@ -128,6 +128,8 @@ export function useProjects(params: ProjectsParams) {
 
 export interface ProjectDetailData extends ProjectWithRelations {
   riskScore: number;
+  /** Companies in the contractor field, lead first (ProjectContractor). */
+  contractors?: Array<{ contractor: { id: string; name: string } }>;
   location?: ProjectLocation;
   rawName?: string;
   avgRating?: number;
@@ -171,11 +173,12 @@ export function useProject(id: string, initialData?: ProjectDetailData) {
 export interface ContractorItem {
   id: string;
   name: string;
+  revoked: boolean;
   totalContracts: number;
   totalValuePHP: number;
   avgProgress: number;
-  overdueCount: number;
   terminatedCount: number;
+  neverStartedCount: number;
 }
 
 export interface ContractorListResponse {

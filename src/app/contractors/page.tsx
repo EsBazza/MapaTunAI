@@ -1,15 +1,14 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronRight, Search as SearchIcon, Users } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
 import { Button, EmptyState, ErrorState, SegmentedControl, selectClass } from '@/components/ui';
 import { formatCurrency } from '@/lib/format';
-import ContractorSheet from './components/ContractorSheet';
 import type {
-  Contractor,
   ContractorListResponse,
   ContractorSortField,
   RiskFilter,
@@ -29,6 +28,7 @@ const SORT_OPTIONS: Array<{ value: ContractorSortField; label: string }> = [
   { value: 'totalValuePHP', label: 'Most money won' },
   { value: 'totalContracts', label: 'Most projects' },
   { value: 'terminatedCount', label: 'Most cancelled contracts' },
+  { value: 'neverStartedCount', label: 'Most not started' },
   { value: 'avgProgress', label: 'Highest average work done' },
 ];
 
@@ -53,7 +53,6 @@ function ContractorsContent() {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [filterRisk, setFilterRisk] = useState<RiskFilter>('all');
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<Contractor | null>(null);
 
   // ?q= seeds the search on arrival (e.g. from a project page link); after that,
   // keep the URL in sync with the debounced search so it can be shared.
@@ -94,8 +93,6 @@ function ContractorsContent() {
     setPage(1);
   };
 
-  const closeSheet = useCallback(() => setSelected(null), []);
-
   return (
     <div className="bg-canvas">
       <header className="border-b border-line bg-surface">
@@ -104,6 +101,7 @@ function ContractorsContent() {
             <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Contractors</h1>
             <p className="mt-1 max-w-2xl text-base text-ink-muted">
               Which companies won DPWH contracts, how much they were given, and how many of their contracts were cancelled.
+              Joint ventures count for each partner.
             </p>
           </div>
           <div className="relative">
@@ -117,7 +115,7 @@ function ContractorsContent() {
                 setSearchTerm(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search a contractor name"
+              placeholder="Company name, former name or PCAB licence"
               aria-label="Search contractors"
               className="min-h-12 w-full rounded-lg border border-line-strong bg-surface pl-10 pr-4 text-base text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
             />
@@ -191,9 +189,8 @@ function ContractorsContent() {
                   const risk = getContractorRisk(c);
                   return (
                     <li key={c.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelected(c)}
+                      <Link
+                        href={`/contractors/${encodeURIComponent(c.id)}`}
                         className="group flex w-full items-start gap-3 px-4 py-4 text-left transition-colors duration-150 hover:bg-canvas focus-visible:bg-canvas sm:gap-4 sm:px-5"
                       >
                         <span className="tabular w-7 shrink-0 pt-0.5 text-right text-sm text-ink-subtle">
@@ -210,16 +207,24 @@ function ContractorsContent() {
                             </span>
                             <span className="tabular">{Math.round(c.avgProgress || 0)}% average work done</span>
                           </span>
-                          {risk === 'cancelled' && (
+                          {(risk === 'cancelled' || c.neverStartedCount > 0 || c.revoked) && (
                             <span className="flex flex-wrap gap-1.5 pt-1 text-xs font-medium">
-                              <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">
-                                {c.terminatedCount.toLocaleString('en-PH')} cancelled
-                              </span>
+                              {c.revoked && <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">Licence marked revoked</span>}
+                              {risk === 'cancelled' && (
+                                <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">
+                                  {c.terminatedCount.toLocaleString('en-PH')} cancelled
+                                </span>
+                              )}
+                              {c.neverStartedCount > 0 && (
+                                <span className="rounded-full bg-amber/15 px-2 py-0.5 text-amber-ink">
+                                  {c.neverStartedCount.toLocaleString('en-PH')} not started
+                                </span>
+                              )}
                             </span>
                           )}
                         </span>
                         <ChevronRight className="mt-1 size-4 shrink-0 text-ink-subtle group-hover:text-accent" aria-hidden="true" />
-                      </button>
+                      </Link>
                     </li>
                   );
                 })}
@@ -243,7 +248,6 @@ function ContractorsContent() {
         <p className="text-xs text-ink-subtle">Based on DPWH records. A late or cancelled project is not by itself a finding of wrongdoing.</p>
       </div>
 
-      <ContractorSheet contractor={selected} onClose={closeSheet} />
       <SiteFooter className="mt-10" />
     </div>
   );

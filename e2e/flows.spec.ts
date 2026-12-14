@@ -1,4 +1,4 @@
-import { test, expect, settle, EXACT_PROJECT } from './fixtures';
+import { test, expect, settle, EXACT_PROJECT, CONTRACTOR } from './fixtures';
 
 /**
  * The main things people do, on phones and desktop. Every write is blocked or
@@ -236,16 +236,26 @@ test.describe('search and contractors', () => {
     await expect(page).toHaveURL(new RegExp(`/projects/${EXACT_PROJECT}$`), { timeout: 15_000 });
   });
 
-  test('a contractor opens in a sheet and Escape closes it', async ({ page }) => {
-    await page.goto('/contractors');
-    const first = page.locator('ol button').first();
-    await expect(first).toBeVisible({ timeout: 15_000 });
-    await first.click();
-    const sheet = page.getByRole('dialog');
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByText(/Their projects/)).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(sheet).toBeHidden();
+  test('a contractor opens their page, and its counts match the list', async ({ page }) => {
+    await page.goto('/contractors?q=newbig');
+    const row = page.getByRole('link', { name: /NEWBIG FOUR J CONSTRUCTION/ });
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    const listed = Number((await row.textContent())!.match(/([\d,]+) projects?/)![1].replace(/,/g, ''));
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`/contractors/${CONTRACTOR}$`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/NEWBIG FOUR J CONSTRUCTION/);
+    await expect(page.getByRole('heading', { name: `Their projects (${listed.toLocaleString('en-PH')})` })).toBeVisible();
+
+    // Filtering their projects to the cancelled ones lists exactly the cancelled count.
+    const cancelled = await page.locator('dt', { hasText: /^Cancelled$/ }).locator('xpath=..').locator('dd').first().textContent();
+    await page.getByRole('radiogroup', { name: 'Show projects' }).getByText('Cancelled').click();
+    await expect(page.locator('section[aria-labelledby="their-projects"] ul > li')).toHaveCount(Number(cancelled));
+  });
+
+  test('the project page links to its contractor', async ({ page }) => {
+    await page.goto(`/projects/${EXACT_PROJECT}`);
+    await page.getByRole('link', { name: /NEWBIG FOUR J CONSTRUCTION/ }).first().click();
+    await expect(page).toHaveURL(new RegExp(`/contractors/${CONTRACTOR}$`), { timeout: 15_000 });
   });
 
   test('old region links open the map', async ({ page }) => {

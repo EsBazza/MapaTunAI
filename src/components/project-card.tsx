@@ -65,12 +65,12 @@ export function ProjectRow({ project }: { project: ProjectWithRelations }) {
   );
 }
 
-/** One contractor in a results list; opens their projects on the contractors page. */
+/** One contractor in a results list; opens their page. */
 export function ContractorRow({ contractor: c }: { contractor: ContractorItem }) {
   return (
     <li>
       <Link
-        href={`/contractors?q=${encodeURIComponent(c.name)}`}
+        href={`/contractors/${encodeURIComponent(c.id)}`}
         className="group flex items-start gap-3 px-4 py-4 transition-colors duration-150 hover:bg-canvas focus-visible:bg-canvas sm:px-5"
       >
         <div className="min-w-0 flex-1 space-y-1">
@@ -83,9 +83,12 @@ export function ContractorRow({ contractor: c }: { contractor: ContractorItem })
             <span className="tabular">{Math.round(c.avgProgress || 0)}% average work done</span>
           </p>
           {/* Late counts need target dates DPWH doesn't publish yet; only cancellations are shown. */}
-          {c.terminatedCount > 0 && (
+          {(c.terminatedCount > 0 || c.revoked) && (
             <p className="flex flex-wrap gap-1.5 pt-1 text-xs font-medium">
-              <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">{c.terminatedCount.toLocaleString('en-PH')} cancelled</span>
+              {c.revoked && <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">Licence marked revoked</span>}
+              {c.terminatedCount > 0 && (
+                <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">{c.terminatedCount.toLocaleString('en-PH')} cancelled</span>
+              )}
             </p>
           )}
         </div>

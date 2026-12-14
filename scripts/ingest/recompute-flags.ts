@@ -1,7 +1,7 @@
 /**
- * Recomputes every project's warning signs (src/lib/ingest/flags.ts), then the
- * old contractor totals (src/lib/ingest/legacy-contractors.ts). The nightly
- * sync does the same; this runs it on its own.
+ * Recomputes every project's warning signs (src/lib/ingest/flags.ts). The nightly
+ * sync does the same; this runs it on its own. Company totals that count flags
+ * (ContractorEntity.neverStartedCount) follow at the next import.
  *
  * Older imports wrote their own flags: for example "past deadline" was set on
  * exactly the cancelled contracts, which made every contractor's late count
@@ -12,7 +12,6 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { recomputeFlags } from '../../src/lib/ingest/flags';
-import { refreshLegacyContractors } from '../../src/lib/ingest/legacy-contractors';
 
 const APPLY = process.argv.includes('--apply');
 const prisma = new PrismaClient();
@@ -27,11 +26,6 @@ async function main() {
   console.table(flags.totals.map((t) => ({ ...t, change: t.recomputed - t.stored })));
   console.log(`${flags.changes.length.toLocaleString()} projects ${APPLY ? 'changed' : 'would change'}.`);
 
-  const c = await refreshLegacyContractors(prisma, { apply: APPLY });
-  console.log(
-    `\nContractors: ${c.rows.toLocaleString()} rows, ${c.changed.toLocaleString()} ${APPLY ? 'changed' : 'would change'} ` +
-      `(${c.countChanged.toLocaleString()} with a different project count), ${c.unmatched.toLocaleString()} match no project by name and stay as they are.`,
-  );
   if (APPLY) console.log('\nDone. Regenerate the map data next: npm run generate:map');
 }
 

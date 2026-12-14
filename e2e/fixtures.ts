@@ -2,6 +2,8 @@ import { test as base, expect, type BrowserContext, type Page } from '@playwrigh
 
 /** A project with an exact GPS pin (Sta. Maria, Bulacan). */
 export const EXACT_PROJECT = '24CD0103';
+/** Its contractor: has partners, cancelled and not-started projects, and a bidder list. */
+export const CONTRACTOR = 'pcab-15104';
 /** A project whose location is not confirmed (no exact pin). */
 export const UNCONFIRMED_PROJECT = '18Z00004';
 
@@ -10,6 +12,7 @@ export const ROUTES = [
   { name: 'map', path: '/map' },
   { name: 'search', path: '/search?q=bridge' },
   { name: 'contractors', path: '/contractors' },
+  { name: 'contractor', path: `/contractors/${CONTRACTOR}` },
   { name: 'data', path: '/data' },
   { name: 'project-exact', path: `/projects/${EXACT_PROJECT}` },
   { name: 'project-unconfirmed', path: `/projects/${UNCONFIRMED_PROJECT}` },

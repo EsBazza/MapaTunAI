@@ -12,6 +12,8 @@ const PROJECT_INCLUDE = {
   resolvedProvince: LOCATION_SELECT.resolvedProvince,
   resolvedRegion: LOCATION_SELECT.resolvedRegion,
   contractDocument: { include: { engineerSignature: true } },
+  // The companies behind the contractor field, lead first, for links to their pages.
+  contractors: { orderBy: { position: 'asc' }, select: { contractor: { select: { id: true, name: true } } } },
   // Only for the risk score; stripped from the result (reports have their own endpoint).
   citizenReports: RISK_REPORT_QUERY,
 } satisfies Prisma.ProjectInclude;

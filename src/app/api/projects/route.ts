@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { legacyProvince, projectLocation, LOCATION_SELECT } from '@/lib/location';
 import type { LocationQuality, Prisma } from '@prisma/client';
-import { parseContractors, cleanContractorName } from '@/lib/format';
+import { CONTRACTOR_ID } from '@/lib/contractors';
 import { parsePagination } from '@/lib/api';
 import { supportedFlags } from '@/lib/anomaly-flags';
 import { parseQuery, type ParsedQuery } from '@/lib/search/parse';
@@ -48,45 +48,17 @@ export async function GET(request: NextRequest) {
     const q = searchParams.get('q') ?? searchParams.get('search');
 
     const contractor = searchParams.get('contractor');
-    const contractorExact = searchParams.get('contractorExact')?.trim();
-
-    // Exact contractor match (used by the contractor projects drawer).
-    // `contractorRaw` can hold joint ventures and ID suffixes, e.g.
-    // "ABC BUILDERS (123) / XYZ CORP (456)", so a plain `contains` would also
-    // match "ABC BUILDERS 2". Narrow with `contains`, then keep only rows where
-    // one of the parsed contractor names is exactly the requested name.
-    if (contractorExact) {
-      // Contractor names in the list keep their ID suffix ("NAME (17267)"), but the
-      // parsed project names don't, so strip it from the search term too.
-      const cleanName = cleanContractorName(contractorExact);
-      const target = cleanName.toUpperCase();
-      const candidates = await prisma.project.findMany({
-        where: { contractorRaw: { contains: cleanName, mode: 'insensitive' } },
-        include: LOCATION_INCLUDE,
-        orderBy: [{ startDate: 'desc' }, { id: 'asc' }],
-        take: 2000,
-      });
-      const matches = candidates.filter((p: { contractorRaw: string }) =>
-        parseContractors(p.contractorRaw).some((n) => n.toUpperCase() === target)
-      );
-      return Response.json(
-        {
-          projects: matches.slice(skip, skip + limit).map(withLocation),
-          pagination: {
-            page,
-            limit,
-            total: matches.length,
-            totalPages: Math.max(1, Math.ceil(matches.length / limit)),
-          },
-        },
-        { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
-      );
-    }
+    // One company's projects (the contractor page), through the links each import builds.
+    const contractorId = searchParams.get('contractorId')?.trim();
 
     const where: Prisma.ProjectWhereInput = {};
 
     if (contractor) {
       where.contractorRaw = { contains: contractor, mode: 'insensitive' };
+    }
+    if (contractorId) {
+      if (!CONTRACTOR_ID.test(contractorId)) return Response.json({ error: 'Invalid contractor' }, { status: 400 });
+      where.contractors = { some: { contractorId } };
     }
 
     // The query is read into filters (place, kind of work, status, year…) plus

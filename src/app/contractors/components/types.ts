@@ -5,16 +5,21 @@
  */
 export type ContractorRisk = 'clean' | 'cancelled';
 export type RiskFilter = 'all' | ContractorRisk;
-export type ContractorSortField = 'totalValuePHP' | 'totalContracts' | 'terminatedCount' | 'avgProgress';
+export type ContractorSortField = 'totalValuePHP' | 'totalContracts' | 'terminatedCount' | 'neverStartedCount' | 'avgProgress';
 
+/** One company, as /api/contractors returns it (src/lib/contractors.ts). */
 export interface Contractor {
   id: string;
   name: string;
+  pcabId: string | null;
+  revoked: boolean;
+  aliases: string[];
   totalContracts: number;
   totalValuePHP: number;
   avgProgress: number;
-  overdueCount: number;
   terminatedCount: number;
+  neverStartedCount: number;
+  jointCount: number;
 }
 
 export interface ContractorCounts {
@@ -29,16 +34,8 @@ export interface ContractorListResponse {
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }
 
-export interface ContractorProject {
-  id: string;
-  name: string;
-  budgetPHP: number;
-  progress: number;
-  status: string;
-  province?: { name: string; region?: { name: string } | null } | null;
-}
 
-/** Must mirror RISK_WHERE in src/app/api/contractors/route.ts. */
+/** Must mirror RISK_WHERE in src/lib/contractors.ts. */
 export function getContractorRisk(c: Pick<Contractor, 'terminatedCount'>): ContractorRisk {
   return c.terminatedCount > 0 ? 'cancelled' : 'clean';
 }
