@@ -5,6 +5,10 @@ import type { LocationQuality, Prisma } from '@prisma/client';
 import { parseContractors, cleanContractorName } from '@/lib/format';
 import { parsePagination } from '@/lib/api';
 import { supportedFlags } from '@/lib/anomaly-flags';
+import { parseQuery, type ParsedQuery } from '@/lib/search/parse';
+import { getPlaceIndex } from '@/lib/search/places';
+import { categoryGroup } from '@/lib/search/categories';
+import { categoryWhere, parsedWhere } from '@/lib/search/where';
 
 const LOCATION_INCLUDE = {
   resolvedProvince: LOCATION_SELECT.resolvedProvince,
@@ -18,6 +22,15 @@ type ProjectWithLocation = Prisma.ProjectGetPayload<{ include: typeof LOCATION_I
 /** Adds `location` and fills the legacy `province` object from the saved location. */
 function withLocation(p: ProjectWithLocation) {
   return { ...supportedFlags(p), location: projectLocation(p), province: legacyProvince(p) };
+}
+
+/** What the search understood, for the chips on /search (no place lists: "san jose" alone is 10 towns). */
+function understood(parsed: ParsedQuery) {
+  return {
+    terms: parsed.terms.map((t) => ({ kind: t.kind, label: t.label, without: t.without })),
+    text: parsed.text,
+    notices: parsed.notices,
+  };
 }
 
 export async function GET(request: NextRequest) {
@@ -76,25 +89,19 @@ export async function GET(request: NextRequest) {
       where.contractorRaw = { contains: contractor, mode: 'insensitive' };
     }
 
-    if (q) {
-      const tokens = q.trim().split(/\s+/).filter(Boolean);
-      const tokenFilter = (token: string): Prisma.ProjectWhereInput => ({
-        OR: [
-          { name: { contains: token, mode: 'insensitive' } },
-          { id: { contains: token, mode: 'insensitive' } },
-          { contractorRaw: { contains: token, mode: 'insensitive' } },
-          { category: { contains: token, mode: 'insensitive' } },
-          { resolvedProvince: { is: { name: { contains: token, mode: 'insensitive' } } } },
-          { resolvedRegion: { is: { name: { contains: token, mode: 'insensitive' } } } },
-        ],
-      });
-      if (tokens.length > 0) where.AND = tokens.map(tokenFilter);
-    }
+    // The query is read into filters (place, kind of work, status, year…) plus
+    // words matched against name, contractor and contract ID: src/lib/search.
+    const parsed = q?.trim() ? parseQuery(q.trim(), await getPlaceIndex()) : null;
+    if (parsed) where.AND = parsedWhere(parsed);
 
     // Location filters use the saved location (src/lib/location), matched by exact name.
     // Approximate projects (no exact pin) are included and labelled as such.
     const empty = () =>
-      Response.json({ projects: [], pagination: { page, limit, total: 0, totalPages: 0 } });
+      Response.json({
+        projects: [],
+        pagination: { page, limit, total: 0, totalPages: 0 },
+        ...(parsed && { understood: understood(parsed) }),
+      });
     if (province) {
       const matches = await prisma.province.findMany({
         where: { name: { equals: province.trim(), mode: 'insensitive' } },
@@ -127,7 +134,9 @@ export async function GET(request: NextRequest) {
     }
 
     if (category && category !== 'All') {
-      where.category = { contains: category, mode: 'insensitive' };
+      const group = categoryGroup(category);
+      if (group) where.AND = [...((where.AND as Prisma.ProjectWhereInput[] | undefined) ?? []), categoryWhere(group)];
+      else where.category = { contains: category, mode: 'insensitive' };
     }
 
     if (flag) {
@@ -182,6 +191,7 @@ export async function GET(request: NextRequest) {
           total: resolvedTotal,
           totalPages: Math.ceil(resolvedTotal / limit),
         },
+        ...(parsed && { understood: understood(parsed) }),
       },
       {
         headers: {

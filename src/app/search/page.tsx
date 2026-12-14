@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SearchX, Search as SearchIcon, SlidersHorizontal, X } from 'lucide-react';
@@ -11,9 +11,10 @@ import { Button, EmptyState, ErrorState, SegmentedControl, Sheet, selectClass } 
 import { ContractorRow, ProjectRow, RowSkeleton } from '@/components/project-card';
 import { SiteFooter } from '@/components/site-footer';
 
-const EXAMPLES = ['Flood control', 'Bulacan', 'Bypass road', 'School building', 'Davao City'];
+// Each shows a different thing the search understands (src/lib/search/parse.ts).
+const EXAMPLES = ['Tulay Cebu', 'Flood control Bulacan', 'Hindi nasimulan', 'School building Davao', 'Malolos 2024'];
 
-const STATUSES = ['On-Going', 'Completed', 'Not Yet Started', 'Suspended', 'Terminated'];
+const STATUSES = ['On-Going', 'Completed', 'For Procurement', 'Not Yet Started', 'Terminated'];
 // Only signs the current data can show. "Paid but little work done" and "Payment
 // not yet released" need payment amounts, "Past deadline" needs target dates and
 // "No progress for 6+ months" needs activity dates; DPWH's public data has none of
@@ -94,6 +95,19 @@ function SearchContent() {
   const activeFilters = FILTER_KEYS.filter((k) => params.get(k)).length;
   const loading = projects.isLoading || contractors.isLoading;
   const failed = projects.isError && contractors.isError;
+  const understood = projects.data?.understood;
+  const terms = understood?.terms ?? [];
+  const removeTerm = (without: string) => setParams({ q: without.trim() || null }, 'push');
+  const asTyped = `"${query.replace(/"/g, '').trim()}"`;
+
+  // A contract ID and nothing else: go straight to that project.
+  const onlyProject =
+    terms.length === 1 && terms[0].kind === 'contract' && !understood?.text.length && totalProjects === 1
+      ? projects.data?.projects[0]?.id
+      : undefined;
+  useEffect(() => {
+    if (onlyProject) router.replace(`/projects/${encodeURIComponent(onlyProject)}`);
+  }, [onlyProject, router]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -217,8 +231,9 @@ function SearchContent() {
       <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-8">
         {!hasQuery && (
           <EmptyState icon={SearchIcon} title="Look up any DPWH project">
-            Search by project name, type of work, contract ID, contractor, or a town or province. Or open the map to
-            browse what is near you.
+            Mix a place, the kind of work, a year or a warning sign, in English or Filipino: &ldquo;tulay Cebu
+            2024&rdquo;, &ldquo;flood control Bulacan&rdquo;, &ldquo;hindi nasimulan&rdquo;. Or search by project
+            name, contractor or contract ID, or open the map to browse what is near you.
           </EmptyState>
         )}
 
@@ -257,6 +272,45 @@ function SearchContent() {
               />
             </div>
 
+            {(terms.length > 0 || (understood?.notices.length ?? 0) > 0) && (
+              <div className="space-y-2">
+                {terms.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm text-ink-muted">Showing</span>
+                    {terms.map((t) => (
+                      <button
+                        key={`${t.kind}-${t.label}`}
+                        type="button"
+                        onClick={() => removeTerm(t.without)}
+                        aria-label={`Remove ${t.label}`}
+                        className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-accent bg-accent-50 pl-3.5 pr-2.5 text-sm font-medium text-accent transition-colors duration-150 hover:bg-accent-100"
+                      >
+                        {t.label}
+                        <X className="size-4" aria-hidden="true" />
+                      </button>
+                    ))}
+                    {(understood?.text.length ?? 0) > 0 && (
+                      <span className="text-sm text-ink-muted">
+                        with &ldquo;{understood?.text.join(' ')}&rdquo; in the name, contractor or ID
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setParams({ q: asTyped }, 'push')}
+                      className="inline-flex min-h-10 items-center text-sm font-semibold text-accent hover:underline"
+                    >
+                      Search the words as typed
+                    </button>
+                  </div>
+                )}
+                {understood?.notices.map((n) => (
+                  <p key={n} role="note" className="rounded-lg border border-line bg-sunken px-4 py-3 text-sm leading-relaxed text-ink">
+                    {n}
+                  </p>
+                ))}
+              </div>
+            )}
+
             {showProjects && isDesktop && (
               <div className="grid grid-cols-4 gap-3 rounded-xl border border-line bg-surface p-4">{filterControls}</div>
             )}
@@ -272,10 +326,19 @@ function SearchContent() {
                 icon={SearchX}
                 title={`Nothing matches “${query}”`}
                 actions={
-                  activeFilters > 0 ? (
-                    <Button variant="secondary" onClick={() => setParams({ category: null, status: null, flag: null })}>
-                      Clear filters
-                    </Button>
+                  terms.length > 0 || activeFilters > 0 ? (
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {terms.map((t) => (
+                        <Button key={`${t.kind}-${t.label}`} variant="secondary" onClick={() => removeTerm(t.without)}>
+                          Without {t.label}
+                        </Button>
+                      ))}
+                      {activeFilters > 0 && (
+                        <Button variant="secondary" onClick={() => setParams({ category: null, status: null, flag: null })}>
+                          Clear filters
+                        </Button>
+                      )}
+                    </div>
                   ) : (
                     <Link href="/map" className="font-semibold text-accent hover:underline">
                       Browse the map instead
@@ -283,7 +346,9 @@ function SearchContent() {
                   )
                 }
               >
-                Check the spelling, use a shorter word (for example &ldquo;bridge&rdquo; or a town name), or search by contract ID.
+                {terms.length > 0
+                  ? 'Remove one of the parts we read from your search to widen it, or search the words as typed.'
+                  : 'Check the spelling, use a shorter word (for example “bridge” or a town name), or search by contract ID.'}
               </EmptyState>
             )}
 

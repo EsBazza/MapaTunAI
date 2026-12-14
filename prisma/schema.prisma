@@ -130,6 +130,11 @@ model Project {
   @@index([status])
   @@index([category])
   @@index([budgetPHP])
+  /// Trigram indexes: make "contains" search (ILIKE '%word%') fast. Need pg_trgm,
+  /// created in migration 20261215000000_search_trigram.
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Project_name_trgm_idx")
+  @@index([contractorRaw(ops: raw("gin_trgm_ops"))], type: Gin, map: "Project_contractorRaw_trgm_idx")
+  @@index([category(ops: raw("gin_trgm_ops"))], type: Gin, map: "Project_category_trgm_idx")
   @@index([flagOverdue, flagOverpaid, flagStalled, flagNeverStarted])
 }
 
@@ -144,6 +149,8 @@ model Contractor {
   overdueCount    Int                    @default(0)
   terminatedCount Int                    @default(0)
   connections     ContractorConnection[]
+
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Contractor_name_trgm_idx")
 }
 
 // ─── Contract Document & BOQ Models ─────────────────────────

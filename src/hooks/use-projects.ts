@@ -17,6 +17,13 @@ interface ProjectsParams {
   search?: string;
 }
 
+/** What /api/projects read from `q` (src/lib/search/parse.ts). */
+export interface SearchUnderstood {
+  terms: Array<{ kind: 'place' | 'category' | 'status' | 'flag' | 'year' | 'contract'; label: string; without: string }>;
+  text: string[];
+  notices: string[];
+}
+
 interface ProjectListResponse {
   projects: ProjectWithRelations[];
   pagination: {
@@ -25,6 +32,7 @@ interface ProjectListResponse {
     total: number;
     totalPages: number;
   };
+  understood?: SearchUnderstood;
 }
 
 interface ProjectWithRelations {

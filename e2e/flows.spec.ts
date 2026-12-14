@@ -35,7 +35,9 @@ test.describe('map', () => {
     test.skip(!isPhone(info.project.name), 'phone layout');
     await page.goto(MALOLOS);
     const results = page.getByRole('region', { name: 'City of Malolos' }).or(page.locator('[aria-label="City of Malolos"]'));
-    await expect(results.first()).toBeVisible({ timeout: 20_000 });
+    // The list waits for every pin. Alone that is ~3 s here, but three map pages at
+    // once (one per test worker) starve the CPU: like the test below, allow 45 s.
+    await expect(results.first()).toBeVisible({ timeout: 45_000 });
 
     await page.getByRole('button', { name: /Area and map style/ }).click();
     const sheet = page.getByRole('dialog', { name: 'Area and map style' });
@@ -203,6 +205,35 @@ test.describe('search and contractors', () => {
     }
     await expect(page).toHaveURL(/status=Completed/);
     await expect(page.getByRole('link').filter({ hasText: 'Completed' }).first()).toBeVisible();
+  });
+
+  test('search reads places and kinds of work as chips that can be removed', async ({ page }) => {
+    await page.goto('/search?q=tulay%20sa%20cebu');
+    const bridges = page.getByRole('button', { name: 'Remove Bridges' });
+    const cebu = page.getByRole('button', { name: 'Remove Cebu (province)' });
+    await expect(bridges).toBeVisible({ timeout: 15_000 });
+    await expect(cebu).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
+
+    await cebu.click();
+    await expect(page).toHaveURL(/q=tulay(\+|%20)sa$/);
+    await expect(page.getByRole('button', { name: 'Remove Bridges' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Remove Cebu/ })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Search the words as typed' }).click();
+    await expect(page).toHaveURL(/q=%22tulay(\+|%20)sa%22/);
+    await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+  });
+
+  test('says when the data cannot answer part of a search', async ({ page }) => {
+    await page.goto('/search?q=late%20bridges');
+    await expect(page.getByRole('note').filter({ hasText: 'target dates' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Remove Bridges' })).toBeVisible();
+  });
+
+  test('a contract ID goes straight to the project', async ({ page }) => {
+    await page.goto(`/search?q=${EXACT_PROJECT}`);
+    await expect(page).toHaveURL(new RegExp(`/projects/${EXACT_PROJECT}$`), { timeout: 15_000 });
   });
 
   test('a contractor opens in a sheet and Escape closes it', async ({ page }) => {
