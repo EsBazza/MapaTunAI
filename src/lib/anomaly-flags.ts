@@ -49,7 +49,7 @@ export function computeAnomalyFlags(
 ): AnomalyFlags {
   const now = Date.now();
   const status = normalizeStatus(project.status);
-  const start = new Date(project.startDate).getTime();
+  const start = project.startDate ? new Date(project.startDate).getTime() : NaN;
   const end = project.completionDate ? new Date(project.completionDate).getTime() : NaN;
 
   // Stalled: ongoing, unfinished, and no recorded activity for 180+ days.

@@ -160,7 +160,11 @@ export async function GET(request: NextRequest) {
         where,
         include: LOCATION_INCLUDE,
         // Secondary key keeps pages stable when many rows share the sort value.
-        orderBy: [{ [sortField]: sortOrder }, { id: 'asc' }],
+        // Projects with no start date (still in procurement) sort last either way.
+        orderBy: [
+          sortField === 'startDate' ? { startDate: { sort: sortOrder, nulls: 'last' } } : { [sortField]: sortOrder },
+          { id: 'asc' },
+        ],
         skip,
         take: limit,
       }),

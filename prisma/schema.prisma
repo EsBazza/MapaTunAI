@@ -65,29 +65,31 @@ model Province {
 // ─── Core Project Model ─────────────────────────────────────
 
 model Project {
-  id                 String            @id
+  id                 String              @id
   name               String
   /// The province in the DPWH record, if it maps to one. Unreliable: pages use
   /// resolvedProvinceId / resolvedRegionId instead.
   provinceId         String?
-  recordProvince     Province?         @relation("RecordProvince", fields: [provinceId], references: [id])
+  recordProvince     Province?           @relation("RecordProvince", fields: [provinceId], references: [id])
   gpsLat             Float
   gpsLng             Float
   /// The location every page should use, saved by src/lib/location/resolve.ts.
   resolvedProvinceId String?
-  resolvedProvince   Province?         @relation("ResolvedProvince", fields: [resolvedProvinceId], references: [id])
+  resolvedProvince   Province?           @relation("ResolvedProvince", fields: [resolvedProvinceId], references: [id])
   resolvedRegionId   String?
-  resolvedRegion     Region?           @relation("ResolvedRegion", fields: [resolvedRegionId], references: [id])
+  resolvedRegion     Region?             @relation("ResolvedRegion", fields: [resolvedRegionId], references: [id])
   /// 10-digit PSGC of the city or municipality; exact-pin projects only.
   resolvedCityPsgc   String?
-  locationQuality    LocationQuality   @default(UNKNOWN)
+  locationQuality    LocationQuality     @default(UNKNOWN)
   locationResolvedAt DateTime?
   /// Raw DPWH implementing office from the record, e.g. "Quezon City DEO".
   implementingOffice String?
   budgetPHP          Float
-  amountPaid         Float             @default(0)
-  progress           Float             @default(0)
-  startDate          DateTime
+  /// DPWH's public data sends 0 here for every project; 0 means "not published" (see paymentRecorded).
+  amountPaid         Float               @default(0)
+  progress           Float               @default(0)
+  /// Null when DPWH gives no start date (projects still in procurement).
+  startDate          DateTime?
   completionDate     DateTime?
   status             String
   category           String
@@ -95,24 +97,30 @@ model Project {
   sourceOfFunds      String?
   programName        String?
   infraYear          String?
-  hasSatelliteImage  Boolean           @default(false)
-  reportCount        Int               @default(0)
-  avgRating          Float             @default(0)
-  reviewCount        Int               @default(0)
-  flagStalled        Boolean           @default(false)
-  flagNeverStarted   Boolean           @default(false)
-  flagOverdue        Boolean           @default(false)
-  flagPaymentPending Boolean           @default(false)
-  flagOverpaid       Boolean           @default(false)
+  hasSatelliteImage  Boolean             @default(false)
+  reportCount        Int                 @default(0)
+  avgRating          Float               @default(0)
+  reviewCount        Int                 @default(0)
+  flagStalled        Boolean             @default(false)
+  flagNeverStarted   Boolean             @default(false)
+  flagOverdue        Boolean             @default(false)
+  flagPaymentPending Boolean             @default(false)
+  flagOverpaid       Boolean             @default(false)
   lastActivityAt     DateTime?
   aiSummary          String?
   syncSource         String?
-  isLive             Boolean           @default(false)
+  isLive             Boolean             @default(false)
   livestreamUrl      String?
   citizenReports     CitizenReport[]
   contractDocument   ContractDocument?
   newsArticles       NewsArticle[]
-  updatedAt          DateTime          @updatedAt
+  snapshots          ProjectSnapshot[]
+  contractors        ProjectContractor[]
+  /// When the nightly sync first added it. Null for projects imported before the pipeline.
+  firstSeenAt        DateTime?
+  /// Set when a complete download of DPWH's list no longer includes it; cleared when it returns.
+  missingSince       DateTime?
+  updatedAt          DateTime            @updatedAt
 
   @@index([provinceId])
   @@index([resolvedProvinceId])
@@ -356,6 +364,158 @@ model ModerationLog {
   createdAt   DateTime      @default(now())
 
   @@index([reportId, createdAt])
+}
+
+// ─── Data pipeline (scripts/ingest, .github/workflows/sync.yml) ─────────────
+
+enum SyncRunStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+/// One nightly import of DPWH's project list.
+model SyncRun {
+  id          String            @id @default(cuid())
+  source      String
+  status      SyncRunStatus     @default(RUNNING)
+  startedAt   DateTime          @default(now())
+  finishedAt  DateTime?
+  /// How many projects DPWH said it had.
+  sourceTotal Int?
+  fetched     Int               @default(0)
+  inserted    Int               @default(0)
+  changed     Int               @default(0)
+  unchanged   Int               @default(0)
+  rejected    Int               @default(0)
+  /// Projects in our data that this (complete) download did not include.
+  missing     Int               @default(0)
+  /// The first run: it saves no change history, because its differences include
+  /// clean-up of older imports, not only real changes.
+  baseline    Boolean           @default(false)
+  error       String?
+  snapshots   ProjectSnapshot[]
+
+  @@index([startedAt])
+}
+
+enum SnapshotKind {
+  NEW
+  CHANGED
+  /// Dropped out of DPWH's list.
+  MISSING
+  /// Back in DPWH's list after going missing.
+  RETURNED
+}
+
+/// A project's tracked fields after a sync that added or changed it, with the
+/// before and after values. The project history and the change feed read these.
+model ProjectSnapshot {
+  id             String       @id @default(cuid())
+  projectId      String
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  syncRunId      String
+  syncRun        SyncRun      @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+  kind           SnapshotKind
+  status         String
+  progress       Float
+  amountPaid     Float
+  budgetPHP      Float
+  startDate      DateTime?
+  completionDate DateTime?
+  /// Warning signs as a bitmask (src/lib/ingest/flags-bits.ts).
+  flags          Int
+  /// What changed: { "<field>": [before, after] }. Empty for NEW, MISSING and RETURNED.
+  changes        Json         @default("{}")
+  createdAt      DateTime     @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([syncRunId])
+  @@index([createdAt])
+}
+
+/// One company, keyed by its PCAB licence number when DPWH gives one
+/// (src/lib/ingest/contractors.ts). Joint ventures are split into members.
+model ContractorEntity {
+  id                String              @id @default(cuid())
+  /// "pcab:<number>" or "name:<normalized name>"
+  key               String              @unique
+  pcabId            String?             @unique
+  name              String
+  normName          String
+  /// DPWH marks the licence "[REVOKED]".
+  revoked           Boolean             @default(false)
+  /// Other spellings and former names seen in the records.
+  aliases           String[]
+  totalContracts    Int                 @default(0)
+  totalValuePHP     Float               @default(0)
+  avgProgress       Float               @default(0)
+  terminatedCount   Int                 @default(0)
+  neverStartedCount Int                 @default(0)
+  /// Contracts shared with another company (joint ventures).
+  jointCount        Int                 @default(0)
+  updatedAt         DateTime            @updatedAt
+  projects          ProjectContractor[]
+
+  @@index([normName])
+  @@index([totalValuePHP])
+  @@index([totalContracts])
+  @@index([terminatedCount])
+}
+
+model ProjectContractor {
+  projectId    String
+  project      Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contractorId String
+  contractor   ContractorEntity @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  /// Order in DPWH's contractor field; 0 is the lead.
+  position     Int
+
+  @@id([projectId, contractorId])
+  @@index([contractorId])
+}
+
+enum AreaLevel {
+  COUNTRY
+  REGION
+  PROVINCE
+  CITY
+}
+
+/// Precomputed totals per area, refreshed after each sync (src/lib/ingest/aggregate.ts).
+/// COUNTRY has one row ("PH") with the national totals, unplaced projects included.
+model AreaStats {
+  level        AreaLevel
+  /// Region.id, Province.id, a 10-digit city PSGC, or "PH"
+  areaId       String
+  name         String
+  parentId     String?
+  projects     Int
+  budgetPHP    Float
+  /// Projects with any warning sign that counts toward "flagged".
+  flagged      Int
+  neverStarted Int
+  terminated   Int
+  completed    Int
+  ongoing      Int
+  exactPins    Int
+  /// { "<infraYear>": { "projects": n, "budgetPHP": x } }
+  byYear       Json
+  updatedAt    DateTime  @updatedAt
+
+  @@id([level, areaId])
+  @@index([level, parentId])
+}
+
+/// Where the current map points and name slices live (public Blob URLs).
+model MapDataset {
+  id          String   @id @default(cuid())
+  pointsUrl   String
+  namesBase   String
+  count       Int
+  generatedAt DateTime @default(now())
+
+  @@index([generatedAt])
 }
 
 model SyncLog {

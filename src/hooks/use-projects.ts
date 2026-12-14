@@ -42,7 +42,8 @@ interface ProjectWithRelations {
   budgetPHP: number;
   amountPaid: number;
   progress: number;
-  startDate: string;
+  /** Null while a project is still in procurement. */
+  startDate: string | null;
   completionDate: string | null;
   status: string;
   category: string;

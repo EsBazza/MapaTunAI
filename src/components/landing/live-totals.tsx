@@ -1,15 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { StatList } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/format';
+import type { NationalStats } from '@/lib/stats';
 
-interface StatsResponse {
-  totalContracts: number;
-  totalBudget: number;
-  lastSync: string | null;
-  regions: { flaggedProjects: number }[];
-}
+type StatsResponse = NationalStats;
 
 export function useHomeStats() {
   return useQuery<StatsResponse>({
@@ -29,7 +26,7 @@ const Skeleton = () => <span className="shimmer inline-block h-8 w-28 rounded-md
 export function LiveTotals() {
   const { data, isError } = useHomeStats();
   if (isError) return null;
-  const flagged = data ? data.regions.reduce((s, r) => s + r.flaggedProjects, 0) : 0;
+  const flagged = data?.totalFlagged ?? 0;
   const share = data && data.totalContracts > 0 ? (flagged / data.totalContracts) * 100 : 0;
 
   return (
@@ -49,7 +46,10 @@ export function LiveTotals() {
         ]}
       />
       <p className="mt-2 text-xs text-ink-subtle">
-        Source: DPWH public records{data?.lastSync ? `, last updated ${formatDate(data.lastSync)}` : ''}.
+        Source: DPWH public records{data?.lastSync ? `, last updated ${formatDate(data.lastSync)}` : ''}.{' '}
+        <Link href="/data" className="text-accent underline underline-offset-2">
+          About the data
+        </Link>
       </p>
     </div>
   );

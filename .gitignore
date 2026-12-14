@@ -70,3 +70,6 @@ test-results/
 # local Claude settings (impeccable hook lives here)
 .claude/settings.local.json
 .impeccable/hook.cache.json
+
+# nightly DPWH downloads (scripts/ingest/fetch.py)
+/data/ingest/

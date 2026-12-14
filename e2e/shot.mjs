@@ -6,7 +6,7 @@ const browserType = desk || device.startsWith('Pixel') ? chromium : webkit;
 const browser = await browserType.launch();
 const ctx = await browser.newContext(desk ? { viewport: { width: 1440, height: 900 } } : devices[device]);
 const page = await ctx.newPage();
-await page.route('**/api/**', (r) => (['GET', 'HEAD'].includes(r.request().method()) ? r.fallback() : r.fulfill({ status: 503, body: '{}' })));
+await ctx.route('**/api/**', (r) => (['GET', 'HEAD'].includes(r.request().method()) ? r.fallback() : r.fulfill({ status: 503, body: '{}' })));
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

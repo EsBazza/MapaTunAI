@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 
 /** A project with an exact GPS pin (Sta. Maria, Bulacan). */
 export const EXACT_PROJECT = '24CD0103';
@@ -10,18 +10,21 @@ export const ROUTES = [
   { name: 'map', path: '/map' },
   { name: 'search', path: '/search?q=bridge' },
   { name: 'contractors', path: '/contractors' },
+  { name: 'data', path: '/data' },
   { name: 'project-exact', path: `/projects/${EXACT_PROJECT}` },
   { name: 'project-unconfirmed', path: `/projects/${UNCONFIRMED_PROJECT}` },
   { name: 'project-missing', path: '/projects/DOESNOTEXIST1' },
 ] as const;
 
 /**
- * The local dev server is wired to the production database. Every write, SMS
- * and AI call is blocked unless a test installs its own mock first (Playwright
- * runs the most recently added matching route first).
+ * The local dev server may be wired to the production database. Every write,
+ * SMS and AI call is blocked unless a test installs its own mock first
+ * (Playwright runs the most recently added matching route first, and page
+ * routes before context routes). Set on the context so popups and extra pages
+ * are covered too.
  */
-async function blockWrites(page: Page) {
-  await page.route('**/api/**', async (route) => {
+async function blockWrites(context: BrowserContext) {
+  await context.route('**/api/**', async (route) => {
     const req = route.request();
     if (req.method() === 'GET' || req.method() === 'HEAD') return route.fallback();
     return route.fulfill({
@@ -33,9 +36,9 @@ async function blockWrites(page: Page) {
 }
 
 export const test = base.extend<{ consoleErrors: string[] }>({
-  page: async ({ page }, provide) => {
-    await blockWrites(page);
-    await provide(page);
+  context: async ({ context }, provide) => {
+    await blockWrites(context);
+    await provide(context);
   },
   consoleErrors: async ({ page }, provide) => {
     const errors: string[] = [];

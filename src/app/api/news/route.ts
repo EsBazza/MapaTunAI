@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 
 /**
  * Triggers outbound news searches plus Gemini calls, so it is an internal job
- * (same Bearer CRON_SECRET as /api/cron/sync), never a public endpoint.
+ * (Bearer CRON_SECRET, like /api/revalidate), never a public endpoint.
  */
 export async function POST(request: NextRequest) {
   try {

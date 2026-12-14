@@ -233,8 +233,10 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
                   {contractorName}
                 </Link>
                 <span>
-                  {formatDate(project.startDate)} to{' '}
-                  {project.completionDate ? formatDate(project.completionDate) : 'no target date in the record'}
+                  {project.startDate ? formatDate(project.startDate) : 'No start date in the record'}
+                  {project.startDate && (
+                    <> to {project.completionDate ? formatDate(project.completionDate) : 'no target date in the record'}</>
+                  )}
                 </span>
                 <span>
                   Contract <span className="font-mono text-ink">{project.id}</span>

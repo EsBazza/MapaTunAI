@@ -43,13 +43,6 @@ export const PROJECT_CATEGORIES = [
   'Water Provision and Storage',
 ] as const;
 
-/** DPWH API base URL */
-export const DPWH_API_BASE = 'https://api.transparency.dpwh.gov.ph/projects';
-
-/** HuggingFace dataset API base URL */
-export const HF_DATASET_API = 'https://datasets-server.huggingface.co/rows';
-export const HF_DATASET_NAME = 'bettergovph/dpwh-transparency-data';
-
 /** Primary AI Model across the platform */
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
@@ -58,10 +51,6 @@ export const MAX_REPORTS_PER_PHONE_PER_PROJECT = 3;
 export const MAX_REPORTS_PER_IP_PER_DAY = 10;
 export const OTP_EXPIRY_MINUTES = 5;
 export const DEMO_PHONE_NUMBER = '+639000000000';
-
-/** Sync constants */
-export const SYNC_DELAY_MS = 200;
-export const SYNC_BATCH_SIZE = 1000;
 
 /** ESRI Wayback MapServer release identifiers */
 export const ESRI_WAYBACK_CATALOG: Record<number, { m: string; itemId: string; name: string; releaseDate: string }> = {

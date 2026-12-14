@@ -29,17 +29,28 @@ Point `.env` at the Neon `dev` branch, never at production, unless you mean to c
 | `parse_contracts.ts` | Extracts bills of quantities from contract documents with Gemini (costs money; ask first) |
 | `verify-migration.ts` (`npm run db:verify-copy`) | Compares row counts and checksums between two databases. Read-only |
 
-## DPWH ingest (being replaced)
+## DPWH ingest (`scripts/ingest/`)
 
-The Python scripts below are the current way data gets in. Phase 2 of the roadmap replaces them with one pipeline
-(`scripts/ingest/` plus a nightly GitHub Action), and they will be deleted then.
+One pipeline brings DPWH's data in. `.github/workflows/sync.yml` runs it every night at 02:00 Philippine time;
+you can also run it by hand.
 
 | Script | What it does |
 |---|---|
-| `sync_live_dpwh.py` | Pages the DPWH transparency API with `curl_cffi` (Chrome impersonation) and upserts projects |
-| `fetch_dpwh_contract.py` | Fetches one contract's detail record |
-| `sync_documents_from_scraper.py` | Loads contract documents from a local scraper archive |
-| `sync_from_dpwh_scraper.py` | Loads projects from a local scraper archive (`.tar`) |
-| `ingest_all_dpwh.py` | One-time bulk load from the Hugging Face parquet dataset |
+| `ingest/fetch.py` | Downloads DPWH's public project list to NDJSON (`pip install -r scripts/ingest/requirements.txt`). About 2 hours; `--pages N` for a test, `--resume` after an interruption |
+| `ingest/run.ts` | Imports a download: new and changed projects, projects DPWH dropped, warning signs, contractor companies, area totals, history. Dry run unless `--apply` |
+| `ingest/recompute-flags.ts` | Recomputes warning signs and the old contractor totals on their own. Dry run unless `--apply` |
 
-**Note:** these scripts compute their own flags, which disagree with `src/lib/anomaly-flags.ts`. Recompute the flags after running any of them.
+```bash
+python scripts/ingest/fetch.py --out data/ingest/dpwh.ndjson --pages 2
+npx tsx --env-file=.env scripts/ingest/run.ts data/ingest/dpwh.ndjson            # dry run
+npx tsx --env-file=.env scripts/ingest/run.ts data/ingest/dpwh.ndjson --apply    # writes
+npm run generate:map                                                              # then refresh the map files
+```
+
+The logic lives in `src/lib/ingest/` with unit tests. It never overwrites citizen data, AI summaries or a location
+a person set (`MANUAL`). The first `--apply` run saves no change history (its differences include clean-up of older
+imports); later runs save a snapshot for every project that changed.
+
+| Other ingest script | What it does |
+|---|---|
+| `sync_documents_from_scraper.py` | Loads contract documents from a local scraper archive |

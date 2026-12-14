@@ -5,6 +5,7 @@ const LINKS = [
   { href: '/map', label: 'National map' },
   { href: '/search', label: 'Search projects' },
   { href: '/contractors', label: 'Contractors' },
+  { href: '/data', label: 'About the data' },
 ];
 
 export function SiteFooter({ className = '' }: { className?: string }) {
