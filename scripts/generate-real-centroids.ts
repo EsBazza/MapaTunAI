@@ -1,21 +1,23 @@
 import fs from 'fs';
 import path from 'path';
 
-function getBBox(geometry: any) {
+type Coords = number[] | Coords[];
+
+function getBBox(geometry: { coordinates: Coords }) {
   let minLng = Infinity;
   let minLat = Infinity;
   let maxLng = -Infinity;
   let maxLat = -Infinity;
 
-  function traverse(coords: any) {
+  function traverse(coords: Coords) {
     if (typeof coords[0] === 'number') {
-      const [lng, lat] = coords;
+      const [lng, lat] = coords as number[];
       if (lng < minLng) minLng = lng;
       if (lng > maxLng) maxLng = lng;
       if (lat < minLat) minLat = lat;
       if (lat > maxLat) maxLat = lat;
     } else {
-      for (const c of coords) traverse(c);
+      for (const c of coords as Coords[]) traverse(c);
     }
   }
 
@@ -62,9 +64,9 @@ async function main() {
   const hierarchy = JSON.parse(fs.readFileSync(hierarchyPath, 'utf8'));
 
   const centroids: {
-    regions: Record<string, any>;
-    provinces: Record<string, any>;
-    cities: Record<string, any>;
+    regions: Record<string, unknown>;
+    provinces: Record<string, unknown>;
+    cities: Record<string, unknown>;
   } = {
     regions: {},
     provinces: {},

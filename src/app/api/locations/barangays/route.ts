@@ -10,18 +10,33 @@ function normLocation(name: string) {
     .trim();
 }
 
-function getBBox(geometry: any) {
+type Props = Record<string, string | number | null | undefined>;
+type Coords = number[] | Coords[];
+interface GeoFeature {
+  type?: string;
+  properties?: Props;
+  geometry?: { coordinates?: Coords } | null;
+}
+interface FeatureCollection {
+  type?: string;
+  features?: GeoFeature[];
+}
+
+/** PSGC codes are 9 or 10 digits; anything else must never reach a file path. */
+const PSGC_RE = /^\d{9,10}$/;
+
+function getBBox(geometry: GeoFeature['geometry']) {
   if (!geometry || !geometry.coordinates) return null;
   let minLng = Infinity, minLat = Infinity, maxLng = -Infinity, maxLat = -Infinity;
-  function traverse(coords: any) {
+  function traverse(coords: Coords) {
     if (typeof coords[0] === 'number') {
-      const [lng, lat] = coords;
+      const [lng, lat] = coords as number[];
       if (lng < minLng) minLng = lng;
       if (lng > maxLng) maxLng = lng;
       if (lat < minLat) minLat = lat;
       if (lat > maxLat) maxLat = lat;
     } else {
-      for (const c of coords) traverse(c);
+      for (const c of coords as Coords[]) traverse(c);
     }
   }
   traverse(geometry.coordinates);
@@ -38,7 +53,8 @@ export async function GET(req: Request) {
     const cityFile = searchParams.get('cityFile') || searchParams.get('file');
     const municipality = searchParams.get('municipality') || '';
     const province = searchParams.get('province') || '';
-    const cityPsgc = searchParams.get('cityPsgc') || '';
+    const cityPsgcParam = searchParams.get('cityPsgc') || '';
+    const cityPsgc = PSGC_RE.test(cityPsgcParam) ? cityPsgcParam : '';
 
     const geoDir = path.join(process.cwd(), 'public', 'geo');
     const lookupPath = path.join(geoDir, '2023', 'muni_lookup.json');
@@ -46,27 +62,27 @@ export async function GET(req: Request) {
     const provPath = path.join(geoDir, 'provinces.json');
 
     let muniPsgc = cityPsgc;
-    let bgyData: any = null;
+    let bgyData: FeatureCollection | null = null;
 
     // 1. If municipality and province provided, resolve exact province PSGC and match in municities.json
     if (!muniPsgc && municipality && province && fs.existsSync(provPath) && fs.existsSync(muniPath)) {
       try {
-        const provData = JSON.parse(fs.readFileSync(provPath, 'utf8'));
+        const provData = JSON.parse(fs.readFileSync(provPath, 'utf8')) as FeatureCollection;
         const normProv = normLocation(province);
-        const pFeat = provData.features.find((f: any) => {
-          const pName = normLocation(f.properties?.province_name || f.properties?.name || '');
+        const pFeat = (provData.features ?? []).find((f) => {
+          const pName = normLocation(String(f.properties?.province_name || f.properties?.name || ''));
           return pName === normProv || pName.includes(normProv) || normProv.includes(pName);
         });
 
         if (pFeat) {
           const targetProvPsgc = pFeat.properties?.adm2_psgc;
-          const muniData = JSON.parse(fs.readFileSync(muniPath, 'utf8'));
+          const muniData = JSON.parse(fs.readFileSync(muniPath, 'utf8')) as FeatureCollection;
           const normMuni = normLocation(municipality);
 
-          const matchedMuni = muniData.features.find((f: any) => {
+          const matchedMuni = (muniData.features ?? []).find((f) => {
             const pPsgc = f.properties?.adm2_psgc || f.properties?.provincePsgc;
             if (String(pPsgc) !== String(targetProvPsgc)) return false;
-            const mName = normLocation(f.properties?.name || f.properties?.adm3_en || f.properties?.city_name || '');
+            const mName = normLocation(String(f.properties?.name || f.properties?.adm3_en || f.properties?.city_name || ''));
             return mName === normMuni;
           });
 
@@ -110,7 +126,7 @@ export async function GET(req: Request) {
       }
     }
 
-    if (muniPsgc) {
+    if (muniPsgc && PSGC_RE.test(muniPsgc)) {
       const bgyCache = path.join(geoDir, '2023', 'municities', `${muniPsgc}.json`);
       if (fs.existsSync(bgyCache)) {
         bgyData = JSON.parse(fs.readFileSync(bgyCache, 'utf8'));
@@ -118,10 +134,13 @@ export async function GET(req: Request) {
         try {
           const res = await fetch(`https://raw.githubusercontent.com/faeldon/philippines-json-maps/master/2023/geojson/municities/medres/bgysubmuns-municity-${muniPsgc}.0.01.json`);
           if (res.ok) {
-            bgyData = await res.json();
-            const dir = path.dirname(bgyCache);
-            if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-            fs.writeFileSync(bgyCache, JSON.stringify(bgyData));
+            bgyData = (await res.json()) as FeatureCollection;
+            // Best-effort local cache; the deployed file system is read-only.
+            try {
+              const dir = path.dirname(bgyCache);
+              if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+              fs.writeFileSync(bgyCache, JSON.stringify(bgyData));
+            } catch {}
           }
         } catch {}
       }
@@ -162,9 +181,9 @@ export async function GET(req: Request) {
           const allBgy = fs.readdirSync(rawBgyDir).filter((f) => f.startsWith(prefix));
           if (allBgy.length > 0) {
             const feats = allBgy
-              .map((f) => {
+              .map((f): GeoFeature | null => {
                 try {
-                  const d = JSON.parse(fs.readFileSync(path.join(rawBgyDir, f), 'utf8'));
+                  const d = JSON.parse(fs.readFileSync(path.join(rawBgyDir, f), 'utf8')) as GeoFeature;
                   return {
                     ...d,
                     properties: {
@@ -177,7 +196,7 @@ export async function GET(req: Request) {
                   return null;
                 }
               })
-              .filter(Boolean);
+              .filter((f): f is GeoFeature => f !== null);
 
             bgyData = {
               type: 'FeatureCollection',
@@ -192,17 +211,18 @@ export async function GET(req: Request) {
       return Response.json({ barangays: [], total: 0 });
     }
 
-    const barangays = bgyData.features.map((f: any) => {
-      const name = f.properties.adm4_en || f.properties.name || f.properties.barangay_name;
+    const barangays = bgyData.features.map((f) => {
+      const props = f.properties ?? {};
+      const name = String(props.adm4_en || props.name || props.barangay_name || '');
       return {
         name,
-        psgcCode: f.properties.adm4_psgc || f.properties.barangay_id,
+        psgcCode: props.adm4_psgc || props.barangay_id,
         bounds: getBBox(f.geometry),
       };
     });
 
     // Sort alphabetically
-    barangays.sort((a: any, b: any) => a.name.localeCompare(b.name));
+    barangays.sort((a, b) => a.name.localeCompare(b.name));
 
     return Response.json(
       { barangays, geojson: bgyData, total: barangays.length },

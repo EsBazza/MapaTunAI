@@ -3,9 +3,7 @@ import path from 'path';
 
 async function run() {
   const geoDir = path.resolve('public', 'geo');
-  const dataDir = path.resolve('public', 'data');
   await fs.mkdir(geoDir, { recursive: true });
-  await fs.mkdir(dataDir, { recursive: true });
 
   console.log('Downloading regions (country.0.01.json)...');
   const countryRes = await fetch('https://raw.githubusercontent.com/faeldon/philippines-json-maps/master/2023/geojson/country/medres/country.0.01.json');
@@ -26,7 +24,6 @@ async function run() {
   };
 
   await fs.writeFile(path.join(geoDir, 'regions.json'), JSON.stringify(regionsData));
-  await fs.writeFile(path.join(dataDir, 'ph-regions.json'), JSON.stringify(regionsData));
 
   const allProvincesFeatures = [];
   const regionPsgcs = countryData.features.map(f => f.properties.adm1_psgc);
@@ -63,7 +60,6 @@ async function run() {
   };
 
   await fs.writeFile(path.join(geoDir, 'provinces.json'), JSON.stringify(provincesData));
-  await fs.writeFile(path.join(dataDir, 'ph-provinces.json'), JSON.stringify(provincesData));
 
   console.log('Done!');
 }

@@ -1,9 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Viewport and device tests. The dev server talks to the PRODUCTION database
- * (see .env), so every test runs through `e2e/fixtures.ts`, which blocks all
- * non-GET API calls unless a test mocks them explicitly.
+ * Viewport and device tests. Every test runs through `e2e/fixtures.ts`, which
+ * blocks all non-GET API calls unless a test mocks them explicitly, so no SMS is
+ * sent and nothing is written even if DATABASE_URL points at production.
+ *
+ * In CI the app is built first and served with `next start` (faster, and it is
+ * what users get). Locally the dev server is reused if one is already running.
  */
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
@@ -34,7 +37,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `npm run dev -- -p ${PORT}`,
+        command: process.env.CI ? `npm run start -- -p ${PORT}` : `npm run dev -- -p ${PORT}`,
         url: baseURL,
         reuseExistingServer: true,
         timeout: 180_000,

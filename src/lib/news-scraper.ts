@@ -1,6 +1,7 @@
 import { DOMParser } from '@xmldom/xmldom';
 import { GoogleGenAI } from '@google/genai';
 import { prisma } from '@/lib/prisma';
+import type { NewsArticle } from '@prisma/client';
 import { env } from '@/lib/env';
 import { cleanContractorName } from '@/lib/format';
 import { DEFAULT_GEMINI_MODEL } from '@/lib/constants';
@@ -156,7 +157,7 @@ async function fetchNewsApi(query: string): Promise<RawScrapedArticle[]> {
     const data = await res.json();
     if (!data.articles || !Array.isArray(data.articles)) return [];
 
-    return data.articles.map((a: any) => ({
+    return (data.articles as Array<{ title?: string; description?: string; url?: string; source?: { name?: string }; publishedAt?: string }>).map((a) => ({
       title: a.title || '',
       description: a.description || '',
       url: a.url || '',
@@ -192,7 +193,7 @@ async function fetchBingNews(query: string): Promise<RawScrapedArticle[]> {
     const data = await res.json();
     if (!data.value || !Array.isArray(data.value)) return [];
 
-    return data.value.map((a: any) => ({
+    return (data.value as Array<{ name?: string; description?: string; url?: string; provider?: Array<{ name?: string }>; datePublished?: string }>).map((a) => ({
       title: a.name || '',
       description: a.description || '',
       url: a.url || '',
@@ -280,7 +281,7 @@ export async function fetchNewsForProject(project: ProjectForNews) {
     }
   }
 
-  const savedArticles: any[] = [];
+  const savedArticles: NewsArticle[] = [];
 
   for (const article of uniqueMap.values()) {
     const relevanceScore = scoreArticleRelevance(article, {
