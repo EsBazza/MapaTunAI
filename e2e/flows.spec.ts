@@ -258,8 +258,53 @@ test.describe('search and contractors', () => {
     await expect(page).toHaveURL(new RegExp(`/contractors/${CONTRACTOR}$`), { timeout: 15_000 });
   });
 
-  test('old region links open the map', async ({ page }) => {
+});
+
+test.describe('area report cards', () => {
+  test('the home page opens a region, then a province, then a city', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('a[href="/areas/central-luzon"]').first().click();
+    await expect(page).toHaveURL(/\/areas\/central-luzon$/, { timeout: 15_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Region III (Central Luzon)');
+
+    await page.getByRole('region', { name: 'Provinces' }).getByRole('link', { name: /^Bulacan/ }).click();
+    await expect(page).toHaveURL(/\/areas\/central-luzon\/bulacan$/);
+    await page.getByRole('region', { name: 'Cities and towns' }).getByRole('link', { name: /^City of Malolos/ }).click();
+    await expect(page).toHaveURL(/\/areas\/central-luzon\/bulacan\/city-of-malolos$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('City of Malolos');
+    await expect(page.getByText('City or town in Bulacan')).toBeVisible();
+  });
+
+  test('a province card counts the same not-started projects as search', async ({ page, request }) => {
+    await page.goto('/areas/central-luzon/bulacan');
+    const shown = await page.locator('dt', { hasText: /^Hasn’t started$/ }).locator('xpath=..').locator('dd').first().textContent();
+    const res = await request.get('/api/projects?province=Bulacan&flag=neverStarted&limit=1');
+    const { pagination } = await res.json();
+    expect(Number(shown!.replace(/,/g, ''))).toBe(pagination.total);
+  });
+
+  test('the project page links to its province card', async ({ page }) => {
+    await page.goto(`/projects/${EXACT_PROJECT}`);
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Bulacan' }).click();
+    await expect(page).toHaveURL(/\/areas\/central-luzon\/bulacan$/, { timeout: 15_000 });
+  });
+
+  test('the map area panel opens the card for the picked area', async ({ page }, info) => {
+    await page.goto(MALOLOS);
+    if (isPhone(info.project.name)) {
+      await page.getByRole('button', { name: /Area and map style/ }).click();
+    }
+    await page.getByRole('link', { name: 'City of Malolos report card' }).click();
+    await expect(page).toHaveURL(/\/areas\/central-luzon\/bulacan\/city-of-malolos$/, { timeout: 15_000 });
+  });
+
+  test('old links and other spellings redirect; unknown areas are not found', async ({ page }) => {
     await page.goto('/regions/Region%20III%20(Central%20Luzon)');
-    await expect(page).toHaveURL(/\/map\?region=/);
+    await expect(page).toHaveURL(/\/areas\/central-luzon$/);
+    await page.goto('/areas/region-iv-a/batangas');
+    await expect(page).toHaveURL(/\/areas\/calabarzon\/batangas$/);
+    const missing = await page.goto('/areas/atlantis');
+    expect(missing?.status()).toBe(404);
+    await expect(page.getByRole('heading', { name: "We couldn't find this area" })).toBeVisible();
   });
 });

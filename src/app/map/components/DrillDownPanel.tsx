@@ -1,11 +1,13 @@
 'use client';
 
 import { useMemo, useState, useEffect, useRef } from 'react';
-import { ChevronRight, Layers, LoaderCircle, LocateFixed, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
+import Link from 'next/link';
+import { ChartColumn, ChevronRight, Layers, LoaderCircle, LocateFixed, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button, SegmentedControl, Sheet, selectClass } from '@/components/ui';
 import { useIsDesktop } from '@/hooks/use-media-query';
 import { formatCurrency } from '@/lib/format';
 import { shortRegion, type ProjectLocation } from '@/lib/location';
+import { areaPath } from '@/lib/areas/slug';
 import { categoryInfo } from '../lib/pin-icons';
 import type { NearMeStatus } from '../hooks/useNearMe';
 
@@ -439,6 +441,17 @@ export default function DrillDownPanel({
     </p>
   );
 
+  // The picked area's report card (a barangay opens its city's card: there is none per barangay yet).
+  const reportLink = region && (
+    <Link
+      href={areaPath(region, province, municipality)}
+      className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+    >
+      <ChartColumn className="size-4 shrink-0" aria-hidden="true" />
+      <span className="truncate">{municipality || province || shortRegion(region)} report card</span>
+    </Link>
+  );
+
   const basemapControl = (
     <SegmentedControl label="Map style" value={basemap} options={BASEMAPS} onChange={setBasemap} />
   );
@@ -539,6 +552,7 @@ export default function DrillDownPanel({
               {breadcrumb}
               {areaPickers}
               {unpinnedNote}
+              {reportLink}
             </section>
             <section className="space-y-2">
               <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
@@ -566,6 +580,7 @@ export default function DrillDownPanel({
         </div>
         {areaPickers}
         {unpinnedNote}
+        {reportLink}
         <div className="border-t border-line pt-3">{basemapControl}</div>
       </div>
       {nearStatus}

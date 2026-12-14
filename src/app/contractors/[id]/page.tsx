@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
-import { Badge, StatList } from '@/components/ui';
+import { Badge, Section, StatList } from '@/components/ui';
 import { SiteFooter } from '@/components/site-footer';
 import { formatCurrency } from '@/lib/format';
 import { loadContractor, type ContractorDetail } from '@/lib/contractors';
 import { REPEATED_GROUP_MIN } from '@/lib/procurement-flags';
 import { ContractorProjects } from './components/ContractorProjects';
-import { YearColumns } from './components/YearColumns';
+import { YearColumns } from '@/components/charts/year-columns';
 import { staticMap } from './static-map';
 
 type Props = { params: Promise<{ id: string }> };
@@ -19,17 +19,6 @@ const STATUS_LABEL: Record<string, string> = {
   'Not Yet Started': 'Not yet started',
   Terminated: 'Cancelled',
 };
-
-function Section({ title, id, children }: { title: string; id: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
-      <h2 id={id} className="text-base font-semibold text-ink">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 function plural(n: number, one: string, many: string) {
   return `${n.toLocaleString('en-PH')} ${n === 1 ? one : many}`;

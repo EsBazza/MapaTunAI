@@ -125,6 +125,7 @@ model Project {
   @@index([provinceId])
   @@index([resolvedProvinceId])
   @@index([resolvedRegionId])
+  @@index([resolvedCityPsgc])
   @@index([locationQuality])
   @@index([gpsLat, gpsLng])
   @@index([status])

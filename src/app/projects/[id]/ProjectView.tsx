@@ -12,6 +12,7 @@ import { formatCurrency, formatDate, cleanContractorName } from '@/lib/format';
 import { getDocumentUrl } from '@/lib/documents';
 import { paymentRecorded } from '@/lib/anomaly-flags';
 import { locationNote } from '@/lib/location';
+import { areaPath } from '@/lib/areas/slug';
 import OverviewTab from './components/OverviewTab';
 import CommunityTab from './components/CommunityTab';
 import RiskGauge from './components/RiskGauge';
@@ -209,11 +210,22 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
               {regionName && (
                 <>
                   <ChevronRight className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-                  <span className="max-w-[14rem] truncate">{regionName}</span>
+                  <Link href={areaPath(regionName)} className="inline-flex min-h-10 max-w-[14rem] items-center truncate hover:text-accent">
+                    {regionName}
+                  </Link>
                 </>
               )}
               <ChevronRight className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-              <span className={`max-w-[14rem] truncate ${locationUnknown ? 'italic' : ''}`}>{provinceName}</span>
+              {regionName && loc?.province ? (
+                <Link
+                  href={areaPath(regionName, loc.province)}
+                  className="inline-flex min-h-10 max-w-[14rem] items-center truncate hover:text-accent"
+                >
+                  {provinceName}
+                </Link>
+              ) : (
+                <span className={`max-w-[14rem] truncate ${locationUnknown ? 'italic' : ''}`}>{provinceName}</span>
+              )}
               {loc?.approximate && <Badge>Approximate</Badge>}
             </nav>
             {note && <p className="-mt-3 text-sm text-ink-muted">{note}</p>}

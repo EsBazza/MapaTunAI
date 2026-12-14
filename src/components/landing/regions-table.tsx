@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
+import { areaPath } from '@/lib/areas/slug';
 import { summariseRegions, usePh3dData, warningLevel } from './ph-3d';
 
 /** Regions ranked by the share of projects with warning signs. */
@@ -20,7 +21,7 @@ export function RegionsTable() {
           </h2>
           <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-ink-muted">
             Regions ranked by the share of projects whose record shows at least one warning sign, such as being past the
-            deadline or showing no work. Open a region to see its projects on the map.
+            deadline or showing no work. Open a region for its report card: its provinces, projects with warning signs and top contractors.
           </p>
         </div>
 
@@ -55,7 +56,7 @@ export function RegionsTable() {
                     return (
                       <li key={r.name}>
                         <Link
-                          href={`/map?region=${encodeURIComponent(r.name)}`}
+                          href={r.name === 'Other areas' ? '/map' : areaPath(r.name)}
                           className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 transition-colors duration-150 hover:bg-canvas md:grid-cols-[minmax(0,1.6fr)_7rem_7rem_minmax(0,1.4fr)_9rem_1.5rem]"
                         >
                           <span className="min-w-0 font-semibold text-ink group-hover:text-accent">{r.name}</span>
@@ -102,6 +103,11 @@ export function RegionsTable() {
             confirmed province and are not counted here.
           </p>
         )}
+
+        <Link href="/areas" className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline">
+          Every province, city and town
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
       </div>
     </section>
   );

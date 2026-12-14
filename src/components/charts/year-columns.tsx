@@ -20,7 +20,7 @@ function niceMax(n: number): number {
 }
 
 /**
- * Projects won per year, as columns: one hue, the peak year labelled, the rest in
+ * Projects per year, as columns: one hue, the peak year labelled, the rest in
  * the tooltip (hover or focus) and in the table under it.
  */
 export function YearColumns({ data, label }: { data: YearPoint[]; label: string }) {

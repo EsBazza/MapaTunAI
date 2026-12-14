@@ -4,6 +4,7 @@ import Image from 'next/image';
 const LINKS = [
   { href: '/map', label: 'National map' },
   { href: '/search', label: 'Search projects' },
+  { href: '/areas', label: 'Area report cards' },
   { href: '/contractors', label: 'Contractors' },
   { href: '/data', label: 'About the data' },
 ];

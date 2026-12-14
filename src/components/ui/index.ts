@@ -6,3 +6,4 @@ export { StatList, type Stat } from './stat-list';
 export { EmptyState, ErrorState } from './states';
 export { Sheet } from './sheet';
 export { SnapSheet, type Snap } from './snap-sheet';
+export { Section } from './section';
