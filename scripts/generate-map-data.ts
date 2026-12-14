@@ -73,7 +73,7 @@ async function main() {
            COUNT(*) FILTER (WHERE "flagOverpaid" OR "flagStalled" OR "flagNeverStarted" OR "flagOverdue") AS flagged,
            SUM("budgetPHP")::float8 AS budget
     FROM "Project"
-    WHERE "resolvedProvinceId" IS NOT NULL
+    WHERE "resolvedProvinceId" IS NOT NULL AND "missingSince" IS NULL
     GROUP BY "resolvedProvinceId"`;
   const provinceTotals = provinceRows.map(() => ({ count: 0, flagged: 0, budgetK: 0 }));
   for (const t of totals) {
@@ -81,7 +81,8 @@ async function main() {
     if (i === undefined) continue;
     provinceTotals[i] = { count: Number(t.count), flagged: Number(t.flagged), budgetK: Math.round((t.budget ?? 0) / 1000) };
   }
-  const allProjects = await prisma.project.count();
+  // Projects DPWH no longer lists keep their pages but leave the map and its totals.
+  const allProjects = await prisma.project.count({ where: { missingSince: null } });
 
   // ── Exact pins ───────────────────────────────────────────────────────────
   const cats: string[] = [];
@@ -95,7 +96,7 @@ async function main() {
       take: BATCH,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       orderBy: { id: 'asc' },
-      where: { locationQuality: { in: EXACT } },
+      where: { locationQuality: { in: EXACT }, missingSince: null },
       select: {
         id: true,
         name: true,

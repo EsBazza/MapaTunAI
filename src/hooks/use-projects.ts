@@ -45,6 +45,8 @@ interface ProjectWithRelations {
   /** Null while a project is still in procurement. */
   startDate: string | null;
   completionDate: string | null;
+  /** Set when DPWH stopped listing the project; the record is the last one it published. */
+  missingSince?: string | null;
   status: string;
   category: string;
   contractorRaw: string;

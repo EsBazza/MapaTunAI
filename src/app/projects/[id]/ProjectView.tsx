@@ -217,6 +217,13 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
             </nav>
             {note && <p className="-mt-3 text-sm text-ink-muted">{note}</p>}
 
+            {project.missingSince && (
+              <p role="note" className="rounded-lg border border-line bg-sunken px-4 py-3 text-sm leading-relaxed text-ink">
+                <span className="font-semibold">No longer listed by DPWH</span> since {formatDate(project.missingSince)}.
+                This is the last record DPWH published for it.
+              </p>
+            )}
+
             <div className="space-y-2">
               <p className="text-sm text-ink-muted">
                 {project.category} · {project.status}
