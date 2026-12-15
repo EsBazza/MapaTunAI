@@ -1,4 +1,4 @@
-import { test, expect, settle, EXACT_PROJECT, CONTRACTOR, UNCONFIRMED_PROJECT } from './fixtures';
+import { test, expect, EXACT_PROJECT, CONTRACTOR, UNCONFIRMED_PROJECT } from './fixtures';
 
 /**
  * The main things people do, on phones and desktop. Every write is blocked or
