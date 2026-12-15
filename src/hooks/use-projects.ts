@@ -73,32 +73,6 @@ interface ProjectWithRelations {
   updatedAt: string;
 }
 
-export interface ContractorGraphNode {
-  data: {
-    id: string;
-    label: string;
-    totalValue: number;
-    totalContracts: number;
-    avgProgress: number;
-    overdueCount: number;
-    terminatedCount: number;
-  };
-}
-
-export interface ContractorGraphEdge {
-  data: {
-    id: string;
-    source: string;
-    target: string;
-    weight: number;
-  };
-}
-
-export interface ContractorGraphResponse {
-  nodes: ContractorGraphNode[];
-  edges: ContractorGraphEdge[];
-}
-
 export type { ProjectWithRelations, ProjectListResponse };
 
 export function useProjects(params: ProjectsParams) {
@@ -230,17 +204,6 @@ export function useNearbyProjects(lat: number | null, lng: number | null, radius
       return res.json();
     },
     enabled: lat !== null && lng !== null,
-  });
-}
-
-export function useContractorGraph() {
-  return useQuery<ContractorGraphResponse>({
-    queryKey: ['contractors', 'graph'],
-    queryFn: async () => {
-      const res = await fetch('/api/contractors/graph');
-      if (!res.ok) throw new Error('Failed to fetch contractor graph');
-      return res.json();
-    },
   });
 }
 
