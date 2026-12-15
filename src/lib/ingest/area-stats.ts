@@ -7,10 +7,11 @@ import fs from 'fs';
 import path from 'path';
 import { Prisma, type AreaLevel, type PrismaClient } from '@prisma/client';
 import { psgc10 } from '@/lib/location/names';
+import { EXACT_PIN_IN } from '@/lib/location/sql';
 
 /** Warning signs that count as "flagged" (payment pending does not; see anomaly-flags.ts). */
 const FLAGGED = Prisma.sql`("flagOverpaid" OR "flagStalled" OR "flagNeverStarted" OR "flagOverdue")`;
-const EXACT = Prisma.sql`"locationQuality" IN ('GPS', 'GPS_NEAR', 'MANUAL')`;
+const EXACT = Prisma.sql`"locationQuality" ${EXACT_PIN_IN}`;
 
 export interface AreaRow {
   level: AreaLevel;

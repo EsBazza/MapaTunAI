@@ -13,6 +13,7 @@ import { getDocumentUrl } from '@/lib/documents';
 import { paymentRecorded } from '@/lib/anomaly-flags';
 import { locationNote } from '@/lib/location';
 import { areaPath } from '@/lib/areas/slug';
+import LocateCard from '@/components/locate-flow/LocateCard';
 import OverviewTab from './components/OverviewTab';
 import CommunityTab from './components/CommunityTab';
 import RiskGauge from './components/RiskGauge';
@@ -228,7 +229,13 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
               )}
               {loc?.approximate && <Badge>Approximate</Badge>}
             </nav>
-            {note && <p className="-mt-3 text-sm text-ink-muted">{note}</p>}
+            {loc?.quality === 'CROWD' ? (
+              <div className="-mt-3">
+                <LocateCard projectId={project.id} projectName={project.name} quality="CROWD" crowdFix={project.crowdFix} />
+              </div>
+            ) : (
+              note && <p className="-mt-3 text-sm text-ink-muted">{note}</p>
+            )}
 
             {project.missingSince && (
               <p role="note" className="rounded-lg border border-line bg-sunken px-4 py-3 text-sm leading-relaxed text-ink">
@@ -323,6 +330,8 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
               )}
               <ShareButton title={project.name} />
             </div>
+
+            {!exactPin && <LocateCard projectId={project.id} projectName={project.name} quality={loc?.quality ?? 'UNKNOWN'} />}
           </div>
 
           <aside className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:content-start" aria-label="Warning level and site photo">

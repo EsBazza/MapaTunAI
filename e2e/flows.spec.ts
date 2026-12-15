@@ -1,4 +1,4 @@
-import { test, expect, settle, EXACT_PROJECT, CONTRACTOR } from './fixtures';
+import { test, expect, settle, EXACT_PROJECT, CONTRACTOR, UNCONFIRMED_PROJECT } from './fixtures';
 
 /**
  * The main things people do, on phones and desktop. Every write is blocked or
@@ -187,6 +187,70 @@ test.describe('report flow (mocked)', () => {
     await expect(code).toBeVisible();
     await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
     await expect(code).toHaveAttribute('inputmode', 'numeric');
+  });
+});
+
+test.describe('help find a project (mocked)', () => {
+  test('a verified visitor at the site sends a precise spot and one photo', async ({ page, context }, info) => {
+    test.skip(!isPhone(info.project.name), 'phones');
+    test.skip(!!process.env.E2E_PROD, 'run against the dev server');
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 14.0, longitude: 121.0, accuracy: 12 });
+    // Already verified on this device; uploads and the save are mocked, nothing is stored.
+    await page.route('**/api/verify/status', (r) =>
+      r.fulfill({ json: { verified: true, reporterId: 'cmreporter0001e2e', expiresAt: '2027-01-01T00:00:00Z' } }),
+    );
+    await page.route('**/api/reports/upload', (r) =>
+      r.request().method() === 'GET'
+        ? r.fulfill({ json: { mode: 'client-token' } })
+        : r.fulfill({ json: { type: 'blob.generate-client-token', clientToken: 'vercel_blob_client_e2estore_token' } }),
+    );
+    await page.route('https://vercel.com/api/blob/**', (r) => {
+      const pathname = new URL(r.request().url()).searchParams.get('pathname') ?? '';
+      return r.fulfill({
+        json: { url: `https://e2estore.private.blob.vercel-storage.com/${pathname}`, downloadUrl: '', pathname, contentType: 'image/jpeg', contentDisposition: 'inline' },
+      });
+    });
+    let sent: Record<string, unknown> | null = null;
+    await page.route(`**/api/projects/${UNCONFIRMED_PROJECT}/location`, (r) => {
+      if (r.request().method() !== 'POST') return r.fulfill({ json: { visitors: 0, fixes: [] } });
+      sent = r.request().postDataJSON();
+      return r.fulfill({ status: 201, json: { status: 'saved', visitors: 1, people: null, radiusM: 150, reason: null } });
+    });
+
+    await page.goto(`/projects/${UNCONFIRMED_PROJECT}`);
+    await page.getByRole('region', { name: 'Help find this project' }).getByRole('button', { name: /at the site/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Use my location' }).click();
+    await expect(dialog.getByRole('status')).toContainText('precise to about 12 m');
+    await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+
+    await expect(dialog.getByRole('heading', { name: 'Take a photo of the site' })).toBeVisible();
+    const send = dialog.getByRole('button', { name: 'Send my spot' });
+    await expect(send).toBeDisabled();
+    // A 1×1 JPEG.
+    const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+    await dialog.locator('input[type=file]:not([capture])').setInputFiles({ name: 'site.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await expect(send).toBeEnabled({ timeout: 15_000 });
+    await send.click();
+
+    await expect(dialog.getByRole('heading', { name: 'Your spot is saved. Thank you!' })).toBeVisible();
+    expect(sent).toMatchObject({ userLat: 14, userLng: 121, accuracyM: 12 });
+    expect(String((sent as { photo?: string } | null)?.photo)).toMatch(new RegExp(`^proposals/${UNCONFIRMED_PROJECT}/cmreporter0001e2e/`));
+  });
+
+  test('a rough location reading cannot be sent', async ({ page, context }, info) => {
+    test.skip(!isPhone(info.project.name), 'phones');
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 14.0, longitude: 121.0, accuracy: 400 });
+    await page.goto(`/projects/${UNCONFIRMED_PROJECT}`);
+    await page.getByRole('region', { name: 'Help find this project' }).getByRole('button', { name: /at the site/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Use my location' }).click();
+    await expect(dialog.getByRole('status')).toContainText('only precise to about 400 m');
+    await expect(dialog.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
   });
 });
 

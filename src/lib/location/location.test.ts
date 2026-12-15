@@ -4,7 +4,7 @@ import { polygonTarget, psgc10 } from './names';
 import { buildOfficeIndex, officeCode, type OfficeStats } from './office';
 import { TitleMatcher, buildTitlePhrases, normTitle } from './title';
 import { resolveLocation, shouldResolve, type ResolveContext } from './resolve';
-import { isExactPinQuality, locationNote, projectLocation } from './display';
+import { acceptsLocationProposals, isExactPinQuality, locationNote, projectLocation } from './display';
 import type { LocationQuality } from '@prisma/client';
 import { PLACEHOLDER_COORDS } from '@/lib/coords';
 
@@ -250,8 +250,9 @@ describe('resolveLocation', () => {
 });
 
 describe('helpers', () => {
-  it('an exact pin is GPS, GPS_NEAR or a hand-checked MANUAL location', () => {
+  it('an exact pin is GPS, GPS_NEAR, a hand-checked MANUAL location or a CROWD fix', () => {
     expect(isExactPinQuality('GPS')).toBe(true);
+    expect(isExactPinQuality('CROWD')).toBe(true);
     expect(isExactPinQuality('GPS_NEAR')).toBe(true);
     expect(isExactPinQuality('MANUAL')).toBe(true);
     expect(isExactPinQuality('RECORD')).toBe(false);
@@ -272,8 +273,16 @@ describe('helpers', () => {
     expect(locationNote('GPS')).toBeNull();
     expect(locationNote('RECORD')).toMatch(/DPWH record/);
   });
-  it('shouldResolve skips MANUAL rows', () => {
+  it('shouldResolve skips locations people set', () => {
     expect(shouldResolve('MANUAL')).toBe(false);
+    expect(shouldResolve('CROWD')).toBe(false);
     expect(shouldResolve('UNKNOWN')).toBe(true);
+  });
+  it('visitors can place pins on unpinned and crowd-fixed projects only', () => {
+    expect(acceptsLocationProposals('RECORD')).toBe(true);
+    expect(acceptsLocationProposals('UNKNOWN')).toBe(true);
+    expect(acceptsLocationProposals('CROWD')).toBe(true);
+    expect(acceptsLocationProposals('GPS')).toBe(false);
+    expect(acceptsLocationProposals('MANUAL')).toBe(false);
   });
 });

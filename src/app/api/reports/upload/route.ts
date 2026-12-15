@@ -7,10 +7,10 @@ import {
 } from '@vercel/blob/client';
 import { prisma } from '@/lib/prisma';
 import { jsonError } from '@/lib/api';
-import { isExactPinQuality } from '@/lib/location';
+import { acceptsLocationProposals, isExactPinQuality } from '@/lib/location';
 import { limit, tooManyRequests } from '@/lib/rate-limit';
 import { getReporterSession } from '@/lib/reporter/session';
-import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, parseOriginalPathname } from '@/lib/reports/constants';
+import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, parseUploadPathname } from '@/lib/reports/constants';
 import { isBlobConfigured } from '@/lib/reports/photos';
 
 const TOKEN_TTL_MS = 10 * 60 * 1000;
@@ -29,9 +29,13 @@ function uploadMode(): UploadMode | null {
   return null;
 }
 
-/** Only this reporter's folder, only real projects with a confirmed location, never multipart. */
+/**
+ * Only this reporter's folder, never multipart, only real projects: report
+ * photos need a confirmed location, "help find this project" photos need a
+ * project without one (or one that visitors placed).
+ */
 async function authorizePath(pathname: string, reporterId: string, multipart: boolean): Promise<void> {
-  const parsed = parseOriginalPathname(pathname);
+  const parsed = parseUploadPathname(pathname);
   if (!parsed || parsed.reporterId !== reporterId || multipart) {
     throw new UploadRefused('That upload path is not allowed.');
   }
@@ -40,8 +44,11 @@ async function authorizePath(pathname: string, reporterId: string, multipart: bo
     select: { locationQuality: true },
   });
   if (!project) throw new UploadRefused('Project not found.');
-  if (!isExactPinQuality(project.locationQuality)) {
+  if (parsed.kind === 'report' && !isExactPinQuality(project.locationQuality)) {
     throw new UploadRefused("We don't have this project's exact location yet, so reports are turned off for it.");
+  }
+  if (parsed.kind === 'location' && !acceptsLocationProposals(project.locationQuality)) {
+    throw new UploadRefused('This project already has an exact location.');
   }
 }
 
@@ -61,7 +68,7 @@ export async function GET() {
  * POST /api/reports/upload
  * Lets the browser upload a photo straight to private Vercel Blob storage, so
  * photos never pass through this function (no 4.5 MB request limit). Only
- * verified reporters, only into originals/{projectId}/{theirReporterId}/{uuid}.{ext},
+ * verified reporters, only into originals/ or proposals/{projectId}/{theirReporterId}/{uuid}.{ext},
  * only JPEG/PNG/WebP up to 15 MB, token valid for 10 minutes.
  */
 export async function POST(request: Request) {

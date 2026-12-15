@@ -3,7 +3,14 @@
 import { useEffect, useRef } from 'react';
 import { upload, uploadPresigned } from '@vercel/blob/client';
 import { Camera, Loader2, RotateCw, X } from 'lucide-react';
-import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, MAX_PHOTOS, originalPhotoPathname } from '@/lib/reports/constants';
+import {
+  ALLOWED_PHOTO_TYPES,
+  MAX_PHOTO_BYTES,
+  MAX_PHOTOS,
+  locationPhotoPathname,
+  originalPhotoPathname,
+  type UploadKind,
+} from '@/lib/reports/constants';
 import type { ReportFlowStrings } from './strings';
 
 export interface PhotoItem {
@@ -36,9 +43,25 @@ interface PhotosStepProps {
   photos: PhotoItem[];
   setPhotos: (update: (prev: PhotoItem[]) => PhotoItem[]) => void;
   onError: (message: string | null) => void;
+  /** "location": the one photo for "help find this project" (default: report photos). */
+  kind?: UploadKind;
+  max?: number;
+  title?: string;
+  body?: string;
 }
 
-export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos, onError }: PhotosStepProps) {
+export default function PhotosStep({
+  t,
+  projectId,
+  reporterId,
+  photos,
+  setPhotos,
+  onError,
+  kind = 'report',
+  max = MAX_PHOTOS,
+  title = t.photosTitle,
+  body = t.photosBody,
+}: PhotosStepProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
 
@@ -57,7 +80,8 @@ export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos
     try {
       const mode = await getUploadMode();
       if (!mode) throw new Error('uploads unavailable');
-      const pathname = originalPhotoPathname(projectId, reporterId, crypto.randomUUID(), EXT[item.file.type]);
+      const toPath = kind === 'location' ? locationPhotoPathname : originalPhotoPathname;
+      const pathname = toPath(projectId, reporterId, crypto.randomUUID(), EXT[item.file.type]);
       const options = {
         access: 'private' as const,
         handleUploadUrl: '/api/reports/upload',
@@ -75,7 +99,7 @@ export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos
   const addFiles = (files: FileList | null) => {
     if (!files) return;
     onError(null);
-    const room = MAX_PHOTOS - photos.length;
+    const room = max - photos.length;
     const list = Array.from(files);
     if (list.length > room) onError(t.photoLimit);
     const accepted: PhotoItem[] = [];
@@ -103,8 +127,8 @@ export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-lg font-bold text-ink">{t.photosTitle}</h3>
-        <p className="mt-1 text-sm text-ink-muted">{t.photosBody}</p>
+        <h3 className="text-lg font-bold text-ink">{title}</h3>
+        <p className="mt-1 text-sm text-ink-muted">{body}</p>
       </div>
 
       <ul className="grid grid-cols-2 gap-3" aria-live="polite">
@@ -144,7 +168,7 @@ export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos
           </li>
         ))}
 
-        {photos.length < MAX_PHOTOS && (
+        {photos.length < max && (
           <li>
             <button
               type="button"
@@ -154,14 +178,14 @@ export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos
               <Camera className="h-6 w-6" aria-hidden="true" />
               <span>{photos.length === 0 ? t.takePhoto : t.addPhoto}</span>
               <span className="text-xs font-normal text-ink-subtle">
-                {photos.length}/{MAX_PHOTOS}
+                {photos.length}/{max}
               </span>
             </button>
           </li>
         )}
       </ul>
 
-      {photos.length < MAX_PHOTOS && (
+      {photos.length < max && (
         // Phones: a direct way to the rear camera, next to the picker above.
         <button
           type="button"
@@ -189,7 +213,7 @@ export default function PhotosStep({ t, projectId, reporterId, photos, setPhotos
         ref={inputRef}
         type="file"
         accept={ALLOWED_PHOTO_TYPES.join(',')}
-        multiple
+        multiple={max > 1}
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"

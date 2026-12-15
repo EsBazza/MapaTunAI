@@ -4,6 +4,7 @@
  */
 import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { EXACT_PIN_IN } from '@/lib/location/sql';
 import { STATS_TAG } from '@/lib/stats';
 
 export interface ImportRun {
@@ -52,7 +53,7 @@ async function coverage(): Promise<DataCoverage> {
              COUNT(*) FILTER (WHERE "amountPaid" > 0)::int AS "withPayment",
              COUNT(*) FILTER (WHERE status = 'On-Going')::int AS "ongoing",
              COUNT(*) FILTER (WHERE status = 'On-Going' AND "completionDate" IS NOT NULL)::int AS "ongoingWithTargetDate",
-             COUNT(*) FILTER (WHERE "locationQuality" IN ('GPS', 'GPS_NEAR', 'MANUAL'))::int AS "exactPins"
+             COUNT(*) FILTER (WHERE "locationQuality" ${EXACT_PIN_IN})::int AS "exactPins"
       FROM "Project"
       WHERE "missingSince" IS NULL`,
     prisma.contractDocument.count({ where: { biddersJson: { not: null } } }),

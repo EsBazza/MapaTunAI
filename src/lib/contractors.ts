@@ -7,6 +7,7 @@
 import { cache } from 'react';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { EXACT_PIN_IN } from '@/lib/location/sql';
 import { biddingSignals, parseBidders, type BiddingSignals } from '@/lib/procurement-flags';
 
 /** ContractorEntity ids: "pcab-17267", or a cuid for the few companies with no licence number. */
@@ -66,7 +67,7 @@ export interface ContractorDetail extends ContractorSummary {
   biddingCoverage: number;
 }
 
-const EXACT = Prisma.sql`p."locationQuality" IN ('GPS', 'GPS_NEAR', 'MANUAL')`;
+const EXACT = Prisma.sql`p."locationQuality" ${EXACT_PIN_IN}`;
 
 export const loadContractor = cache(async (id: string): Promise<ContractorDetail | null> => {
   if (!CONTRACTOR_ID.test(id)) return null;

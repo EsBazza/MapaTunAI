@@ -3,7 +3,12 @@
  * The saved columns come from src/lib/location/resolve.ts.
  */
 
-export type LocationQualityName = 'GPS' | 'GPS_NEAR' | 'RECORD' | 'OFFICE' | 'NAME' | 'REGION_ONLY' | 'UNKNOWN' | 'MANUAL';
+export type LocationQualityName = 'GPS' | 'GPS_NEAR' | 'RECORD' | 'OFFICE' | 'NAME' | 'REGION_ONLY' | 'UNKNOWN' | 'MANUAL' | 'CROWD';
+
+/** Qualities whose coordinates are a real pin. The one list: SQL uses EXACT_PIN_SQL (./sql.ts). */
+export const EXACT_PIN_QUALITIES = ['GPS', 'GPS_NEAR', 'MANUAL', 'CROWD'] as const satisfies readonly LocationQualityName[];
+/** Set by people (by hand, or by verified visitors at the site): automated runs never overwrite them. */
+export const KEPT_QUALITIES = ['MANUAL', 'CROWD'] as const satisfies readonly LocationQualityName[];
 
 export const UNCONFIRMED_LOCATION = 'Location not confirmed';
 
@@ -32,7 +37,14 @@ export interface LocatedProject {
   resolvedRegion?: { name: string } | null;
 }
 
-export const isExactPinQuality = (q: LocationQualityName | null | undefined) => q === 'GPS' || q === 'GPS_NEAR' || q === 'MANUAL';
+export const isExactPinQuality = (q: LocationQualityName | null | undefined) =>
+  q != null && (EXACT_PIN_QUALITIES as readonly string[]).includes(q);
+
+/**
+ * Visitors may send their spot: projects with no exact pin, and crowd-fixed
+ * ones (a larger group can still move a pin that visitors set).
+ */
+export const acceptsLocationProposals = (q: LocationQualityName | null | undefined) => !isExactPinQuality(q) || q === 'CROWD';
 
 /** "Region IV-A (CALABARZON)" → "CALABARZON"; "MIMAROPA Region" stays. */
 export function shortRegion(region: string | null | undefined): string {
@@ -69,6 +81,8 @@ export function locationNote(quality: LocationQualityName | null | undefined): s
       return 'No exact pin yet. Only the region is known, from the DPWH office that runs this project.';
     case 'UNKNOWN':
       return "We don't know where this project is yet.";
+    case 'CROWD':
+      return 'Pin placed by verified visitors who stood at the site.';
     default:
       return null;
   }

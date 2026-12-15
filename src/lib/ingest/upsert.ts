@@ -4,13 +4,14 @@
  *
  * Only DPWH's fields are written. Citizen data (reportCount, ratings), AI
  * summaries, warning signs (src/lib/ingest/flags.ts) and locations a person
- * set (MANUAL) are never overwritten; the MANUAL check is repeated in SQL so a
- * location saved mid-run still wins.
+ * set (MANUAL, or CROWD from verified visitors) are never overwritten; the check is
+ * repeated in SQL so a location saved mid-run still wins.
  */
 import { Prisma, type LocationQuality, type PrismaClient } from '@prisma/client';
 import { diffProject, type NormalizedProject, type TrackedField } from './normalize';
 import { isPlaceholderCoords } from '@/lib/coords';
 import { shouldResolve, type ResolvedLocation, type ResolveInput } from '@/lib/location/resolve';
+import { KEPT_IN } from '@/lib/location/sql';
 
 export const SYNC_SOURCE = 'dpwh_transparency_api';
 
@@ -92,8 +93,11 @@ export function planBatch(incoming: NormalizedProject[], stored: Map<string, Sto
   for (const incomingProject of incoming) {
     const before = stored.get(incomingProject.id);
     // DPWH sometimes drops coordinates it used to send: keep the pin we have.
+    // A location people set keeps its pin too, so it never shows up as a change.
     const p =
-      before && isPlaceholderCoords(incomingProject.gpsLat, incomingProject.gpsLng) && !isPlaceholderCoords(before.gpsLat, before.gpsLng)
+      before &&
+      (!shouldResolve(before.locationQuality) ||
+        (isPlaceholderCoords(incomingProject.gpsLat, incomingProject.gpsLng) && !isPlaceholderCoords(before.gpsLat, before.gpsLng)))
         ? { ...incomingProject, gpsLat: before.gpsLat, gpsLng: before.gpsLng }
         : incomingProject;
     const provinceId = p.implementingOffice ? ctx.provinceOf(p.implementingOffice) : null;
@@ -158,7 +162,7 @@ async function writeChunk(db: PrismaClient, rows: ProjectRow[], now: Date): Prom
       )`,
     ),
   );
-  const manual = Prisma.sql`"Project"."locationQuality" = 'MANUAL'`;
+  const manual = Prisma.sql`"Project"."locationQuality" ${KEPT_IN}`;
   await db.$executeRaw`
     INSERT INTO "Project" (
       "id", "name", "provinceId", "gpsLat", "gpsLng",

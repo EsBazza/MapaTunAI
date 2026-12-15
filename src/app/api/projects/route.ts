@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { legacyProvince, projectLocation, LOCATION_SELECT } from '@/lib/location';
+import { legacyProvince, projectLocation, LOCATION_SELECT, EXACT_PIN_QUALITIES as EXACT_PINS } from '@/lib/location';
 import type { LocationQuality, Prisma } from '@prisma/client';
 import { CONTRACTOR_ID } from '@/lib/contractors';
 import { parsePagination } from '@/lib/api';
@@ -15,7 +15,7 @@ const LOCATION_INCLUDE = {
   resolvedRegion: LOCATION_SELECT.resolvedRegion,
 } satisfies Prisma.ProjectInclude;
 
-const EXACT_PIN_QUALITIES: LocationQuality[] = ['GPS', 'GPS_NEAR', 'MANUAL'];
+const EXACT_PIN_QUALITIES: LocationQuality[] = [...EXACT_PINS];
 
 type ProjectWithLocation = Prisma.ProjectGetPayload<{ include: typeof LOCATION_INCLUDE }>;
 

@@ -7,5 +7,6 @@ initBotId({
     { path: '/api/verify/start', method: 'POST' },
     { path: '/api/reports', method: 'POST' },
     { path: '/api/reports/*/corroborate', method: 'POST' },
+    { path: '/api/projects/*/location', method: 'POST' },
   ],
 });

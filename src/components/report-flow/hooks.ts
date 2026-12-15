@@ -62,8 +62,11 @@ export type GeoState =
   | { status: 'denied' }
   | { status: 'unavailable' };
 
-/** One-shot location request with clear failure states. */
-export function useGeolocation() {
+/**
+ * One-shot location request with clear failure states.
+ * maxAgeMs: how old a cached position may be (0 = a fresh reading).
+ */
+export function useGeolocation({ maxAgeMs = 60_000 }: { maxAgeMs?: number } = {}) {
   const [state, setState] = useState<GeoState>({ status: 'idle' });
   const request = useCallback(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
@@ -75,9 +78,9 @@ export function useGeolocation() {
       (pos) =>
         setState({ status: 'ok', lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }),
       (err) => setState({ status: err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable' }),
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 }
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: maxAgeMs }
     );
-  }, []);
+  }, [maxAgeMs]);
   return { state, request };
 }
 

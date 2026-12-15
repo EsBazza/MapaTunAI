@@ -22,6 +22,8 @@ export const LIMITS = {
   upload: { tokens: 30, window: '1 h' },
   report: { tokens: 10, window: '1 d' },
   corroborate: { tokens: 40, window: '1 d' },
+  /** "Help find this project" attempts (the rule itself allows 3 saved spots a day). */
+  locate: { tokens: 10, window: '1 d' },
   ai: { tokens: 20, window: '10 m' },
 } as const satisfies Record<string, { tokens: number; window: Window }>;
 

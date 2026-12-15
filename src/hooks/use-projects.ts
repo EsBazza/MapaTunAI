@@ -131,6 +131,8 @@ export interface ProjectDetailData extends ProjectWithRelations {
   /** Companies in the contractor field, lead first (ProjectContractor). */
   contractors?: Array<{ contractor: { id: string; name: string } }>;
   location?: ProjectLocation;
+  /** Set when verified visitors placed the pin (locationQuality CROWD). */
+  crowdFix?: { people: number; createdAt: string } | null;
   rawName?: string;
   avgRating?: number;
   reviewCount?: number;

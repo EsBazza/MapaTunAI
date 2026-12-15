@@ -5,7 +5,7 @@
  *  1. Rebuilds src/lib/location/office-table.json from projects with a real pin
  *     (the sync uses the same table, so commit it after a run).
  *  2. Resolves every project and prints counts, the biggest changes and samples.
- *  3. With --apply, writes only the rows that changed. MANUAL rows are never touched.
+ *  3. With --apply, writes only the rows that changed. MANUAL and CROWD rows are never touched.
  *
  * DRY RUN by default. Writing needs both flags, because .env may point at production:
  *   npx tsx --env-file=.env --tsconfig tsconfig.json scripts/location/backfill.ts
@@ -142,7 +142,7 @@ async function main() {
   for (const q of ['GPS', 'GPS_NEAR', 'RECORD', 'OFFICE', 'NAME', 'REGION_ONLY', 'UNKNOWN']) {
     console.log(`  ${q.padEnd(12)} ${String(byQuality.get(q) ?? 0).padStart(8)}`);
   }
-  if (manual) console.log(`  MANUAL (kept) ${manual}`);
+  if (manual) console.log(`  MANUAL/CROWD (kept) ${manual}`);
   console.log(`  …with a city/municipality: ${withCity.toLocaleString()}`);
 
   console.log('\nBiggest changes vs the DPWH record province:');
@@ -180,7 +180,7 @@ async function main() {
         "locationQuality"    = v.q::text::"LocationQuality",
         "locationResolvedAt" = now()
       FROM (VALUES ${values}) AS v(id, prov, reg, city, q)
-      WHERE p.id = v.id AND p."locationQuality" <> 'MANUAL'`;
+      WHERE p.id = v.id AND p."locationQuality" NOT IN ('MANUAL', 'CROWD')`;
     done += chunk.length;
     process.stdout.write(`\rwritten ${done.toLocaleString()}/${changed.length.toLocaleString()}`);
   }

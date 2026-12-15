@@ -17,6 +17,7 @@
  * Read-only on the database. Usage: npm run generate:map
  */
 import { PrismaClient, type LocationQuality } from '@prisma/client';
+import { EXACT_PIN_QUALITIES } from '../src/lib/location/display';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -27,7 +28,7 @@ import type { PointsFile } from '../src/app/map/lib/map-types';
 
 const prisma = new PrismaClient();
 const GEO_DIR = path.join(process.cwd(), 'public', 'geo');
-const EXACT: LocationQuality[] = ['GPS', 'GPS_NEAR', 'MANUAL'];
+const EXACT: LocationQuality[] = [...EXACT_PIN_QUALITIES];
 const BATCH = 20000;
 const STATUS_LABELS = ['Completed', 'Ongoing', 'Not Yet Started', 'Suspended', 'Other'];
 

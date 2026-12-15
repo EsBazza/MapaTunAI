@@ -24,6 +24,7 @@ import { useProjectReports, useSummaryLang } from '@/hooks/use-reports';
 import ReportFlow, { type ReportFlowMode } from '@/components/report-flow/ReportFlow';
 import { Stagger, StaggerItem } from '@/components/motion';
 import LangToggle from './LangToggle';
+import LocateCard from '@/components/locate-flow/LocateCard';
 
 const T = {
   en: {
@@ -147,9 +148,19 @@ export default function CommunityTab({ project }: CommunityTabProps) {
             <h3 className="text-base font-bold tracking-tight text-ink">{t.ctaTitle}</h3>
             <p className="mt-0.5 text-sm text-ink-muted">{t.ctaBody}</p>
             {!locationConfirmed && (
-              <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-amber-ink">
-                <MapPinOff className="h-3.5 w-3.5" aria-hidden="true" /> {t.locationOff}
-              </p>
+              <>
+                <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-amber-ink">
+                  <MapPinOff className="h-3.5 w-3.5" aria-hidden="true" /> {t.locationOff}
+                </p>
+                <div className="mt-3">
+                  <LocateCard
+                    projectId={project.id}
+                    projectName={project.name}
+                    quality={project.location?.quality ?? 'UNKNOWN'}
+                    variant="inline"
+                  />
+                </div>
+              </>
             )}
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceBand, parseOriginalPathname, originalPhotoPathname } from './constants';
+import { distanceBand, locationPhotoPathname, parseOriginalPathname, parseUploadPathname, originalPhotoPathname } from './constants';
 import { submitReportSchema } from './validate';
 import { coerceTriage } from './triage';
 import { computeAggregates, transitionFor } from './aggregate';
@@ -129,5 +129,25 @@ describe('risk score with citizen reports', () => {
     expect(computeRiskScore({ ...project, citizenReports: [{ kind: 'PROBLEM', rating: null, aiSeverity: 'low' }] })).toBe(0);
     const many = Array(5).fill({ kind: 'CHECK', rating: 1, aiSeverity: null });
     expect(computeRiskScore({ ...project, citizenReports: many })).toBe(5);
+  });
+});
+
+describe('parseUploadPathname', () => {
+  const UUID2 = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  const R = 'cmreporter0001';
+  it('tells report photos from location photos', () => {
+    expect(parseUploadPathname(originalPhotoPathname('24CD0103', R, UUID2, 'jpg'))).toEqual({
+      kind: 'report', projectId: '24CD0103', reporterId: R, ext: 'jpg',
+    });
+    expect(parseUploadPathname(locationPhotoPathname('24CD0103', R, UUID2, 'png'))).toEqual({
+      kind: 'location', projectId: '24CD0103', reporterId: R, ext: 'png',
+    });
+  });
+  it('a location photo is never accepted as a report photo', () => {
+    expect(parseOriginalPathname(locationPhotoPathname('24CD0103', R, UUID2, 'jpg'))).toBeNull();
+  });
+  it('rejects other shapes', () => {
+    expect(parseUploadPathname(`proposals/24CD0103/${R}/../x.jpg`)).toBeNull();
+    expect(parseUploadPathname(`public/${UUID2}.jpg`)).toBeNull();
   });
 });

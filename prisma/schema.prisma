@@ -38,6 +38,7 @@ enum LocationQuality {
   REGION_ONLY // only the region is known
   UNKNOWN
   MANUAL // set by a person; the resolver never overwrites it
+  CROWD // fixed by verified visitors standing at the site (src/lib/location/crowd.ts); never overwritten
 }
 
 // ─── Geographic Models ──────────────────────────────────────
@@ -116,6 +117,8 @@ model Project {
   newsArticles       NewsArticle[]
   snapshots          ProjectSnapshot[]
   contractors        ProjectContractor[]
+  locationProposals  LocationProposal[]
+  locationFixes      LocationFix[]
   /// When the nightly sync first added it. Null for projects imported before the pipeline.
   firstSeenAt        DateTime?
   /// Set when a complete download of DPWH's list no longer includes it; cleared when it returns.
@@ -247,14 +250,15 @@ model Politician {
 // Phone numbers are never stored: only an HMAC keyed with PHONE_HASH_SECRET.
 
 model Reporter {
-  id             String          @id @default(cuid())
-  phoneHmac      String          @unique
-  verifiedAt     DateTime
-  blockedAt      DateTime?
-  blockedReason  String?
-  createdAt      DateTime        @default(now())
-  reports        CitizenReport[]
-  corroborations Corroboration[]
+  id                String             @id @default(cuid())
+  phoneHmac         String             @unique
+  verifiedAt        DateTime
+  blockedAt         DateTime?
+  blockedReason     String?
+  createdAt         DateTime           @default(now())
+  reports           CitizenReport[]
+  corroborations    Corroboration[]
+  locationProposals LocationProposal[]
 }
 
 model OtpChallenge {
@@ -372,6 +376,68 @@ model ModerationLog {
   createdAt   DateTime      @default(now())
 
   @@index([reportId, createdAt])
+}
+
+// ─── Crowd-fixed locations (src/lib/location/crowd.ts) ─────
+// A verified visitor stands at a project that has no exact pin and sends their
+// GPS spot with a photo. When 2 different visitors' spots fall within 150 m of
+// each other, the pin moves there automatically (no moderator).
+
+enum ProposalStatus {
+  ACTIVE
+  /// Its fix was replaced by a larger group of visitors elsewhere.
+  SUPERSEDED
+}
+
+model LocationProposal {
+  id               String         @id @default(cuid())
+  projectId        String
+  project          Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reporterId       String
+  reporter         Reporter       @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  /// Private: where the visitor stood. Only the fixed point (an average) is public.
+  lat              Float
+  lng              Float
+  accuracyM        Float
+  status           ProposalStatus @default(ACTIVE)
+  originalPathname String // private Blob, with EXIF
+  publicPathname   String // EXIF-free copy served via /api/location-photos
+  width            Int
+  height           Int
+  sha256           String
+  exifTakenAt      DateTime?
+  exifLat          Float?
+  exifLng          Float?
+  fixId            String?
+  fix              LocationFix?   @relation(fields: [fixId], references: [id], onDelete: SetNull)
+  createdAt        DateTime       @default(now())
+
+  @@unique([projectId, reporterId])
+  @@index([reporterId, createdAt])
+  @@index([sha256])
+  @@index([fixId])
+}
+
+/// The public record of each automatic move of a project's pin.
+model LocationFix {
+  id           String             @id @default(cuid())
+  projectId    String
+  project      Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  lat          Float
+  lng          Float
+  /// How many different verified visitors agreed.
+  people       Int
+  provinceId   String?
+  regionId     String?
+  cityPsgc     String?
+  /// The location before this fix: { quality, gpsLat, gpsLng, provinceId, regionId, cityPsgc }.
+  previous     Json
+  createdAt    DateTime           @default(now())
+  /// Set when a larger group of visitors moved the pin again.
+  supersededAt DateTime?
+  proposals    LocationProposal[]
+
+  @@index([projectId, createdAt])
 }
 
 // ─── Data pipeline (scripts/ingest, .github/workflows/sync.yml) ─────────────

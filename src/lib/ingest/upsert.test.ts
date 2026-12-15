@@ -99,12 +99,22 @@ describe('planBatch', () => {
     expect([plan.rows[0].gpsLat, plan.rows[0].gpsLng]).toEqual([PLACEHOLDER_COORDS.lat, PLACEHOLDER_COORDS.lng]);
   });
 
-  it('never works out again a location a person set by hand', () => {
+  it.each(['MANUAL', 'CROWD'] as const)('never works out again a location people set (%s)', (quality) => {
     const p = project();
     const ctx = context();
-    const plan = planBatch([project({ latitude: 16.05 })], new Map([[p.id, storedFrom(p, { locationQuality: 'MANUAL' })]]), ctx);
+    const stored = new Map([[p.id, storedFrom(p, { locationQuality: quality })]]);
+    // DPWH moving its own pin is not a change for a location people set.
+    const moved = planBatch([project({ latitude: 16.05 })], stored, ctx);
+    expect(moved.unchanged).toBe(1);
+    expect(moved.rows).toHaveLength(0);
+    // Other changes are written, with the pin and location kept.
+    const plan = planBatch([project({ latitude: 16.05, progress: 75 })], stored, ctx);
     expect(ctx.resolve).not.toHaveBeenCalled();
-    expect(plan.rows[0]).toMatchObject({ relocated: false, location: { quality: 'MANUAL', provinceId: 'prov-pangasinan' } });
+    expect(plan.rows[0]).toMatchObject({
+      relocated: false,
+      gpsLat: p.gpsLat,
+      location: { quality, provinceId: 'prov-pangasinan' },
+    });
   });
 
   it('counts each changed field', () => {

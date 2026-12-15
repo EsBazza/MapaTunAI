@@ -42,8 +42,25 @@ export function originalPhotoPathname(projectId: string, reporterId: string, uui
 const ORIGINAL_RE =
   /^originals\/([A-Za-z0-9-]{3,32})\/([A-Za-z0-9_-]{8,40})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
 
-/** Parses an upload pathname; null unless it has exactly our shape. */
+/** Parses a report photo's upload pathname; null unless it has exactly our shape. */
 export function parseOriginalPathname(pathname: string): { projectId: string; reporterId: string; ext: string } | null {
   const m = ORIGINAL_RE.exec(pathname);
   return m ? { projectId: m[1], reporterId: m[2], ext: m[3] } : null;
+}
+
+/** Where a "help find this project" photo goes: proposals/{projectId}/{reporterId}/{uuid}.{ext} */
+export function locationPhotoPathname(projectId: string, reporterId: string, uuid: string, ext: string): string {
+  return `proposals/${projectId}/${reporterId}/${uuid}.${ext}`;
+}
+
+export type UploadKind = 'report' | 'location';
+
+/** Either kind of upload pathname; null unless it has exactly one of our shapes. */
+export function parseUploadPathname(
+  pathname: string
+): { kind: UploadKind; projectId: string; reporterId: string; ext: string } | null {
+  const report = parseOriginalPathname(pathname);
+  if (report) return { kind: 'report', ...report };
+  const location = pathname.startsWith('proposals/') ? parseOriginalPathname(`originals/${pathname.slice('proposals/'.length)}`) : null;
+  return location ? { kind: 'location', ...location } : null;
 }

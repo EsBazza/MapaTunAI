@@ -11,8 +11,8 @@
  *  6. REGION_ONLY      region of an office that is ≥ 95% one region
  *  7. UNKNOWN
  *
- * Rows with locationQuality MANUAL were set by a person: callers must not
- * pass them through here (see shouldResolve).
+ * Rows with locationQuality MANUAL or CROWD were set by people: callers must
+ * not pass them through here (see shouldResolve).
  */
 import type { LocationQuality } from '@prisma/client';
 import { isPlaceholderCoords } from '@/lib/coords';
@@ -64,8 +64,8 @@ export interface ResolvedLocation {
   quality: LocationQuality;
 }
 
-/** False for locations a person set by hand, which automated runs must keep. */
-export const shouldResolve = (current: LocationQuality | null | undefined) => current !== 'MANUAL';
+/** False for locations people set (MANUAL, CROWD), which automated runs must keep. */
+export const shouldResolve = (current: LocationQuality | null | undefined) => current !== 'MANUAL' && current !== 'CROWD';
 
 /** True when the quality means the coordinates are a real pin. */
 export function resolveLocation(input: ResolveInput, ctx: ResolveContext): ResolvedLocation {

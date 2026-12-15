@@ -16,6 +16,8 @@ const PROJECT_INCLUDE = {
   contractors: { orderBy: { position: 'asc' }, select: { contractor: { select: { id: true, name: true } } } },
   // Only for the risk score; stripped from the result (reports have their own endpoint).
   citizenReports: RISK_REPORT_QUERY,
+  // The crowd fix behind a CROWD pin, if any (src/lib/location/crowd.ts).
+  locationFixes: { where: { supersededAt: null }, orderBy: { createdAt: 'desc' }, take: 1, select: { people: true, createdAt: true } },
 } satisfies Prisma.ProjectInclude;
 
 /**
@@ -36,7 +38,8 @@ export const loadProjectDetail = cache(async (id: string) => {
   const bestDocUrl = directDocumentUrl(doc) ?? '';
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { citizenReports: _riskOnly, ...publicProject } = project;
+  const { citizenReports: _riskOnly, locationFixes, ...publicProject } = project;
+  const fix = project.locationQuality === 'CROWD' ? locationFixes[0] : undefined;
   return {
     ...publicProject,
     name: cleanProjectTitle(project.name),
@@ -45,6 +48,7 @@ export const loadProjectDetail = cache(async (id: string) => {
     location,
     province: legacyProvince(project),
     contractDocument: doc ? { ...doc, sourcePdfUrl: bestDocUrl } : null,
+    crowdFix: fix ? { people: fix.people, createdAt: fix.createdAt.toISOString() } : null,
   };
 });
 

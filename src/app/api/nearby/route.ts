@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { EXACT_PIN_IN } from '@/lib/location/sql';
 import { jsonError } from '@/lib/api';
 
 const DEFAULT_RADIUS_KM = 5;
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
       WHERE
         p."gpsLat" BETWEEN ${minLat} AND ${maxLat}
         AND p."gpsLng" BETWEEN ${minLng} AND ${maxLng}
-        AND p."locationQuality" IN ('GPS', 'GPS_NEAR', 'MANUAL')
+        AND p."locationQuality" ${EXACT_PIN_IN}
         AND (
           6371 * acos(
             LEAST(1.0, GREATEST(-1.0,
