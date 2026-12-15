@@ -120,24 +120,19 @@ test.describe('project page', () => {
     const res = await request.get(`/projects/${EXACT_PROJECT}`);
     expect(res.status()).toBe(200);
     const html = await res.text();
-    expect(html).toMatch(/<h1[^>]*>[^<]*BANK IMPROVEMENT/);
+    expect(html).toMatch(/<h1[^>]*>[^<]*Bank Improvement/);
     expect(html).toContain('Contract amount');
   });
 
-  test('tabs stay under the header while scrolling', async ({ page }) => {
+  test('one page, no tabs: the sections read in order', async ({ page }) => {
     await page.goto(`/projects/${EXACT_PROJECT}`);
-    await settle(page);
-    // Scroll past where the tabs start (the project header's height varies by screen).
-    await page.evaluate(() => {
-      const tabs = document.querySelector('[role=tablist][aria-label="Project sections"]')!;
-      window.scrollTo(0, tabs.getBoundingClientRect().top + window.scrollY + 400);
-    });
-    await page.waitForTimeout(400);
-    const { tabsTop, headerBottom } = await page.evaluate(() => ({
-      tabsTop: document.querySelector('[role=tablist][aria-label="Project sections"]')!.getBoundingClientRect().top,
-      headerBottom: document.querySelector('header')!.getBoundingClientRect().bottom,
-    }));
-    expect(Math.abs(tabsTop - headerBottom)).toBeLessThanOrEqual(2);
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    const titles = await page.locator('main h2, h2').evaluateAll((hs) => hs.map((h) => h.textContent?.trim() ?? ''));
+    const order = ['At a glance', 'Ask about this project', 'From above', 'Reports from people nearby'].map((t) => titles.findIndex((x) => x.includes(t)));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+    // The full record is folded away at the end.
+    await expect(page.getByText('Details and documents')).toBeVisible();
   });
 
   test('the before/after slider leaves vertical scrolling to the page', async ({ page }) => {
@@ -147,11 +142,43 @@ test.describe('project page', () => {
     expect(await slider.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-y');
   });
 
-  test('switching to the reports tab updates the address', async ({ page }) => {
+  test('a #community link lands on the reports', async ({ page }) => {
+    await page.goto(`/projects/${EXACT_PROJECT}#community`);
+    await expect(page.getByRole('heading', { name: 'Reports from people nearby' })).toBeInViewport({ timeout: 15_000 });
+  });
+
+  test('tapping a question answers from the record, and a typed one gets an answer with follow-ups', async ({ page }) => {
+    // The AI is mocked: nothing is sent to the model.
+    await page.route('**/api/ai/ask', async (r) => {
+      const body = r.request().postDataJSON() as { preset?: string; question?: string };
+      return r.fulfill({
+        json: body.preset
+          ? { answer: 'The record marks it as completed.', followUps: [], source: 'record' }
+          : { answer: 'The contractor is Newbig Four J Construction.', followUps: ['How much is the contract?'], source: 'ai' },
+      });
+    });
     await page.goto(`/projects/${EXACT_PROJECT}`);
-    await page.getByRole('tab', { name: /Reports from people nearby/ }).click();
-    await expect(page).toHaveURL(/#community$/);
-    await expect(page.getByRole('tabpanel', { name: /Reports from people nearby/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Is it on time?' }).click();
+    await expect(page.getByText('The record marks it as completed.')).toBeVisible();
+    await page.getByLabel('Your question about this project').fill('Who built this?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(page.getByText('The contractor is Newbig Four J Construction.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'How much is the contract?' })).toBeVisible();
+  });
+
+  test('every year shows one photo per year with a new picture', async ({ page }) => {
+    // Looks up the photo of each year on the satellite archive: slow when many tests run at once.
+    test.slow();
+    await page.goto(`/projects/${EXACT_PROJECT}`);
+    await page.getByRole('radio', { name: 'Every year' }).check({ force: true });
+    const section = page.locator('#from-above');
+    const years = section.getByRole('button', { name: /^20\d\d$/ });
+    await expect(years.first()).toBeVisible({ timeout: 60_000 });
+    const year = (await years.first().innerText()).trim();
+    await years.first().click();
+    const photo = section.locator(`img[alt^="Satellite photo of the project site, ${year}."]`);
+    await expect(photo).toBeVisible({ timeout: 60_000 });
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 60_000 }).toBe(true);
   });
 });
 
@@ -382,12 +409,12 @@ test.describe('search and contractors', () => {
 
   test('a contractor opens their page, and its counts match the list', async ({ page }) => {
     await page.goto('/contractors?q=newbig');
-    const row = page.getByRole('link', { name: /NEWBIG FOUR J CONSTRUCTION/ });
+    const row = page.getByRole('link', { name: /Newbig Four J Construction/i });
     await expect(row).toBeVisible({ timeout: 15_000 });
     const listed = Number((await row.textContent())!.match(/([\d,]+) projects?/)![1].replace(/,/g, ''));
     await row.click();
     await expect(page).toHaveURL(new RegExp(`/contractors/${CONTRACTOR}$`));
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/NEWBIG FOUR J CONSTRUCTION/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Newbig Four J Construction/i);
     await expect(page.getByRole('heading', { name: `Their projects (${listed.toLocaleString('en-PH')})` })).toBeVisible();
 
     // Filtering their projects to the cancelled ones lists exactly the cancelled count.
@@ -398,7 +425,7 @@ test.describe('search and contractors', () => {
 
   test('the project page links to its contractor', async ({ page }) => {
     await page.goto(`/projects/${EXACT_PROJECT}`);
-    await page.getByRole('link', { name: /NEWBIG FOUR J CONSTRUCTION/ }).first().click();
+    await page.getByRole('link', { name: /Newbig Four J Construction/i }).first().click();
     await expect(page).toHaveURL(new RegExp(`/contractors/${CONTRACTOR}$`), { timeout: 15_000 });
   });
 

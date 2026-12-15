@@ -122,3 +122,14 @@ export function getSiteImage(lat: number, lng: number, release: WaybackRelease):
   while (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value as string);
   return pending;
 }
+
+/**
+ * Which photo Esri serves at the project point for a release (one tile). Two
+ * releases with the same id show the same photo, so the year-by-year view can
+ * skip years with nothing new. Null when the tile can't be fetched.
+ */
+export async function photoIdAt(lat: number, lng: number, release: WaybackRelease): Promise<string | null> {
+  const { x, y } = globalPixel(lat, lng);
+  const tile = await fetchTile(release.m, Math.floor(x / TILE), Math.floor(y / TILE));
+  return tile?.servedId ?? null;
+}

@@ -3,7 +3,7 @@ import { ChevronRight, Map as MapIcon, Search } from 'lucide-react';
 import { ButtonLink, Section, StatList } from '@/components/ui';
 import { SiteFooter } from '@/components/site-footer';
 import { YearColumns } from '@/components/charts/year-columns';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, readableCase } from '@/lib/format';
 import { shortRegion } from '@/lib/location/display';
 import { childrenOf, type AreaChain, type AreaDetail, type AreaNode, type AreaTree, type FlaggedProject } from '@/lib/areas';
 import { areaPath } from '@/lib/areas/slug';
@@ -174,7 +174,7 @@ export async function AreaView({ chain, tree, detail }: { chain: AreaChain; tree
                     <li key={c.id}>
                       <Link href={`/contractors/${encodeURIComponent(c.id)}`} className="group flex min-h-11 items-start justify-between gap-3 py-2">
                         <span className="min-w-0">
-                          <span className="block font-medium text-ink group-hover:text-accent">{c.name}</span>
+                          <span className="block font-medium text-ink group-hover:text-accent">{readableCase(c.name)}</span>
                           <span className="block text-xs text-ink-muted">
                             {t.contractorProjects(c.projects)}
                             {c.cancelled > 0 && <span className="text-signal">{t.contractorCancelled(n(c.cancelled))}</span>}
@@ -227,7 +227,7 @@ function Flagged({ detail, node, dict }: { detail: AreaDetail; node: AreaNode; d
             {list.map((p) => (
               <li key={p.id}>
                 <Link href={`/projects/${encodeURIComponent(p.id)}`} className="group block py-3">
-                  <span className="line-clamp-2 font-medium text-ink group-hover:text-accent">{p.name}</span>
+                  <span className="line-clamp-2 font-medium text-ink group-hover:text-accent">{readableCase(p.name)}</span>
                   <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-muted">
                     <span className="font-semibold text-signal">{warnings(p, dict.terms).join(' · ')}</span>
                     <span>{p.status === 'Terminated' ? t.cancelledStatus : statusLabel(dict.terms, p.status)}</span>
@@ -263,7 +263,7 @@ function Places({ node, places, chain, outside, t }: { node: AreaNode; places: A
               href={href(c)}
               className="group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2 sm:grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_6.5rem]"
             >
-              <span className="min-w-0 font-medium text-ink group-hover:text-accent">{c.name}</span>
+              <span className="min-w-0 font-medium text-ink group-hover:text-accent">{readableCase(c.name)}</span>
               <span className="tabular text-right text-ink-muted">
                 {n(c.projects)}
                 <span className="sm:hidden"> · {share(c.flagged, c.projects)}</span>

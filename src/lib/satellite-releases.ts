@@ -21,6 +21,7 @@ const RELEASES: WaybackRelease[] = Object.entries(ESRI_WAYBACK_CATALOG)
   .map(([year, r]) => ({ year: Number(year), m: r.m, name: r.name, releaseDate: r.releaseDate }))
   .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
 
+export const ALL_RELEASES: readonly WaybackRelease[] = RELEASES;
 export const OLDEST_RELEASE = RELEASES[0];
 export const LATEST_RELEASE = RELEASES[RELEASES.length - 1];
 
@@ -59,6 +60,18 @@ export function pickReleases(startDate: string | Date | null | undefined): Relea
 export function releaseFor(when: SatelliteWhen, startDate: string | Date | null | undefined): WaybackRelease {
   const pair = pickReleases(startDate);
   return when === 'start' ? pair.before : pair.after;
+}
+
+/** The yearly release for a year, or null when the catalogue has none. */
+export function releaseForYear(year: number): WaybackRelease | null {
+  return RELEASES.find((r) => r.year === year) ?? null;
+}
+
+/** One year in the year-by-year view: a distinct photo of the site. */
+export interface YearPhoto {
+  year: number;
+  releaseDate: string;
+  url: string;
 }
 
 // ─── /api/ai/satellite response (shared with the UI) ─────────

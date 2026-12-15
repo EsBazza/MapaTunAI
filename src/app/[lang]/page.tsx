@@ -1,10 +1,9 @@
 import { HeroSearch } from '@/components/landing/hero-search';
 import { LiveTotals } from '@/components/landing/live-totals';
 import { CountryMap } from '@/components/landing/ph-3d';
-import { FeaturedProjectSection } from '@/components/landing/featured-project';
 import { RegionsTable } from '@/components/landing/regions-table';
 import { BridgeBand } from '@/components/landing/bridge-band';
-import { ThreeLayers } from '@/components/landing/three-layers';
+import { HowItWorks } from '@/components/landing/how-it-works';
 import { AboutData } from '@/components/landing/about-data';
 import { SiteFooter } from '@/components/site-footer';
 import { LanguageSwitch } from '@/components/language-switch';
@@ -48,8 +47,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <ThreeLayers />
-      <FeaturedProjectSection />
+      <HowItWorks />
       <RegionsTable />
       <AboutData />
       <BridgeBand />

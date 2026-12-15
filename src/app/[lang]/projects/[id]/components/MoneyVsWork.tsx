@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { formatCurrency } from '@/lib/format';
 import { paymentRecorded } from '@/lib/anomaly-flags';
-import { CountUp, EASE_OUT, FadeIn } from '@/components/motion';
+import { CountUp, EASE_OUT } from '@/components/motion';
 import { useDict } from '@/i18n/client';
 
 interface MoneyVsWorkProps {
@@ -41,7 +41,9 @@ function Bar({ label, value, detail, color, delay }: { label: string; value: num
 }
 
 export default function MoneyVsWork({ budgetPHP, amountPaid, progress, citizenProgress }: MoneyVsWorkProps) {
-  const t = useDict().project.money;
+  const dict = useDict().project;
+  const t = dict.money;
+  const st = dict.stats;
   const hasPayment = paymentRecorded(amountPaid);
   const paidPct = hasPayment && budgetPHP > 0 ? Math.round((amountPaid / budgetPHP) * 100) : null;
   const workPct = Math.round(progress || 0);
@@ -70,13 +72,25 @@ export default function MoneyVsWork({ budgetPHP, amountPaid, progress, citizenPr
   }
 
   return (
-    <FadeIn as="section" className="rounded-xl border border-line bg-surface p-6 sm:p-7 space-y-5">
-      <div>
-        <h3 className="text-lg font-bold text-record-ink">{t.title}</h3>
-        <p className="mt-0.5 text-sm font-medium text-ink-muted tabular">
-          {paidPct === null ? t.workOnly(workPct) : t.both(paidPct, workPct)}
-        </p>
-      </div>
+    <section aria-labelledby="money-title" className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <h3 id="money-title" className="text-sm font-semibold text-ink">
+        {t.title}
+      </h3>
+      {/* The three figures people look for first, one per row so nothing is cut off. */}
+      <dl className="divide-y divide-line">
+        {[
+          [st.amount, formatCurrency(budgetPHP), true],
+          [st.paid, hasPayment ? `${formatCurrency(amountPaid)}${paidPct !== null ? ` · ${paidPct}%` : ''}` : st.notPublished, hasPayment],
+          [st.workDone, `${workPct}%`, true],
+        ].map(([label, value, strong]) => (
+          <div key={String(label)} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
+            <dt className="text-sm text-ink-muted">{label}</dt>
+            <dd className={`tabular text-right font-bold ${strong ? 'text-lg text-ink' : 'text-sm text-ink-muted'}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {/* Bars only when there is something to compare: money against work, or what people saw. */}
+      {(hasPayment || typeof citizenProgress === 'number') && (
       <div className="space-y-4">
         {hasPayment && (
           <Bar
@@ -92,7 +106,8 @@ export default function MoneyVsWork({ budgetPHP, amountPaid, progress, citizenPr
           <Bar label={t.citizenBar} value={citizenProgress} color="bg-navy-300" delay={0.16} />
         )}
       </div>
-      <p className={`rounded-xl border p-3.5 text-sm font-medium ${verdict.tone}`}>{verdict.text}</p>
-    </FadeIn>
+      )}
+      <p className={`rounded-lg border p-3 text-sm font-medium ${verdict.tone}`}>{verdict.text}</p>
+    </section>
   );
 }

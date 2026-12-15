@@ -33,10 +33,10 @@ export default function WarningSigns({ project }: { project: WarningSignsProject
   const found = ORDER.filter((f) => project[f.field]);
 
   return (
-    <section aria-labelledby="signs-title" className="rounded-xl border border-line bg-surface p-5">
-      <h2 id="signs-title" className="text-sm font-semibold text-ink">
+    <section aria-labelledby="signs-title" className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <h3 id="signs-title" className="text-sm font-semibold text-ink">
         {t.title}
-      </h2>
+      </h3>
 
       {found.length > 0 ? (
         <>

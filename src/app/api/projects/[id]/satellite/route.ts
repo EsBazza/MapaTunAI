@@ -3,16 +3,19 @@ import { prisma } from '@/lib/prisma';
 import { jsonError } from '@/lib/api';
 import { isExactPinQuality } from '@/lib/location';
 import { getSiteImage, SatelliteUnavailableError } from '@/lib/satellite';
-import { releaseFor, type SatelliteWhen } from '@/lib/satellite-releases';
+import { releaseFor, releaseForYear, type SatelliteWhen } from '@/lib/satellite-releases';
 
 /**
- * GET /api/projects/[id]/satellite?when=start|latest
+ * GET /api/projects/[id]/satellite?when=start|latest  or  ?year=2019
  * → image/jpeg (768 px, centred on the project with a marker)
  * → 404 when the project has no real coordinates or imagery can't be fetched.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const when: SatelliteWhen = request.nextUrl.searchParams.get('when') === 'start' ? 'start' : 'latest';
+  const yearParam = request.nextUrl.searchParams.get('year');
+  const yearRelease = yearParam && /^\d{4}$/.test(yearParam) ? releaseForYear(Number(yearParam)) : null;
+  if (yearParam && !yearRelease) return jsonError(404, 'No satellite photo for that year.');
 
   try {
     const project = await prisma.project.findUnique({
@@ -24,7 +27,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return jsonError(404, 'This project has no exact location yet, so there is no satellite photo.');
     }
 
-    const release = releaseFor(when, project.startDate);
+    const release = yearRelease ?? releaseFor(when, project.startDate);
     const image = await getSiteImage(project.gpsLat, project.gpsLng, release);
 
     return new Response(new Uint8Array(image.jpeg), {

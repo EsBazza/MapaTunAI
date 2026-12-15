@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
-import { Public_Sans } from 'next/font/google';
+import { Public_Sans, Source_Serif_4 } from 'next/font/google';
 import '../globals.css';
 import { QueryProvider } from '@/lib/query-client';
 import { Header } from '@/components/header';
@@ -13,6 +13,14 @@ const publicSans = Public_Sans({
   subsets: ['latin'],
   variable: '--font-public-sans',
   display: 'swap',
+});
+
+// Headings: a calm, bookish serif (optical sizes, so big titles stay crisp).
+const sourceSerif = Source_Serif_4({
+  subsets: ['latin'],
+  variable: '--font-source-serif',
+  display: 'swap',
+  axes: ['opsz'],
 });
 
 export const dynamicParams = false;
@@ -36,7 +44,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
   if (!hasLang(lang)) notFound();
   const t = DICTIONARIES[lang].common;
   return (
-    <html lang={htmlLang(lang)} className={publicSans.variable}>
+    <html lang={htmlLang(lang)} className={`${publicSans.variable} ${sourceSerif.variable}`}>
       <body className="min-h-dvh bg-canvas text-ink antialiased overflow-x-hidden">
         <a
           href="#main-content"

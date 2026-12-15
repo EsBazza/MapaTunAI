@@ -73,11 +73,11 @@ export default function ProjectTimeline({ startDate, completionDate, status, pro
   };
 
   return (
-    <FadeIn as="section" className="rounded-xl border border-line bg-surface p-6 sm:p-7">
+    <FadeIn as="section" className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-ink">{t.title}</h3>
-          <p className={`mt-0.5 text-sm font-medium ${overdue ? 'text-signal' : 'text-ink-muted'}`}>{headline}</p>
+          <h3 className="text-sm font-semibold text-ink">{t.title}</h3>
+          <p className={`mt-1 text-base font-semibold ${overdue ? 'text-signal' : 'text-ink'}`}>{headline}</p>
         </div>
       </div>
 

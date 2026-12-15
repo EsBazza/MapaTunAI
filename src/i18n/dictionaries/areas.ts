@@ -4,9 +4,12 @@ type Level = 'REGION' | 'PROVINCE' | 'CITY';
 const en = {
   index: {
     title: 'Areas',
-    body: 'A report card for each region, province, city and town: how many DPWH projects it has, what they cost, which show warning signs and who built them. Pick a region or province.',
+    body: 'A report card for each region, province, city and town. Pick a region to start.',
     totals: (projects: string, amount: string, share: string) => `${projects} projects · ${amount} · ${share} with warning signs`,
     regionReport: (share: string) => `Region report: ${share} with warning signs`,
+    projects: 'projects',
+    warnings: 'with warning signs',
+    provinces: (n: number) => `${n} ${n === 1 ? 'province' : 'provinces'}`,
   },
   crumb: 'Areas',
   levelLine: (level: Level, parent: string | null) => {
@@ -72,9 +75,12 @@ export type AreasDict = typeof en;
 const fil: AreasDict = {
   index: {
     title: 'Mga lugar',
-    body: 'Report card para sa bawat rehiyon, probinsiya, lungsod at bayan: ilan ang proyekto ng DPWH dito, magkano ang halaga, alin ang may babala at sino ang gumawa. Pumili ng rehiyon o probinsiya.',
+    body: 'Report card para sa bawat rehiyon, probinsiya, lungsod at bayan. Pumili ng rehiyon para magsimula.',
     totals: (projects, amount, share) => `${projects} proyekto · ${amount} · ${share} may babala`,
     regionReport: (share) => `Report ng rehiyon: ${share} may babala`,
+    projects: 'proyekto',
+    warnings: 'may babala',
+    provinces: (n) => `${n} probinsiya`,
   },
   crumb: 'Mga lugar',
   levelLine: (level, parent) => {

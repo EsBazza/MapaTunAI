@@ -8,7 +8,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronRight, Search as SearchIcon, Users } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
 import { Button, EmptyState, ErrorState, SegmentedControl, selectClass } from '@/components/ui';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, readableCase } from '@/lib/format';
 import type {
   ContractorListResponse,
   ContractorSortField,
@@ -190,7 +190,7 @@ function ContractorsContent() {
                         </span>
                         <span className="min-w-0 flex-1 space-y-1">
                           <span className="line-clamp-2 block text-[15px] font-semibold leading-snug text-ink group-hover:text-accent">
-                            {c.name}
+                            {readableCase(c.name)}
                           </span>
                           <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
                             <span className="tabular font-semibold text-ink">{formatCurrency(c.totalValuePHP)}</span>

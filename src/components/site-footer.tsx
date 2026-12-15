@@ -16,33 +16,26 @@ export function SiteFooter({ className = '' }: { className?: string }) {
   ];
   return (
     <footer className={`w-full border-t border-line bg-surface ${className}`}>
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1.5fr_1fr]">
-        <div className="space-y-3">
-          <Image src="/MAPATUNAI.png" alt="MapaTunAI" width={1080} height={424} className="h-9 w-auto" />
-          <p className="max-w-md text-sm leading-relaxed text-ink-muted">
-            {t.about} <strong className="font-semibold text-ink">UA HOW 2</strong>. {t.notAffiliated}
-          </p>
-          <LanguageSwitch variant="footer" />
-        </div>
-
-        <nav aria-label={t.label} className="md:justify-self-end">
-          <h2 className="text-sm font-semibold text-ink">{t.explore}</h2>
-          <ul className="mt-2">
+      <div className="mx-auto max-w-6xl space-y-5 px-5 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8">
+        <nav aria-label={t.label}>
+          <h2 className="sr-only">{t.explore}</h2>
+          <ul className="flex flex-wrap gap-x-5">
             {links.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="inline-flex min-h-11 items-center text-sm text-accent hover:underline md:min-h-10">
+                <Link href={link.href} className="inline-flex min-h-11 items-center text-sm font-medium text-ink hover:text-accent md:min-h-10">
                   {link.label}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
-      </div>
-
-      <div className="border-t border-line">
-        <p className="mx-auto max-w-6xl px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-xs leading-relaxed text-ink-subtle sm:px-8">
-          {t.fineprint(new Date().getFullYear())}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-5">
+          <Image src="/MAPATUNAI.png" alt="MapaTunAI" width={1080} height={424} className="h-7 w-auto" />
+          <p className="min-w-0 max-w-xl flex-1 basis-64 text-xs leading-relaxed text-ink-subtle">
+            {t.about} <strong className="font-semibold text-ink-muted">UA HOW 2</strong>. {t.notAffiliated} {t.fineprint(new Date().getFullYear())}
+          </p>
+          <LanguageSwitch variant="footer" />
+        </div>
       </div>
     </footer>
   );

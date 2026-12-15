@@ -10,8 +10,7 @@ import { pickReleases, type SatelliteCheckResponse, type UnavailableReason } fro
 const T = {
   en: {
     title: 'Before and after, from above',
-    intro: (before: string, after: string) =>
-      `Satellite photos of the project spot: one published ${before}, before work started, and the newest one, published ${after}. Drag the line to compare.`,
+    intro: (before: string, after: string) => `Drag the line to compare the photo from before work started (${before}) with the newest one (${after}).`,
     archiveNote: 'Work may have started before our oldest photo, so the “before” photo could already show some work.',
     before: 'Before',
     after: 'Latest',
@@ -40,8 +39,7 @@ const T = {
   },
   fil: {
     title: 'Bago at pagkatapos, mula sa itaas',
-    intro: (before: string, after: string) =>
-      `Mga satellite photo ng lugar ng proyekto: isa na inilabas noong ${before}, bago nagsimula ang trabaho, at ang pinakabago, inilabas noong ${after}. I-drag ang linya para ikumpara.`,
+    intro: (before: string, after: string) => `I-drag ang linya para ikumpara ang litrato bago nagsimula ang trabaho (${before}) at ang pinakabago (${after}).`,
     archiveNote: 'Maaaring nagsimula na ang trabaho bago ang pinakalumang litrato namin, kaya baka may makita nang gawa sa “bago” na litrato.',
     before: 'Bago',
     after: 'Pinakabago',
@@ -127,23 +125,21 @@ export default function SatelliteCompare({ projectId, lat, lng, startDate, lang 
   const afterLabel = `${t.after} · ${monthYear(pair.after.releaseDate, lang)}`;
 
   return (
-    <section aria-labelledby="satellite-title" className="rounded-xl border border-line bg-surface p-5 sm:p-7">
-      <h2 id="satellite-title" className="font-display text-xl font-semibold text-satellite-ink">
-        {t.title}
-      </h2>
+    <div>
+      <h3 className="sr-only">{t.title}</h3>
       {!noPhotos && !samePhoto && (
-        <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-ink-muted">
+        <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">
           {t.intro(monthYear(pair.before.releaseDate, lang), monthYear(pair.after.releaseDate, lang))}
         </p>
       )}
 
       {noPhotos ? (
-        <p className="mt-4 rounded-xl bg-canvas p-4 text-[15px] leading-relaxed text-ink-muted">
+        <p className="rounded-lg bg-canvas p-4 text-[15px] leading-relaxed text-ink-muted">
           {!hasCoords ? t.reasons.no_location : t.reasons[reason ?? 'imagery']}
         </p>
       ) : (
-        <div className="mt-5 grid gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-3">
+        <div className="mt-3 grid gap-5 md:grid-cols-5">
+          <div className="md:col-span-3">
             {samePhoto ? (
               <figure className="relative aspect-square overflow-hidden rounded-xl bg-sunken">
                 {/* eslint-disable-next-line @next/next/no-img-element -- generated per project by our API */}
@@ -167,7 +163,7 @@ export default function SatelliteCompare({ projectId, lat, lng, startDate, lang 
             )}
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="md:col-span-2">
             <h3 className="text-sm font-semibold text-ink">{t.verdictTitle}</h3>
 
             {samePhoto ? (
@@ -221,7 +217,7 @@ export default function SatelliteCompare({ projectId, lat, lng, startDate, lang 
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }
 

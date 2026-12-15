@@ -23,24 +23,18 @@ import type { ProjectDetailData } from '@/hooks/use-projects';
 import { useProjectReports, useSummaryLang } from '@/hooks/use-reports';
 import ReportFlow, { type ReportFlowMode } from '@/components/report-flow/ReportFlow';
 import { Stagger, StaggerItem } from '@/components/motion';
-import LangToggle from './LangToggle';
 import LocateCard from '@/components/locate-flow/LocateCard';
 
 const T = {
   en: {
-    ctaTitle: 'Have you seen this project in person?',
-    ctaBody: 'Send photos and tell your community what you saw. Only people who verify their phone number and are within 15 km can post.',
+    title: 'Reports from people nearby',
+    ctaBody: 'Photos and notes from people who were at the site. To post, you need to be within 15 km and verify your phone number.',
     ctaButton: 'Send a report',
     ctaFirst: 'Send the first report',
     locationOff: "Reports are off because we don't have this project's exact location yet.",
     problems: 'Problems reported',
     checks: 'Project checks',
-    noRating: 'No ratings yet',
     ratingOf: (n: number, count: number) => `${n.toFixed(1)} average from ${count} ${count === 1 ? 'check' : 'checks'}`,
-    seenVsReported: 'What people saw vs. what DPWH reports',
-    dpwhSays: 'DPWH says done',
-    citizensSay: 'Citizens say done',
-    noData: 'No estimates yet',
     gapWarning: 'People who visited say much less work is done than DPWH reports.',
     feed: (n: number) => `Citizen reports (${n})`,
     emptyTitle: 'No citizen reports yet',
@@ -64,19 +58,14 @@ const T = {
     distance: { under_1km: 'Within 1 km', '1_to_5km': '1–5 km away', '5_to_15km': '5–15 km away' } as Record<DistanceBand, string>,
   },
   fil: {
-    ctaTitle: 'Nakita mo na ba ang proyektong ito?',
-    ctaBody: 'Magpadala ng litrato at sabihin sa komunidad ang nakita mo. Ang mga nag-verify ng numero at nasa loob ng 15 km lang ang puwedeng mag-post.',
+    title: 'Mga report ng mga nasa malapit',
+    ctaBody: 'Mga litrato at tala mula sa mga taong nasa site. Para mag-post, kailangang nasa loob ka ng 15 km at i-verify ang numero mo.',
     ctaButton: 'Magpadala ng report',
     ctaFirst: 'Ipadala ang unang report',
     locationOff: 'Naka-off ang mga report dahil wala pa kaming eksaktong lokasyon ng proyektong ito.',
     problems: 'Mga naiulat na problema',
     checks: 'Mga pagsusuri',
-    noRating: 'Wala pang rating',
     ratingOf: (n: number, count: number) => `${n.toFixed(1)} na average mula sa ${count} pagsusuri`,
-    seenVsReported: 'Ang nakita ng tao kumpara sa ulat ng DPWH',
-    dpwhSays: 'Ayon sa DPWH, tapos na',
-    citizensSay: 'Ayon sa mamamayan, tapos na',
-    noData: 'Wala pang tantiya',
     gapWarning: 'Sabi ng mga bumisita, mas kaunti ang natapos kaysa sa ulat ng DPWH.',
     feed: (n: number) => `Mga report ng mamamayan (${n})`,
     emptyTitle: 'Wala pang report',
@@ -147,88 +136,55 @@ export default function CommunityTab({ project, reportRequest = 0 }: CommunityTa
   );
 
   return (
-    <div className="space-y-6">
-      {/* Call to action */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-amber-soft bg-people-50 p-6 sm:flex-row sm:items-center sm:p-7">
-        <div className="flex items-start gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-surface text-people-ink">
-            <Camera className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold tracking-tight text-people-ink">{t.ctaTitle}</h3>
-            <p className="mt-0.5 text-sm text-ink-muted">{t.ctaBody}</p>
-            {!locationConfirmed && (
-              <>
-                <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-amber-ink">
-                  <MapPinOff className="h-3.5 w-3.5" aria-hidden="true" /> {t.locationOff}
-                </p>
-                <div className="mt-3">
-                  <LocateCard
-                    projectId={project.id}
-                    projectName={project.name}
-                    quality={project.location?.quality ?? 'UNKNOWN'}
-                    variant="inline"
-                  />
-                </div>
-              </>
-            )}
-          </div>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="community-title" className="font-display text-2xl font-semibold tracking-tight text-ink">
+            {t.title}
+          </h2>
+          <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-ink-muted">{t.ctaBody}</p>
         </div>
-        <div className="flex flex-col items-stretch gap-2 sm:items-end">
-          {reportButton(t.ctaButton)}
-          <LangToggle lang={lang} onChange={setLang} />
-        </div>
+        {locationConfirmed && total > 0 && reportButton(t.ctaButton)}
       </div>
 
-      {/* Summary */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="space-y-4 rounded-xl border border-line bg-surface p-6 sm:p-7">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                <AlertTriangle className="h-4 w-4 text-signal" aria-hidden="true" /> {t.problems}
-              </div>
-              <p className="tabular mt-2 text-3xl font-bold text-ink">{summary?.problems ?? 0}</p>
-            </div>
-            <div>
-              <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                <ClipboardCheck className="h-4 w-4 text-accent" aria-hidden="true" /> {t.checks}
-              </div>
-              <p className="tabular mt-2 text-3xl font-bold text-ink">{summary?.checks ?? 0}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 border-t border-line pt-4 text-sm text-ink-muted">
-            <div className="flex items-center gap-0.5" aria-hidden="true">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star key={s} className={`h-4 w-4 ${summary?.avgRating && s <= Math.round(summary.avgRating) ? 'fill-amber text-amber' : 'text-line'}`} />
-              ))}
-            </div>
-            <span>{summary?.avgRating != null ? t.ratingOf(summary.avgRating, summary.checks) : t.noRating}</span>
-          </div>
+      {!locationConfirmed && (
+        <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-amber-ink">
+            <MapPinOff className="h-4 w-4 shrink-0" aria-hidden="true" /> {t.locationOff}
+          </p>
+          <LocateCard projectId={project.id} projectName={project.name} quality={project.location?.quality ?? 'UNKNOWN'} variant="inline" />
         </div>
+      )}
 
-        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-line bg-surface p-6 sm:p-7">
-          <div>
-            <div className="mb-4 flex items-center gap-2 text-sm font-bold text-ink">
-              <Users className="h-5 w-5 text-accent" aria-hidden="true" /> {t.seenVsReported}
-            </div>
-            <div className="space-y-4">
-              <Bar label={t.dpwhSays} value={project.progress} tone="bg-navy" />
-              <Bar label={t.citizensSay} value={citizenProgress} tone="bg-emerald-500" empty={t.noData} />
-            </div>
-          </div>
-          {gap && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-ink">
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{t.gapWarning}</span>
-            </div>
+      {total > 0 && (
+        // One line instead of two summary cards: what people reported, and how done it looked to them.
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <AlertTriangle className="h-4 w-4 text-signal" aria-hidden="true" />
+            <strong className="tabular font-semibold text-ink">{summary?.problems ?? 0}</strong> {t.problems}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <ClipboardCheck className="h-4 w-4 text-accent" aria-hidden="true" />
+            <strong className="tabular font-semibold text-ink">{summary?.checks ?? 0}</strong> {t.checks}
+          </span>
+          {summary?.avgRating != null && (
+            <span className="inline-flex items-center gap-1.5">
+              <Star className="h-4 w-4 fill-amber text-amber" aria-hidden="true" />
+              {t.ratingOf(summary.avgRating, summary.checks)}
+            </span>
           )}
-        </div>
-      </div>
+        </p>
+      )}
+      {gap && (
+        <p className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-ink">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {t.gapWarning}
+        </p>
+      )}
 
       {/* Feed */}
       <section className="space-y-4" aria-labelledby="reports-heading">
-        <h3 id="reports-heading" className="text-sm font-bold text-people-ink">
+        <h3 id="reports-heading" className="sr-only">
           {t.feed(total)}
         </h3>
 
@@ -272,11 +228,11 @@ export default function CommunityTab({ project, reportRequest = 0 }: CommunityTa
             )}
           </>
         ) : (
-          <div className="space-y-2 rounded-xl border border-dashed border-line bg-surface p-12 text-center">
-            <MessageSquare className="mx-auto mb-2 h-10 w-10 text-line" aria-hidden="true" />
+          <div className="space-y-2 rounded-xl border border-dashed border-line-strong bg-surface p-8 text-center">
+            <MessageSquare className="mx-auto mb-1 h-8 w-8 text-ink-subtle" aria-hidden="true" />
             <p className="text-base font-bold text-ink">{t.emptyTitle}</p>
             <p className="mx-auto mb-4 max-w-sm text-sm text-ink-muted">{t.emptyBody}</p>
-            <div className="flex justify-center">{reportButton(t.ctaFirst)}</div>
+            {locationConfirmed && <div className="flex justify-center">{reportButton(t.ctaFirst)}</div>}
           </div>
         )}
       </section>
@@ -299,20 +255,6 @@ export default function CommunityTab({ project, reportRequest = 0 }: CommunityTa
           }}
         />
       )}
-    </div>
-  );
-}
-
-function Bar({ label, value, tone, empty }: { label: string; value: number | null; tone: string; empty?: string }) {
-  return (
-    <div>
-      <div className="mb-1.5 flex justify-between text-xs font-bold">
-        <span className="text-ink-muted">{label}</span>
-        <span className="tabular text-ink">{value !== null ? `${Math.round(value)}%` : empty}</span>
-      </div>
-      <div className="h-2.5 w-full overflow-hidden rounded-full bg-sunken">
-        <div className={`h-full rounded-full ${tone} transition-all duration-500`} style={{ width: `${Math.min(100, value ?? 0)}%` }} />
-      </div>
     </div>
   );
 }

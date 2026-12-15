@@ -199,7 +199,7 @@ export function buildFallbackSummary(f: SummaryFacts, lang: SummaryLang): PlainS
 
   const headline =
     watch.length === 0
-      ? fil ? 'Walang nakitang problema sa mga opisyal na rekord.' : 'No problems found in the official records.'
+      ? fil ? 'Walang babala sa record ng proyektong ito.' : 'No warning signs in the record for this project.'
       : fil ? `May ${watch.length} bagay na dapat bantayan sa proyektong ito.` : `There ${watch.length === 1 ? 'is 1 thing' : `are ${watch.length} things`} to watch on this project.`;
 
   return {

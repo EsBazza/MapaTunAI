@@ -89,9 +89,9 @@
   --color-ink-muted: #44526a;
   --color-ink-subtle: #5d6b82;
 
-  /* Typography: one family. Display and body share Public Sans. */
+  /* Typography: Source Serif 4 for page and section titles, Public Sans for everything people read and tap. */
   --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-source-serif), ui-serif, Georgia, serif;
   /* Contract IDs and coordinates only. System face: nothing to download. */
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
 
@@ -152,6 +152,14 @@
   h4 {
     text-wrap: balance;
     letter-spacing: -0.015em;
+  }
+
+  /* Page and section titles in the serif; small label-sized headings stay in the sans. */
+  h1:not(.text-xs, .text-sm, .text-base),
+  h2:not(.text-xs, .text-sm, .text-base) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   p,

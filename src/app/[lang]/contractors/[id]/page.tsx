@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { Badge, Section, StatList } from '@/components/ui';
 import { SiteFooter } from '@/components/site-footer';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, readableCase } from '@/lib/format';
 import { loadContractor, type ContractorDetail } from '@/lib/contractors';
 import { REPEATED_GROUP_MIN } from '@/lib/procurement-flags';
 import { ContractorProjects } from './components/ContractorProjects';
@@ -40,11 +40,11 @@ export default async function ContractorPage({ params }: Props) {
               {t.crumb}
             </Link>
             <ChevronRight className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-            <span className="min-w-0 truncate">{c.name}</span>
+            <span className="min-w-0 truncate">{readableCase(c.name)}</span>
           </nav>
 
           <div className="space-y-2">
-            <h1 className="text-balance break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl text-navy">{c.name}</h1>
+            <h1 className="text-balance break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl text-navy">{readableCase(c.name)}</h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-muted">
               {c.pcabId && (
                 <span>
@@ -162,7 +162,7 @@ export default async function ContractorPage({ params }: Props) {
                       className="group flex min-h-11 items-center justify-between gap-3 py-1.5"
                     >
                       <span className="min-w-0 font-medium text-ink group-hover:text-accent">
-                        {p.name}
+                        {readableCase(p.name)}
                         {p.revoked && <span className="ml-1.5 text-xs font-normal text-signal">{t.partnerRevoked}</span>}
                       </span>
                       <span className="tabular shrink-0 text-ink-muted">{p.shared.toLocaleString('en-PH')}</span>

@@ -14,7 +14,7 @@ people can check, not as a product pitch.
   all-white look read as bland): the home page opens on a **navy band**
   (`navy`, the logo's blue) with white text and an **amber** search button;
   page headers on the other pages are a pale navy band (`navy-50`) with navy titles.
-- Below the bands: white surfaces on a cool grey canvas. One sans (Public Sans).
+- Below the bands: white surfaces on a cool grey canvas. Serif titles (Source Serif 4), sans for everything else (Public Sans).
 - **One** accent blue (`accent`, #1556b5) for actions, links, selection and focus on
   white. On navy bands, amber takes that role (`Button variant="amber"`).
 - **Each evidence source has its own colour**, used wherever the source is named:
@@ -42,8 +42,13 @@ people can check, not as a product pitch.
 
 ## Type
 
-- Public Sans, one family. Headings are bold with slight negative tracking and
-  `text-wrap: balance`; paragraphs use `text-wrap: pretty`.
+- Two families. **Source Serif 4** (`--font-display`, optical sizes) for page and
+  section titles: every `h1` and `h2` gets it from the base layer unless it is
+  label-sized (`text-xs`/`text-sm`/`text-base`). **Public Sans** for body text,
+  labels, buttons, figures and small headings. Titles are semibold (600) with
+  slight negative tracking and `text-wrap: balance`; paragraphs use `text-wrap: pretty`.
+- DPWH writes titles and company names in capitals. Show them through
+  `readableCase()` (`src/lib/format.ts`), which keeps codes, Roman numerals and acronyms.
 - Body text is 16px. **Form controls are 16px or larger on every screen** so
   iOS does not zoom in (checked by the e2e suite).
 - Long paragraphs cap at `max-w-[65ch]`.
@@ -138,3 +143,13 @@ fake "live" coordinates. `npx impeccable detect` flags most of these.
 - The mocked report-flow test runs against `next dev`; under `next start`
   outside Vercel, BotID rejects the request before the mock (set `E2E_PROD=1`
   to skip it there).
+
+## Project page
+
+One scroll, no tabs, in the order people ask: title and actions (Report, Show on
+map, Share) → **At a glance** (money and work, warning signs, timeline) → **Ask
+about this project** (AI summary, tap-to-ask questions answered from the record,
+free-text questions answered by AI from the record only) → **From above**
+(Before & after, or Every year from server-rendered photos, one per year with a
+new picture) → **Reports from people nearby** (`#community`) → **Details and
+documents**, folded away.

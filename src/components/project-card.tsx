@@ -2,7 +2,7 @@
 
 import Link from '@/i18n/link';
 import { ChevronRight } from 'lucide-react';
-import { formatCurrency, cleanContractorName } from '@/lib/format';
+import { formatCurrency, cleanContractorName, readableCase } from '@/lib/format';
 import type { ContractorItem, ProjectWithRelations } from '@/hooks/use-projects';
 import { useDict } from '@/i18n/client';
 import type { TermsDict } from '@/i18n/dictionaries/terms';
@@ -44,7 +44,7 @@ export function ProjectRow({ project }: { project: ProjectWithRelations }) {
             <span>{statusLabel(dict.terms, project.status)}</span>
           </p>
           <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-accent">
-            {project.name}
+            {readableCase(project.name)}
           </h3>
           <p className="truncate text-sm text-ink-muted">{cleanContractorName(project.contractorRaw || t.unknownContractor)}</p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-sm">
@@ -83,7 +83,7 @@ export function ContractorRow({ contractor: c }: { contractor: ContractorItem })
         className="group flex items-start gap-3 px-4 py-4 transition-colors duration-150 hover:bg-canvas focus-visible:bg-canvas sm:px-5"
       >
         <div className="min-w-0 flex-1 space-y-1">
-          <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-accent">{c.name}</h3>
+          <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-accent">{readableCase(c.name)}</h3>
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
             <span className="tabular">
               {c.totalContracts.toLocaleString('en-PH')} {t.contracts(c.totalContracts)}

@@ -60,3 +60,35 @@ export function parseContractors(raw: string): string[] {
     .map((p) => cleanContractorName(p.trim()))
     .filter((p) => p.length > 2);
 }
+
+const KEEP_UPPER = new Set([
+  'DPWH', 'NCR', 'CAR', 'BARMM', 'ARMM', 'LGU', 'DEO', 'RO', 'PHP', 'COA', 'DOH', 'DEPED', 'CHED', 'TESDA', 'DILG', 'NIA',
+  'MRT', 'LRT', 'RCDG', 'PCCP', 'RCBC', 'RCPC', 'NAIA', 'SM', 'ICT', 'MCC', 'SGA', 'PS', 'CS', 'ES', 'HS', 'NHS', 'II', 'III',
+  'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'JV', 'INC', 'CO', 'CORP', 'OPC',
+]);
+const KEEP_LOWER = new Set(['and', 'of', 'the', 'along', 'to', 'in', 'at', 'for', 'with', 'on', 'from', 'by', 'ng', 'sa', 'na', 'de', 'del', 'or']);
+
+/**
+ * DPWH writes titles and company names in capitals. For reading on screen:
+ * "BANK IMPROVEMENT ALONG STA. MARIA RIVER, STA. 09+304" → "Bank Improvement along Sta. Maria River, Sta. 09+304".
+ * Codes with digits, Roman numerals and known acronyms stay as they are. Text that
+ * is not mostly capitals is returned unchanged.
+ */
+export function readableCase(s: string): string {
+  const letters = s.replace(/[^A-Za-z]/g, '');
+  if (letters.length < 4 || letters.replace(/[^A-Z]/g, '').length / letters.length < 0.8) return s;
+  let first = true;
+  return s.replace(/[A-Za-z][A-Za-z'’]*/g, (word, offset: number) => {
+    const isFirst = first;
+    first = false;
+    const before = s[offset - 1] ?? '';
+    const after = s[offset + word.length] ?? '';
+    // Part of a code such as 09+304, K0123, 3B: leave it.
+    if (/\d/.test(before) || /\d/.test(after)) return word;
+    const upper = word.toUpperCase();
+    if (KEEP_UPPER.has(upper.replace(/[^A-Z]/g, ''))) return upper === 'INC' || upper === 'CO' || upper === 'CORP' ? word[0] + word.slice(1).toLowerCase() : word;
+    const lower = word.toLowerCase();
+    if (!isFirst && KEEP_LOWER.has(lower) && before !== '(') return lower;
+    return lower[0].toUpperCase() + lower.slice(1);
+  });
+}
