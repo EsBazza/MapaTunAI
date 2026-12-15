@@ -629,36 +629,9 @@ async function seedProjectsAndContractors(targetCount: number): Promise<{ projec
     }
   }
 
-  // Update Contractor Table
-  console.log(`\n  -> Aggregating and upserting ${contractorStats.size} contractor profiles...`);
-  let contractorUpsertCount = 0;
-
-  for (const [name, stats] of contractorStats) {
-    try {
-      const avgProgress = stats.count > 0 ? Math.round((stats.totalProgress / stats.count) * 10) / 10 : 0;
-      await prisma.contractor.upsert({
-        where: { name },
-        update: {
-          totalContracts: stats.count,
-          totalValuePHP: stats.totalValue,
-          avgProgress,
-          overdueCount: stats.overdueCount,
-          terminatedCount: stats.terminatedCount,
-        },
-        create: {
-          name,
-          totalContracts: stats.count,
-          totalValuePHP: stats.totalValue,
-          avgProgress,
-          overdueCount: stats.overdueCount,
-          terminatedCount: stats.terminatedCount,
-        },
-      });
-      contractorUpsertCount++;
-    } catch (cErr: unknown) {
-      console.warn(`    Failed to upsert contractor "${name}": ${(cErr as Error)?.message || cErr}`);
-    }
-  }
+  // Contractor pages read ContractorEntity, which the import builds from projects
+  // (src/lib/ingest/contractor-entities.ts). The old Contractor table was dropped.
+  const contractorUpsertCount = contractorStats.size;
 
   // Log Sync
   await prisma.syncLog.create({
@@ -669,7 +642,7 @@ async function seedProjectsAndContractors(targetCount: number): Promise<{ projec
     },
   });
 
-  console.log(`  ✓ Successfully upserted ${upsertedCount} projects and ${contractorUpsertCount} contractors.`);
+  console.log(`  ✓ Successfully upserted ${upsertedCount} projects (${contractorUpsertCount} contractor names seen).`);
   if (unmappedCount > 0) {
     console.log(`  ℹ ${unmappedCount} projects fell back to default province due to unlisted DEO naming.`);
   }
@@ -731,7 +704,7 @@ async function main() {
       prisma.region.count(),
       prisma.province.count(),
       prisma.project.count(),
-      prisma.contractor.count(),
+      prisma.contractorEntity.count(),
       prisma.citizenReport.count(),
       prisma.project.count({ where: { flagStalled: true } }),
       prisma.project.count({ where: { flagOverdue: true } }),

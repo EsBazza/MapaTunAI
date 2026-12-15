@@ -16,17 +16,6 @@ enum ExtractionStatus {
   FAILED
 }
 
-enum ConnectionType {
-  NEWS_MENTION
-  SHARED_ADDRESS
-  CONGRESS_RECORD
-}
-
-enum Confidence {
-  REPORTED
-  UNCONFIRMED
-}
-
 /// How a project's saved location was worked out (src/lib/location/resolve.ts).
 /// Only GPS and GPS_NEAR mean the coordinates are a real pin.
 enum LocationQuality {
@@ -142,21 +131,6 @@ model Project {
   @@index([flagOverdue, flagOverpaid, flagStalled, flagNeverStarted])
 }
 
-// ─── Contractor Models ──────────────────────────────────────
-
-model Contractor {
-  id              String                 @id @default(cuid())
-  name            String                 @unique
-  totalContracts  Int                    @default(0)
-  totalValuePHP   Float                  @default(0)
-  avgProgress     Float                  @default(0)
-  overdueCount    Int                    @default(0)
-  terminatedCount Int                    @default(0)
-  connections     ContractorConnection[]
-
-  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Contractor_name_trgm_idx")
-}
-
 // ─── Contract Document & BOQ Models ─────────────────────────
 
 model ContractDocument {
@@ -209,21 +183,6 @@ model EngineerSignature {
 }
 
 // ─── Contractor Intelligence Models ─────────────────────────
-
-model ContractorConnection {
-  id             String         @id @default(cuid())
-  contractorId   String
-  contractor     Contractor     @relation(fields: [contractorId], references: [id], onDelete: Cascade)
-  connectedName  String
-  connectionType ConnectionType
-  sourceUrl      String
-  sourceLabel    String
-  confidence     Confidence     @default(UNCONFIRMED)
-  createdAt      DateTime       @default(now())
-
-  @@index([contractorId])
-  @@index([connectedName])
-}
 
 model UnitPriceBenchmark {
   id             String   @id @default(cuid())
