@@ -1,5 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { directDocumentUrl, dpwhRecordUrl } from './documents';
+import { directDocumentUrl, dpwhRecordUrl, projectDocuments } from './documents';
+
+describe('projectDocuments', () => {
+  it('lists every document on record, contract first, with its file type', () => {
+    const docs = projectDocuments({
+      sourcePdfUrl: 'https://transparency.dpwh.gov.ph/?search=24A00002',
+      noticeToProceedUrl: 'https://www.dpwh.gov.ph/dpwh/sites/default/files/webform/civil_works/notice_to_proceed/24a00002_ntp.pdf',
+      contractAgreementUrl: 'https://www.dpwh.gov.ph/dpwh/sites/default/files/webform/civil_works/contract_of_agreement/24a00002_coa.pdf',
+      advertisementUrl: 'https://www.dpwh.gov.ph/dpwh/sites/default/files/webform/civil_works/advertisement/24a00002.zip',
+      noticeOfAwardUrl: null,
+    });
+    expect(docs.map((d) => [d.kind, d.fileType])).toEqual([
+      ['contractAgreement', 'PDF'],
+      ['noticeToProceed', 'PDF'],
+      ['advertisement', 'ZIP'],
+    ]);
+  });
+
+  it('lists a file once when two fields share it, and nothing for no record', () => {
+    const same = 'https://www.dpwh.gov.ph/dpwh/sites/default/files/webform/civil_works/x/23oh0001_contract.pdf';
+    expect(projectDocuments({ contractAgreementUrl: same, noticeToProceedUrl: same })).toHaveLength(1);
+    expect(projectDocuments({ sourcePdfUrl: 'https://mirror.example/a/contract.pdf' })).toEqual([
+      { kind: 'other', label: 'Contract document', url: 'https://mirror.example/a/contract.pdf', fileType: 'PDF' },
+    ]);
+    expect(projectDocuments(null)).toEqual([]);
+  });
+});
 
 describe('dpwhRecordUrl', () => {
   it('searches the Transparency Portal for the contract ID', () => {
