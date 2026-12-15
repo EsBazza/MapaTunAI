@@ -21,6 +21,9 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: 1
       NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.NEXT_PUBLIC_MAPBOX_TOKEN }}
+      # The build prerenders pages from the database (/areas, /data…): a dev database, never production.
+      DATABASE_URL: ${{ secrets.CI_DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.CI_DATABASE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,6 +41,9 @@ jobs:
           path: .next/cache
           key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**') }}
           restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Check for a CI database
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::Set the CI_DATABASE_URL secret (a dev database): the build reads it to prerender pages."; exit 1; fi
       - run: npx next build
 
   e2e:
@@ -50,7 +56,7 @@ jobs:
       E2E_PROD: 1
       E2E_PORT: 3100
       NEXT_TELEMETRY_DISABLED: 1
-      # A Neon branch made for CI, never production. Without it the job is skipped.
+      # A dev database (the separate dev Neon project), never production. Without it the job is skipped.
       DATABASE_URL: ${{ secrets.CI_DATABASE_URL }}
       DIRECT_URL: ${{ secrets.CI_DATABASE_URL }}
       NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.NEXT_PUBLIC_MAPBOX_TOKEN }}

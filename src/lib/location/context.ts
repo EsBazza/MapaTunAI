@@ -99,7 +99,8 @@ export function createLocationContext(tables: LocationTables): LocationContext {
 }
 
 function readFeatures<P>(relativePath: string): Array<Feature<P>> {
-  const file = path.join(process.cwd(), relativePath);
+  // Not traced: the two polygon files are listed in next.config.ts (outputFileTracingIncludes).
+  const file = path.join(/* turbopackIgnore: true */ process.cwd(), relativePath);
   return (JSON.parse(fs.readFileSync(file, 'utf8')) as { features: Array<Feature<P>> }).features;
 }
 
