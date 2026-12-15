@@ -18,7 +18,7 @@ import { areaPath } from '@/lib/areas/slug';
 import LocateCard from '@/components/locate-flow/LocateCard';
 import OverviewTab from './components/OverviewTab';
 import CommunityTab from './components/CommunityTab';
-import RiskGauge from './components/RiskGauge';
+import WarningSigns from './components/WarningSigns';
 import ProjectTimeline from './components/ProjectTimeline';
 
 type TabType = 'overview' | 'community';
@@ -388,7 +388,7 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
           </div>
 
           <aside className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:content-start" aria-label={t.asideLabel}>
-            <RiskGauge score={project.riskScore || 0} />
+            <WarningSigns project={project} />
             {exactPin && <SitePhoto projectId={project.id} />}
           </aside>
         </div>

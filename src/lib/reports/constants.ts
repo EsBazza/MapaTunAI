@@ -20,7 +20,6 @@ export const MIN_PHOTOS = 1;
 export const MAX_PHOTOS = 4;
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 export const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-export const COMMENT_MIN = 10;
 export const COMMENT_MAX = 2000;
 /** A reporter can file a follow-up on the same project after this many days. */
 export const FOLLOW_UP_COOLDOWN_DAYS = 14;

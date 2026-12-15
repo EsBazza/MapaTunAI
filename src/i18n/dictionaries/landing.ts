@@ -84,8 +84,8 @@ const en = {
     colAmounts: 'Contract amounts',
     otherAreas: 'Other areas',
     ofProjects: (flagged: string, count: string) => `${flagged} of ${count} projects`,
-    footnote: (approximate: string, unplaced: string) =>
-      `Counted from each project's saved location, including ${approximate} projects with an approximate location. ${unplaced} projects have no confirmed province and are not counted here.`,
+    footnote: (unplaced: string) =>
+      `Counted from each project's saved location, which is approximate for some projects. ${unplaced} projects have no confirmed region and are not counted here. These are the same figures as the Areas pages.`,
     allAreas: 'Every province, city and town',
     showAll: (n: number) => `Show all ${n} regions`,
   },
@@ -207,8 +207,8 @@ const fil: LandingDict = {
     colAmounts: 'Halaga ng kontrata',
     otherAreas: 'Iba pang lugar',
     ofProjects: (flagged, count) => `${flagged} sa ${count} proyekto`,
-    footnote: (approximate, unplaced) =>
-      `Binilang mula sa naka-save na lokasyon ng bawat proyekto, kasama ang ${approximate} proyektong tantiya lang ang lokasyon. May ${unplaced} proyektong walang kumpirmadong probinsiya at hindi kasama rito.`,
+    footnote: (unplaced) =>
+      `Binilang ayon sa naka-save na lokasyon ng bawat proyekto, na tantiya lang para sa ilan. ${unplaced} proyekto ang walang tiyak na rehiyon at hindi kasama rito. Pareho ito ng mga numero sa mga pahina ng Mga Lugar.`,
     allAreas: 'Bawat probinsiya, lungsod at bayan',
     showAll: (n) => `Ipakita ang lahat ng ${n} rehiyon`,
   },

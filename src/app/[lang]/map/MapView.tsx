@@ -122,6 +122,7 @@ function MapContent() {
       { target: '[data-guide="map-near"]', ...guideT.map[1] },
       { target: '[data-guide="map-search"]', ...guideT.map[0] },
       { target: '[data-guide="map-area"]', ...guideT.map[2] },
+      { target: '[data-guide="map-show"]', ...guideT.map[6] },
       { ...guideT.map[3] },
       { target: '[data-guide="map-legend"]', ...guideT.map[4] },
       { target: '[data-guide="map-style"]', ...guideT.map[5] },
@@ -133,6 +134,8 @@ function MapContent() {
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
   const [basemap, setBasemap] = useState<Basemap>('streets');
+  // "Only warning signs": pins, clusters and the near-me list show only projects with one.
+  const [warningsOnly, setWarningsOnly] = useState(false);
   /** Touch devices: the tapped pin, shown as a card at the bottom. */
   const [pinPreview, setPinPreview] = useState<PinPopupData | null>(null);
   const { mapRef, isMapLoaded, styleLoadCount, currentZoom, flyTo, fitBounds } = useMapInstance(
@@ -161,11 +164,11 @@ function MapContent() {
   });
   const overview = useOverview();
   const drill = useDrillDown();
-  /** The overview covers the whole country only: not while an area is picked. */
+  /** The overview covers every project in the whole country only: not while an area is picked or warnings are filtered. */
   const overviewAllowedRef = useRef(true);
   useEffect(() => {
-    overviewAllowedRef.current = !drill.region && !drill.province && !drill.municipality;
-  }, [drill.region, drill.province, drill.municipality]);
+    overviewAllowedRef.current = !drill.region && !drill.province && !drill.municipality && !warningsOnly;
+  }, [drill.region, drill.province, drill.municipality, warningsOnly]);
 
   // --- Boundary data -------------------------------------------------------
   const [regionsFc, setRegionsFc] = useState<BoundaryCollection | null>(null);
@@ -493,7 +496,7 @@ function MapContent() {
     if (!isReady) return;
     let cancelled = false;
 
-    const filters: WorkerFilters = {};
+    const filters: WorkerFilters = { warningsOnly };
     const drawnArea = selection.level === 'city' || selection.level === 'barangay';
     if (drawnArea) {
       // Pins match the drawn outline exactly
@@ -516,7 +519,7 @@ function MapContent() {
       cancelled = true;
     };
     // namesReady: refresh the list once project names arrive
-  }, [isReady, namesReady, selection, drill.region, drill.province, applyFilters, listPoints, renderClusters]);
+  }, [isReady, namesReady, selection, drill.region, drill.province, warningsOnly, applyFilters, listPoints, renderClusters]);
 
   // --- Selected project from the URL ----------------------------------------
   useEffect(() => {
@@ -557,7 +560,7 @@ function MapContent() {
   }, [selectedProjectId, isMapLoaded, isReady, mapRef, findProject, flyTo, syncMapSoon]);
 
   // --- Near me ---------------------------------------------------------------
-  const nearKey = nearMeCoords ? `${nearMeCoords.join(',')}|${namesReady}` : '';
+  const nearKey = nearMeCoords ? `${nearMeCoords.join(',')}|${namesReady}|${warningsOnly}` : '';
   const nearAnswer = nearKey && nearList?.key === nearKey ? nearList : null;
   const nearRadius = nearAnswer ? nearAnswer.radiusKm : null;
   const outsidePh = nearMeCoords ? !isInPhilippines(nearMeCoords) : false;
@@ -568,20 +571,20 @@ function MapContent() {
     let cancelled = false;
     void (async () => {
       for (const radiusKm of NEAR_ME_RADII_KM) {
-        const list = await listNear(nearMeCoords, radiusKm, 40);
+        const list = await listNear(nearMeCoords, radiusKm, 40, warningsOnly);
         if (cancelled) return;
         if (list.total > 0) {
           setNearList({ key: nearKey, items: list.items, total: list.total, radiusKm });
           return;
         }
       }
-      const nearest = await listNear(nearMeCoords, NEAREST_FALLBACK_KM, 20);
+      const nearest = await listNear(nearMeCoords, NEAREST_FALLBACK_KM, 20, warningsOnly);
       if (!cancelled) setNearList({ key: nearKey, items: nearest.items, total: nearest.items.length, radiusKm: null });
     })();
     return () => {
       cancelled = true;
     };
-  }, [nearMeCoords, nearKey, isReady, listNear]);
+  }, [nearMeCoords, nearKey, isReady, listNear, warningsOnly]);
 
   // Draw the circle that was actually used, plus a "you are here" dot
   useEffect(() => {
@@ -946,6 +949,8 @@ function MapContent() {
         setBarangay={drill.setBarangay}
         navigateTo={drill.navigateTo}
         basemap={basemap}
+        warningsOnly={warningsOnly}
+        setWarningsOnly={setWarningsOnly}
         setBasemap={setBasemap}
         getProvinces={getProvinces}
         getCities={getCities}
@@ -965,6 +970,8 @@ function MapContent() {
 
       <MapLegend
         unlocated={unlocated}
+        // Phones: under the search bar and the All / Only warning signs switch.
+        phoneTop="7.75rem"
         guideButton={<GuideButton onClick={guide.start} label={guideT.helpShort} tone="floating" />}
       />
       {guide.ui}

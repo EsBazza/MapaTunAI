@@ -86,6 +86,8 @@ function applyFilters(filters: WorkerFilters): number {
     const p = feat.properties;
     const [lng, lat] = feat.geometry.coordinates;
 
+    if (filters.warningsOnly && p.risk === 0) return false;
+
     // A drawn area (city / barangay) wins: pins match the outline exactly.
     if (polygons) {
       if (bounds && !isInBounds(lng, lat, bounds)) return false;
@@ -135,12 +137,13 @@ function haversineKm(lng1: number, lat1: number, lng2: number, lat2: number): nu
   return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-async function nearPoints(center: [number, number], radiusKm: number, limit: number) {
+async function nearPoints(center: [number, number], radiusKm: number, limit: number, warningsOnly = false) {
   const [lng, lat] = center;
   const dLat = radiusKm / 110.574;
   const dLng = radiusKm / (111.32 * Math.cos((lat * Math.PI) / 180));
   const hits: { feat: PointFeature; d: number }[] = [];
   for (const feat of master) {
+    if (warningsOnly && feat.properties.risk === 0) continue;
     const [x, y] = feat.geometry.coordinates;
     if (Math.abs(y - lat) > dLat || Math.abs(x - lng) > dLng) continue;
     const d = haversineKm(lng, lat, x, y);
@@ -283,7 +286,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     }
 
     case 'near': {
-      post({ type: 'result', id: msg.id, data: await nearPoints(msg.center, msg.radiusKm, msg.limit) });
+      post({ type: 'result', id: msg.id, data: await nearPoints(msg.center, msg.radiusKm, msg.limit, msg.warningsOnly) });
       return;
     }
 

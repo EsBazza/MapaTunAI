@@ -65,7 +65,7 @@ test('map: walks through the controls that are on screen', async ({ page }, test
   await page.getByRole('button', { name: 'Show me how' }).click({ timeout: 30_000 });
   const steps = await walk(page, /Projects near you/);
   // Phones keep the map style inside the area sheet, so that step is left out there.
-  expect(steps).toBe(isPhone(testInfo.project.name) ? 5 : 6);
+  expect(steps).toBe(isPhone(testInfo.project.name) ? 6 : 7);
 });
 
 test('the open guide has no serious accessibility problems', async ({ page }) => {

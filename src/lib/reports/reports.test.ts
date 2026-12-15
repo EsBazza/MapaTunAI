@@ -36,12 +36,19 @@ describe('submitReportSchema', () => {
     if (r.success) expect(r.data.comment).toBe(base.comment);
   });
 
+  it('accepts a report with photos and no written comment', () => {
+    const r = submitReportSchema.safeParse({ ...base, comment: '   ' });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.comment).toBe('');
+    expect(submitReportSchema.safeParse({ ...base, comment: undefined }).success).toBe(true);
+  });
+
   it.each([
     ['problem without issues', { issueTypes: [] }],
     ['problem with a rating', { rating: 2 }],
     ['unknown issue', { issueTypes: ['FINISHED_OK'] }],
     ['duplicate issue', { issueTypes: ['NO_WORK', 'NO_WORK'] }],
-    ['short comment', { comment: 'bad' }],
+    ['an over-long comment', { comment: 'x'.repeat(2001) }],
     ['no photos', { photos: [] }],
     ['five photos', { photos: Array(5).fill(photo()) }],
     ['photo for another project', { photos: [photo('99ZZ9999')] }],

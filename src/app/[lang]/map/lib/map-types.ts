@@ -95,6 +95,8 @@ export interface WorkerFilters {
   region?: string;
   province?: string;
   category?: string;
+  /** Only projects whose record shows a warning sign (risk above 0). */
+  warningsOnly?: boolean;
   /** Polygons of the selected city/barangay; pins must fall inside */
   polygons?: Position[][][];
   bounds?: LngLatBounds;
@@ -120,7 +122,7 @@ export type WorkerRequest =
   | { type: 'list'; id: number; limit: number }
   | { type: 'expansionZoom'; id: number; clusterId: number }
   | { type: 'findById'; id: number; projectId: string }
-  | { type: 'near'; id: number; center: [number, number]; radiusKm: number; limit: number };
+  | { type: 'near'; id: number; center: [number, number]; radiusKm: number; limit: number; warningsOnly?: boolean };
 
 export interface LoadTimings {
   fetch: number;

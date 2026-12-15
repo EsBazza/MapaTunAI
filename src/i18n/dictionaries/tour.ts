@@ -66,6 +66,10 @@ const en = {
       title: 'Map or satellite',
       body: 'Switch to Satellite to see real photos of the ground from above.',
     },
+    {
+      title: 'Only the projects with a problem',
+      body: 'Tap "Only warning signs" to hide every project whose record looks fine. Tap "All projects" to see them all again.',
+    },
   ],
 };
 
@@ -136,6 +140,10 @@ const fil: TourDict = {
     {
       title: 'Mapa o satellite',
       body: 'Lumipat sa Satellite para makita ang totoong litrato ng lupa mula sa itaas.',
+    },
+    {
+      title: 'Ang mga proyektong may problema lang',
+      body: 'Pindutin ang "May babala lang" para itago ang mga proyektong maayos ang record. Pindutin ang "Lahat ng proyekto" para makita ulit ang lahat.',
     },
   ],
 };

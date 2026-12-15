@@ -130,9 +130,9 @@ export function useSupercluster() {
   );
 
   const listNear = useCallback(
-    (center: [number, number], radiusKm = 5, limit = 40) =>
+    (center: [number, number], radiusKm = 5, limit = 40, warningsOnly = false) =>
       request<{ total: number; items: SidebarPoint[] }>(
-        { type: 'near', center, radiusKm, limit },
+        { type: 'near', center, radiusKm, limit, warningsOnly },
         { total: 0, items: [] },
       ),
     [request],

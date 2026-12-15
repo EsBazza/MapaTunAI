@@ -17,9 +17,22 @@ export interface PhotoItem {
   id: string;
   file: File;
   previewUrl: string;
-  status: 'uploading' | 'done' | 'error';
+  /** waiting: kept on this device until the phone number is verified, then sent. */
+  status: 'waiting' | 'uploading' | 'done' | 'error';
   progress: number;
   pathname?: string;
+}
+
+/**
+ * Frees the photos' preview images when the whole flow closes (not when its
+ * photo step does: the photos come back on Back, or after the phone check).
+ */
+export function useFreePhotoPreviews(photos: PhotoItem[]) {
+  const ref = useRef(photos);
+  useEffect(() => {
+    ref.current = photos;
+  }, [photos]);
+  useEffect(() => () => ref.current.forEach((p) => URL.revokeObjectURL(p.previewUrl)), []);
 }
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -39,7 +52,8 @@ function getUploadMode() {
 interface PhotosStepProps {
   t: ReportFlowStrings;
   projectId: string;
-  reporterId: string;
+  /** Null until the phone number is verified: photos wait on the device until then. */
+  reporterId: string | null;
   photos: PhotoItem[];
   setPhotos: (update: (prev: PhotoItem[]) => PhotoItem[]) => void;
   onError: (message: string | null) => void;
@@ -65,17 +79,13 @@ export default function PhotosStep({
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
 
-  // Free preview URLs when the step goes away.
-  const photosRef = useRef(photos);
-  useEffect(() => {
-    photosRef.current = photos;
-  }, [photos]);
-  useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl)), []);
-
   const patch = (id: string, change: Partial<PhotoItem>) =>
     setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...change } : p)));
 
+  const started = useRef(new Set<string>());
   const startUpload = async (item: PhotoItem) => {
+    if (!reporterId) return;
+    started.current.add(item.id);
     patch(item.id, { status: 'uploading', progress: 0 });
     try {
       const mode = await getUploadMode();
@@ -112,12 +122,19 @@ export default function PhotosStep({
         onError(t.photoTooBig);
         continue;
       }
-      accepted.push({ id: crypto.randomUUID(), file, previewUrl: URL.createObjectURL(file), status: 'uploading', progress: 0 });
+      accepted.push({ id: crypto.randomUUID(), file, previewUrl: URL.createObjectURL(file), status: reporterId ? 'uploading' : 'waiting', progress: 0 });
     }
     if (accepted.length === 0) return;
     setPhotos((prev) => [...prev, ...accepted]);
     accepted.forEach((item) => void startUpload(item));
   };
+
+  // Verified now (or already): send the photos that were waiting on this device.
+  useEffect(() => {
+    if (!reporterId) return;
+    for (const p of photos) if (p.status === 'waiting' && !started.current.has(p.id)) void startUpload(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run when verification arrives
+  }, [reporterId]);
 
   const remove = (item: PhotoItem) => {
     URL.revokeObjectURL(item.previewUrl);

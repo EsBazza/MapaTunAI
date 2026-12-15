@@ -5,16 +5,24 @@ import Link from '@/i18n/link';
 import { ChevronRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import { areaPath } from '@/lib/areas/slug';
-import { summariseRegions, usePh3dData, warningLevel } from './ph-3d';
+import { warningLevel } from './ph-3d';
+import { useHomeStats } from './live-totals';
 import { useDict } from '@/i18n/client';
 
-/** Regions ranked by the share of projects with warning signs. */
+/**
+ * Regions ranked by the share of projects with warning signs. The same live
+ * totals as the hero figures and the Areas pages (AreaStats via /api/stats), so
+ * every page quotes the same numbers.
+ */
 export function RegionsTable() {
-  const { data, isLoading, isError } = usePh3dData();
+  const { data, isLoading, isError } = useHomeStats();
   const t = useDict().landing.regions;
   // Phones: the top five first; the full list is a tap away (17 rows is a long scroll).
   const [showAll, setShowAll] = useState(false);
-  const regions = data ? summariseRegions(data).sort((a, b) => b.flagged / b.count - a.flagged / a.count) : [];
+  const regions = (data?.regions ?? [])
+    .filter((r) => r.totalProjects > 0)
+    .map((r) => ({ name: r.name, count: r.totalProjects, flagged: r.flaggedProjects, budgetPHP: r.totalBudget }))
+    .sort((a, b) => b.flagged / b.count - a.flagged / a.count);
   const maxShare = Math.max(...regions.map((r) => r.flagged / r.count), 0.0001);
 
   return (
@@ -112,7 +120,7 @@ export function RegionsTable() {
 
         {data && (
           <p className="mt-3 text-xs leading-relaxed text-ink-subtle">
-            {t.footnote(data.totals.approximate.toLocaleString('en-PH'), data.totals.unplaced.toLocaleString('en-PH'))}
+            {t.footnote(Math.max(0, data.unknownLocation.totalProjects).toLocaleString('en-PH'))}
           </p>
         )}
 

@@ -67,14 +67,24 @@ const en = {
     behind: 'More work is reported done than has been paid. Payment is often still being processed.',
     even: 'Money paid and work done are moving at about the same pace.',
   },
+  signs: {
+    title: 'Warning signs in the record',
+    count: (n: number) => (n === 1 ? '1 warning sign' : `${n} warning signs`),
+    none: 'No warning signs in the record',
+    why: {
+      overpaid: 'More than 80% of the budget is recorded as paid, but less than 30% of the work is recorded as done.',
+      stalled: 'The project is still open, and nothing new has been recorded for over 6 months.',
+      overdue: 'The target end date has passed, and the project is still not marked finished.',
+      neverStarted: 'It was due to start over 3 months ago, the record still shows 0% done, and no one nearby has reported work.',
+      paymentPending: 'The work is recorded as finished, but no payment is recorded yet. This is not a warning sign on its own.',
+    },
+    notProof: 'A warning sign means "worth checking", not proof of wrongdoing. Records can be late or wrong. If you can see the site, a report with photos helps.',
+    noneMeans: 'This only means the official record shows none of the signs we check for. It does not mean someone has inspected the work.',
+  },
   warning: {
-    title: 'Warning level',
-    outOf: 'out of 100',
-    higher: 'Higher means worth checking',
     explainer:
       'A score from 0 to 100 made from the official records: money paid vs work done, delays, missed deadlines, and verified citizen reports. A high score means "worth checking", not proof of wrongdoing.',
     infoLabel: 'What does the warning level mean?',
-    aria: (value: number, label: string, explainer: string) => `Warning level ${value} out of 100: ${label}. ${explainer}`,
   },
   timeline: {
     title: 'Timeline',
@@ -189,14 +199,24 @@ const fil: ProjectDict = {
     behind: 'Mas maraming trabaho ang iniulat na tapos kaysa sa naibayad. Kadalasan, pinoproseso pa ang bayad.',
     even: 'Halos magkasabay ang perang naibayad at ang natapos na trabaho.',
   },
+  signs: {
+    title: 'Mga babala sa record',
+    count: (n) => (n === 1 ? '1 babala' : `${n} babala`),
+    none: 'Walang babala sa record',
+    why: {
+      overpaid: 'Mahigit 80% ng budget ang nakatalang naibayad na, pero wala pang 30% ng trabaho ang nakatalang tapos.',
+      stalled: 'Bukas pa ang proyekto, at walang bagong naitala nang mahigit 6 na buwan.',
+      overdue: 'Lumampas na ang target na petsa ng pagtatapos, at hindi pa rin ito nakatalang tapos.',
+      neverStarted: 'Dapat nagsimula na ito mahigit 3 buwan na ang nakaraan, 0% pa rin ang nakatala, at walang nag-report ng trabaho mula sa malapit.',
+      paymentPending: 'Nakatalang tapos na ang trabaho, pero wala pang nakatalang bayad. Hindi ito babala kung mag-isa.',
+    },
+    notProof: 'Ang babala ay nangangahulugang "dapat suriin", hindi patunay ng katiwalian. Puwedeng huli o mali ang record. Kung nakikita mo ang site, malaking tulong ang report na may litrato.',
+    noneMeans: 'Ibig sabihin lang nito, wala sa opisyal na record ang mga babalang sinusuri namin. Hindi ibig sabihin na may nag-inspeksiyon na sa trabaho.',
+  },
   warning: {
-    title: 'Antas ng babala',
-    outOf: 'sa 100',
-    higher: 'Mas mataas = mas dapat suriin',
     explainer:
       'Iskor mula 0 hanggang 100 batay sa opisyal na record: perang naibayad laban sa natapos na trabaho, mga pagkaantala, lampas na deadline, at mga na-verify na report ng mamamayan. Ang mataas na iskor ay nangangahulugang "dapat suriin", hindi patunay ng katiwalian.',
     infoLabel: 'Ano ang ibig sabihin ng antas ng babala?',
-    aria: (value, label, explainer) => `Antas ng babala ${value} sa 100: ${label}. ${explainer}`,
   },
   timeline: {
     title: 'Timeline',

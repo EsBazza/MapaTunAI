@@ -84,6 +84,8 @@ interface DrillDownPanelProps {
   onShowUnpinned?: () => void;
   /** Desktop: the "How to use this map" button, beside the map style. */
   guideButton?: ReactNode;
+  warningsOnly: boolean;
+  setWarningsOnly: (v: boolean) => void;
 }
 
 export type Basemap = 'streets' | 'satellite' | 'terrain';
@@ -149,6 +151,8 @@ export default function DrillDownPanel({
   unpinned = null,
   onShowUnpinned,
   guideButton,
+  warningsOnly,
+  setWarningsOnly,
 }: DrillDownPanelProps) {
   const dict = useDict();
   const t = dict.map.panel;
@@ -324,8 +328,8 @@ export default function DrillDownPanel({
       ) : (
         <LocateFixed className={`size-4 ${nearActive ? '' : 'text-accent'}`} aria-hidden="true" />
       )}
-      {/* Labelled on phones too: an icon alone doesn't say "near me". */}
-      <span className="max-md:max-w-[4.5rem] max-md:truncate">{isLocating ? t.finding : t.nearMe}</span>
+      {/* Labelled on phones too (an icon alone doesn't say "near me"), except the narrowest, where search needs the room. */}
+      <span className="max-md:max-w-[4.5rem] max-md:truncate max-[359px]:sr-only">{isLocating ? t.finding : t.nearMe}</span>
       {nearActive && <X className="size-3.5 max-md:hidden" aria-hidden="true" />}
     </button>
   );
@@ -455,6 +459,24 @@ export default function DrillDownPanel({
     </Link>
   );
 
+  // What the pins show: every project, or only those whose record shows a warning sign.
+  const showControl = (floating: boolean) => (
+    <div
+      data-guide="map-show"
+      className={floating ? 'w-fit max-w-full rounded-xl bg-surface p-1 shadow-[var(--shadow-float)]' : undefined}
+    >
+      <SegmentedControl
+        label={t.show}
+        value={warningsOnly ? 'warnings' : 'all'}
+        options={[
+          { value: 'all', label: t.showAll },
+          { value: 'warnings', label: t.showWarnings },
+        ]}
+        onChange={(v) => setWarningsOnly(v === 'warnings')}
+      />
+    </div>
+  );
+
   const basemapControl = (
     <SegmentedControl label={t.mapStyle} value={basemap} options={BASEMAP_KEYS.map((value) => ({ value, label: t.basemaps[value] }))} onChange={setBasemap} />
   );
@@ -505,7 +527,7 @@ export default function DrillDownPanel({
             aria-label={areaDepth ? t.areaAndStyleSelected(areaName) : t.areaAndStyle}
           >
             <SlidersHorizontal className="size-4 text-accent" aria-hidden="true" />
-            <span aria-hidden="true">{t.area}</span>
+            <span aria-hidden="true" className="max-[359px]:hidden">{t.area}</span>
             {areaDepth > 0 && (
               <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">
                 {areaDepth}
@@ -513,6 +535,8 @@ export default function DrillDownPanel({
             )}
           </button>
         </div>
+
+        {showControl(true)}
 
         {areaName && !showNearStatus && (
           <button
@@ -579,6 +603,7 @@ export default function DrillDownPanel({
           {searchBox}
           {nearMeButton}
         </div>
+        {showControl(false)}
         <div className="flex items-center justify-between gap-2">
           {breadcrumb}
           <span className="tabular shrink-0 text-xs text-ink-subtle">{countLabel}</span>

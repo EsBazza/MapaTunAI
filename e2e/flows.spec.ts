@@ -156,16 +156,45 @@ test.describe('project page', () => {
 });
 
 test.describe('report flow (mocked)', () => {
-  test('location, then phone, then code with SMS autofill', async ({ page, context }, info) => {
+  // A 1×1 JPEG.
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+
+  test('what you saw and photos first, then the phone number with SMS autofill, then it sends', async ({ page, context }, info) => {
     test.skip(!isPhone(info.project.name), 'phones');
     // BotID guards these requests; outside Vercel its challenge fails before our mock sees them.
     test.skip(!!process.env.E2E_PROD, 'run against the dev server');
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 14.8428, longitude: 120.9864 });
-    // Mock the SMS step: nothing leaves this machine.
+    // Mock the SMS, the uploads and the save: nothing leaves this machine, nothing is stored.
+    let verified = false;
+    await page.route('**/api/verify/status', (r) =>
+      r.fulfill({ json: verified ? { verified: true, reporterId: 'cmreporter0001e2e', expiresAt: '2027-01-01T00:00:00Z' } : { verified: false } }),
+    );
     await page.route('**/api/verify/start', (r) =>
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ maskedPhone: '0917 *** 4567', ttlMinutes: 5 }) }),
     );
+    await page.route('**/api/verify/confirm', (r) => {
+      verified = true;
+      return r.fulfill({ json: { reporterId: 'cmreporter0001e2e' } });
+    });
+    let uploads = 0;
+    await page.route('**/api/reports/upload', (r) => {
+      if (r.request().method() === 'GET') return r.fulfill({ json: { mode: 'client-token' } });
+      uploads++;
+      return r.fulfill({ json: { type: 'blob.generate-client-token', clientToken: 'vercel_blob_client_e2estore_token' } });
+    });
+    await page.route('https://vercel.com/api/blob/**', (r) => {
+      const pathname = new URL(r.request().url()).searchParams.get('pathname') ?? '';
+      return r.fulfill({
+        json: { url: `https://e2estore.private.blob.vercel-storage.com/${pathname}`, downloadUrl: '', pathname, contentType: 'image/jpeg', contentDisposition: 'inline' },
+      });
+    });
+    let sent: Record<string, unknown> | null = null;
+    await page.route('**/api/reports', (r) => {
+      if (r.request().method() !== 'POST') return r.fallback();
+      sent = r.request().postDataJSON();
+      return r.fulfill({ status: 201, json: { id: 'e2e-report' } });
+    });
 
     await page.goto(`/projects/${EXACT_PROJECT}#community`);
     await page.getByRole('button', { name: /Send (a|the first) report/ }).first().click();
@@ -179,8 +208,24 @@ test.describe('report flow (mocked)', () => {
 
     await dialog.getByRole('button', { name: /location/i }).first().click();
     await expect(dialog.getByRole('status')).toContainText(/can report/i);
-    await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(dialog).toContainText('Step 1 of 4');
+    const next = dialog.getByRole('button', { name: 'Next', exact: true });
+    await next.click();
 
+    // What you saw: one choice is enough, the comment is optional.
+    await expect(next).toBeDisabled();
+    await dialog.getByRole('button', { name: 'No work happening' }).click();
+    await expect(next).toBeEnabled();
+    await next.click();
+
+    // Photos stay on the phone until the number is verified.
+    await expect(next).toBeDisabled();
+    await dialog.locator('input[type=file]:not([capture])').setInputFiles({ name: 'site.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await expect(next).toBeEnabled();
+    expect(uploads).toBe(0);
+    await next.click();
+
+    await expect(dialog.getByRole('heading', { name: 'Last step: verify your phone number' })).toBeVisible();
     const phone = dialog.getByLabel(/mobile number/i);
     await expect(phone).toHaveAttribute('inputmode', 'tel');
     await expect(phone).toHaveAttribute('autocomplete', 'tel');
@@ -191,6 +236,37 @@ test.describe('report flow (mocked)', () => {
     await expect(code).toBeVisible();
     await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
     await expect(code).toHaveAttribute('inputmode', 'numeric');
+    await code.fill('123456');
+    await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
+
+    // Verified: the photo uploads and the report sends by itself.
+    await expect(dialog.getByRole('heading', { name: /Your report is posted/ })).toBeVisible({ timeout: 15_000 });
+    expect(sent).toMatchObject({ kind: 'PROBLEM', issueTypes: ['NO_WORK'], comment: '' });
+    expect(String((sent as { photos?: string[] } | null)?.photos?.[0])).toMatch(/cmreporter0001e2e/);
+  });
+
+  test('a closed report keeps its choices for next time', async ({ page, context }, info) => {
+    test.skip(!isPhone(info.project.name), 'phones');
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 14.8428, longitude: 120.9864 });
+    await page.goto(`/projects/${EXACT_PROJECT}#community`);
+    const open = page.getByRole('button', { name: /Send (a|the first) report/ }).first();
+    await open.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: /location/i }).first().click();
+    await expect(dialog.getByRole('status')).toContainText(/can report/i);
+    await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+    await dialog.getByRole('button', { name: 'No work happening' }).click();
+    await dialog.getByRole('button', { name: 'Close' }).first().click();
+
+    await open.click();
+    await dialog.getByRole('button', { name: /location/i }).first().click();
+    await expect(dialog.getByRole('status')).toContainText(/can report/i);
+    await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(dialog).toContainText('We kept what you chose last time.');
+    await expect(dialog.getByRole('button', { name: 'No work happening' })).toHaveAttribute('aria-pressed', 'true');
+    await dialog.getByRole('button', { name: 'Start over' }).click();
+    await expect(dialog.getByRole('button', { name: 'No work happening' })).toHaveAttribute('aria-pressed', 'false');
   });
 });
 

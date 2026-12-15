@@ -10,7 +10,7 @@ import LangToggle from '@/app/[lang]/projects/[id]/components/LangToggle';
 import { postJson, useDialog, useGeolocation } from '@/components/report-flow/hooks';
 import { REPORT_FLOW_STRINGS } from '@/components/report-flow/strings';
 import VerifyStep from '@/components/report-flow/VerifyStep';
-import PhotosStep, { type PhotoItem } from '@/components/report-flow/PhotosStep';
+import PhotosStep, { useFreePhotoPreviews, type PhotoItem } from '@/components/report-flow/PhotosStep';
 import { locationHistoryKey } from './use-location-history';
 import { LOCATE_FLOW_STRINGS } from './strings';
 
@@ -55,6 +55,7 @@ export default function LocateFlow({ projectId, projectName, moving, lang, onLan
   const geo = useGeolocation({ maxAgeMs: 0 });
   const [step, setStep] = useState<Step>('spot');
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  useFreePhotoPreviews(photos);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SubmitResult | null>(null);

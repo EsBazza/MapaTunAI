@@ -9,12 +9,14 @@ import { postJson, useCountdown } from './hooks';
 interface VerifyStepProps {
   t: ReportFlowStrings;
   onVerified: (reporterId: string) => void;
+  /** The last step of a report: the report is ready and is sent once the number is verified. */
+  last?: boolean;
 }
 
 const RESEND_SECONDS = 60;
 
 /** Phone number, then the 6-digit code. Sets the 30-day cookie on success. */
-export default function VerifyStep({ t, onVerified }: VerifyStepProps) {
+export default function VerifyStep({ t, onVerified, last = false }: VerifyStepProps) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [stage, setStage] = useState<'phone' | 'code'>('phone');
@@ -64,8 +66,8 @@ export default function VerifyStep({ t, onVerified }: VerifyStepProps) {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-lg font-bold text-ink">{t.verifyTitle}</h3>
-        <p className="mt-1 text-sm text-ink-muted">{t.verifyBody}</p>
+        <h3 className="text-lg font-bold text-ink">{last ? t.verifyLastTitle : t.verifyTitle}</h3>
+        <p className="mt-1 text-sm text-ink-muted">{last ? t.verifyLastBody : t.verifyBody}</p>
       </div>
 
       {stage === 'phone' ? (

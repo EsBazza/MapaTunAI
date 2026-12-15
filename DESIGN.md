@@ -36,7 +36,7 @@ people can check, not as a product pitch.
 | `on-navy`, `on-navy-muted`, `on-navy-subtle`, `on-navy-line` | Text and dividers on navy bands (all AA). Put `on-navy` on the band so focus rings turn amber |
 | `signal`, `signal-50/100` | Warning signs on a record, errors |
 | `ok`, `ok-50` | Confirmed / positive states |
-| `risk-*` | The warning-level gauge. Always shown with a text label |
+| `risk-*` | Warning-sign dots (project page "Warning signs in the record", map pins). Always shown with a text label. The project page lists the signs instead of a 0–100 score (owner, 2026-12-16): a score read like a verdict |
 | `canvas`, `surface`, `sunken`, `line`, `line-strong` | Page, cards, wells, borders |
 | `ink`, `ink-muted`, `ink-subtle` | Text, by importance. `ink-subtle` still passes AA on white |
 

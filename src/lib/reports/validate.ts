@@ -2,7 +2,6 @@ import { z } from 'zod';
 import {
   CHECK_ISSUES,
   COMMENT_MAX,
-  COMMENT_MIN,
   MAX_PHOTOS,
   MIN_PHOTOS,
   PROBLEM_ISSUES,
@@ -19,7 +18,8 @@ export const submitReportSchema = z
     rating: z.number().int().min(1).max(5).nullish(),
     progressEstimate: z.number().int().min(0).max(100).nullish(),
     workersSeen: z.boolean().nullish(),
-    comment: z.string().trim().min(COMMENT_MIN).max(COMMENT_MAX),
+    // Optional: the choices and the photos (at least one) carry the report.
+    comment: z.string().trim().max(COMMENT_MAX).default(''),
     userLat: coord(-90, 90),
     userLng: coord(-180, 180),
     photos: z.array(z.string().max(200)).min(MIN_PHOTOS).max(MAX_PHOTOS),
@@ -61,7 +61,7 @@ export function firstIssue(error: z.ZodError): string {
   const field = issue.path[0];
   switch (field) {
     case 'comment':
-      return `Describe what you saw in ${COMMENT_MIN} to ${COMMENT_MAX} characters.`;
+      return `Keep your description under ${COMMENT_MAX} characters.`;
     case 'photos':
       return `Add ${MIN_PHOTOS} to ${MAX_PHOTOS} photos.`;
     case 'userLat':

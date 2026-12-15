@@ -2,7 +2,7 @@
 
 import { AlertTriangle, ClipboardCheck, Star } from 'lucide-react';
 import type { SummaryLang } from '@/lib/ai-summary';
-import { CHECK_ISSUES, COMMENT_MAX, COMMENT_MIN, ISSUE_LABELS, PROBLEM_ISSUES, type IssueType } from '@/lib/reports/constants';
+import { CHECK_ISSUES, COMMENT_MAX, ISSUE_LABELS, PROBLEM_ISSUES, type IssueType } from '@/lib/reports/constants';
 import type { ReportFlowStrings } from './strings';
 
 export interface ReportDetails {
@@ -15,8 +15,8 @@ export interface ReportDetails {
 }
 
 export function detailsComplete(d: ReportDetails): boolean {
-  const len = d.comment.trim().length;
-  if (len < COMMENT_MIN || len > COMMENT_MAX) return false;
+  // The comment is optional: the choices and the photos say enough.
+  if (d.comment.trim().length > COMMENT_MAX) return false;
   if (d.kind === 'PROBLEM') return d.issueTypes.length > 0;
   return d.rating !== null;
 }
@@ -36,7 +36,6 @@ const chip = (active: boolean) =>
 export default function DetailsStep({ t, lang, value, onChange }: DetailsStepProps) {
   const set = (patch: Partial<ReportDetails>) => onChange({ ...value, ...patch });
   const issues: readonly IssueType[] = value.kind === 'PROBLEM' ? PROBLEM_ISSUES : CHECK_ISSUES;
-  const len = value.comment.trim().length;
 
   const switchKind = (kind: ReportDetails['kind']) => {
     if (kind === value.kind) return;
@@ -181,7 +180,7 @@ export default function DetailsStep({ t, lang, value, onChange }: DetailsStepPro
           className="mt-2 w-full rounded-xl border border-line bg-surface p-3 text-base text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         />
         <p id="rf-comment-count" className="tabular flex justify-between text-xs text-ink-subtle">
-          <span>{len > 0 && len < COMMENT_MIN ? t.commentTooShort(COMMENT_MIN) : ''}</span>
+          <span />
           <span>{t.commentCount(value.comment.length, COMMENT_MAX)}</span>
         </p>
       </div>

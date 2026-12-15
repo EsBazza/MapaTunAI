@@ -392,7 +392,7 @@ function ReportCard({
         </ul>
       )}
 
-      <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink">{r.comment}</p>
+      {r.comment && <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink">{r.comment}</p>}
 
       {r.photos.length > 0 && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

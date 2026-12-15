@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, MapPin, MapPinOff, X } from 'lucide-react';
 import type { SummaryLang } from '@/lib/ai-summary';
@@ -11,7 +11,7 @@ import { REPORT_FLOW_STRINGS } from './strings';
 import { postJson, useDialog, useGeolocation } from './hooks';
 import VerifyStep from './VerifyStep';
 import DetailsStep, { detailsComplete, type ReportDetails } from './DetailsStep';
-import PhotosStep, { type PhotoItem } from './PhotosStep';
+import PhotosStep, { useFreePhotoPreviews, type PhotoItem } from './PhotosStep';
 
 type Step = 'location' | 'verify' | 'details' | 'photos' | 'done';
 
@@ -41,6 +41,31 @@ const EMPTY_DETAILS: ReportDetails = {
   comment: '',
 };
 
+// A report someone started and closed comes back when they open the form again
+// (their choices and words; photos can't be kept on the device).
+const draftKey = (projectId: string) => `mapatunai:report-draft:${projectId}`;
+function readDraft(projectId: string): ReportDetails | null {
+  try {
+    const raw = localStorage.getItem(draftKey(projectId));
+    if (!raw) return null;
+    const d = JSON.parse(raw) as Partial<ReportDetails>;
+    if (d.kind !== 'PROBLEM' && d.kind !== 'CHECK') return null;
+    return { ...EMPTY_DETAILS, ...d };
+  } catch {
+    return null;
+  }
+}
+function writeDraft(projectId: string, d: ReportDetails | null) {
+  try {
+    if (d) localStorage.setItem(draftKey(projectId), JSON.stringify(d));
+    else localStorage.removeItem(draftKey(projectId));
+  } catch {
+    // Private mode or storage full: no draft, nothing else breaks.
+  }
+}
+const isEmpty = (d: ReportDetails) =>
+  d.issueTypes.length === 0 && d.rating === null && d.progressEstimate === null && d.workersSeen === null && d.comment.trim() === '';
+
 export default function ReportFlow({
   projectId,
   projectName,
@@ -64,8 +89,17 @@ export default function ReportFlow({
 
   const geo = useGeolocation();
   const [step, setStep] = useState<Step>('location');
-  const [details, setDetails] = useState<ReportDetails>(EMPTY_DETAILS);
+  const isReport = mode.type === 'report';
+  const [restored, setRestored] = useState(() => (isReport ? readDraft(projectId) : null));
+  const [details, setDetails] = useState<ReportDetails>(() => restored ?? EMPTY_DETAILS);
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  useFreePhotoPreviews(photos);
+  // Verified on the last step: send the report as soon as the photos are up.
+  const [sendWhenReady, setSendWhenReady] = useState(false);
+
+  useEffect(() => {
+    if (isReport && step !== 'done') writeDraft(projectId, isEmpty(details) ? null : details);
+  }, [isReport, projectId, details, step]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -73,10 +107,18 @@ export default function ReportFlow({
   const distanceKm = geo.state.status === 'ok' ? calculateHaversineDistance(geo.state.lat, geo.state.lng, projectLat, projectLng) : null;
   const near = distanceKm !== null && distanceKm <= MAX_REVIEW_RADIUS_KM;
 
-  const isReport = mode.type === 'report';
+  // A report: where you are, what you saw, photos, and the phone check last (once verified, it's skipped).
+  // A confirmation: where you are, then the phone check.
+  const [verifiedAtStart, setVerifiedAtStart] = useState<boolean | null>(null);
+  if (verifiedAtStart === null && !status.isLoading) setVerifiedAtStart(!!reporterId);
   const steps: Step[] = useMemo(
-    () => (isReport ? ['location', 'verify', 'details', 'photos'] : ['location', 'verify']),
-    [isReport]
+    () =>
+      isReport
+        ? verifiedAtStart
+          ? ['location', 'details', 'photos']
+          : ['location', 'details', 'photos', 'verify']
+        : ['location', 'verify'],
+    [isReport, verifiedAtStart]
   );
   const stepIndex = Math.max(0, steps.indexOf(step));
 
@@ -90,13 +132,18 @@ export default function ReportFlow({
 
   const afterVerified = (id?: string) => {
     if (id) setVerifiedId(id);
-    if (isReport) return go('details');
+    if (isReport) {
+      // The report is ready: back to the photos while they upload, then it sends itself.
+      setSendWhenReady(true);
+      return go('photos');
+    }
     // A confirmation has no more steps: send it from the location step, where its errors show.
     go('location');
     void confirmSighting();
   };
 
   const submitReport = async () => {
+    setSendWhenReady(false);
     if (geo.state.status !== 'ok') return go('location');
     setBusy(true);
     setError(null);
@@ -110,6 +157,7 @@ export default function ReportFlow({
     });
     setBusy(false);
     if (res.ok) {
+      writeDraft(projectId, null);
       qc.invalidateQueries({ queryKey: reportsKey(projectId) });
       onDone?.({});
       return go('done');
@@ -146,26 +194,50 @@ export default function ReportFlow({
   };
 
   const nextFromLocation = () => {
+    if (isReport) return go('details');
     if (reporterId) afterVerified();
     else go('verify');
   };
 
+  useEffect(() => {
+    if (!(sendWhenReady && step === 'photos' && photosReady && reporterId && !busy)) return;
+    const id = setTimeout(() => void submitReport(), 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- submitReport reads the latest state
+  }, [sendWhenReady, step, photosReady, reporterId, busy]);
+
+  // On the photo step: verified people send from here; everyone else goes on to the phone check.
+  const sendsFromPhotos = !!reporterId;
   const primaryLabel =
-    step === 'location' ? (isReport ? t.next : t.confirmSubmit) : step === 'details' ? t.next : busy ? t.submitting : t.submit;
+    step === 'location'
+      ? isReport
+        ? t.next
+        : t.confirmSubmit
+      : step === 'details'
+        ? t.next
+        : busy || sendWhenReady
+          ? t.submitting
+          : sendsFromPhotos
+            ? t.submit
+            : t.next;
   const primaryDisabled =
     step === 'location'
       ? !near || status.isLoading || busy
       : step === 'details'
         ? !detailsComplete(details)
-        : !photosReady || busy;
+        : busy || sendWhenReady || (sendsFromPhotos ? !photosReady : photos.length === 0);
   const hasPrimary = step === 'location' || step === 'details' || step === 'photos';
   const onPrimary = () => {
     if (step === 'location') nextFromLocation();
     else if (step === 'details') go('photos');
-    else if (step === 'photos') void submitReport();
+    else if (step === 'photos') {
+      if (sendsFromPhotos) void submitReport();
+      else go('verify');
+    }
   };
 
-  const back = step === 'details' ? 'location' : step === 'photos' ? 'details' : step === 'verify' ? 'location' : null;
+  const back =
+    step === 'details' ? 'location' : step === 'photos' && !sendWhenReady ? 'details' : step === 'verify' ? (isReport ? 'photos' : 'location') : null;
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -264,14 +336,29 @@ export default function ReportFlow({
               </div>
             ))}
 
-          {step === 'verify' && <VerifyStep t={t} onVerified={(id) => {
+          {step === 'verify' && <VerifyStep t={t} last={isReport} onVerified={(id) => {
             qc.invalidateQueries({ queryKey: reporterStatusKey });
             afterVerified(id);
           }} />}
 
+          {step === 'details' && restored && (
+            <p className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-people-50 px-3 py-2 text-sm text-ink">
+              {t.draftRestored}
+              <button
+                type="button"
+                onClick={() => {
+                  setRestored(null);
+                  setDetails(EMPTY_DETAILS);
+                }}
+                className="min-h-11 font-semibold text-accent underline-offset-2 hover:underline"
+              >
+                {t.startOver}
+              </button>
+            </p>
+          )}
           {step === 'details' && <DetailsStep t={t} lang={lang} value={details} onChange={setDetails} />}
 
-          {step === 'photos' && reporterId && (
+          {step === 'photos' && (
             <PhotosStep t={t} projectId={projectId} reporterId={reporterId} photos={photos} setPhotos={setPhotos} onError={setError} />
           )}
 
