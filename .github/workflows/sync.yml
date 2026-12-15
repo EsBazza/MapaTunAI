@@ -71,7 +71,9 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SITE_URL: ${{ vars.SITE_URL }}
-        run: curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/revalidate"
+        # A block (|) because "Authorization: Bearer" in a plain YAML value reads as a new key.
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/revalidate"
 
       - name: Compress the download
         if: always()
