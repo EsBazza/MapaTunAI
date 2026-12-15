@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import path from 'node:path';
 import { geoMercator } from 'd3-geo';
-import { decodePointsBin } from '../src/app/map/lib/points-bin.ts';
+import { decodePointsBin } from '../src/app/[lang]/map/lib/points-bin.ts';
 
 const GEO = path.join(process.cwd(), 'public', 'geo');
 const OUT = path.join(GEO, 'ph-3d.json');

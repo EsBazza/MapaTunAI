@@ -6,7 +6,7 @@ import { CheckCircle2, Loader2, MapPin, MapPinOff, X } from 'lucide-react';
 import type { SummaryLang } from '@/lib/ai-summary';
 import { calculateHaversineDistance, MAX_REVIEW_RADIUS_KM } from '@/lib/geo';
 import { reporterStatusKey, reportsKey, useReporterStatus } from '@/hooks/use-reports';
-import LangToggle from '@/app/projects/[id]/components/LangToggle';
+import LangToggle from '@/app/[lang]/projects/[id]/components/LangToggle';
 import { REPORT_FLOW_STRINGS } from './strings';
 import { postJson, useDialog, useGeolocation } from './hooks';
 import VerifyStep from './VerifyStep';

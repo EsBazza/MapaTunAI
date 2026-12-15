@@ -1,27 +1,35 @@
-import Link from 'next/link';
+'use client';
+
+import Link from '@/i18n/link';
 import { ChevronRight } from 'lucide-react';
 import { formatCurrency, cleanContractorName } from '@/lib/format';
 import type { ContractorItem, ProjectWithRelations } from '@/hooks/use-projects';
+import { useDict } from '@/i18n/client';
+import type { TermsDict } from '@/i18n/dictionaries/terms';
+import type { CommonDict } from '@/i18n/dictionaries/common';
+import { statusLabel } from '@/i18n/terms';
 
 /** Plain-language warning signs, the same wording as the project page. */
-export function projectFlags(p: ProjectWithRelations): string[] {
+function projectFlags(p: ProjectWithRelations, t: TermsDict): string[] {
   const flags: string[] = [];
-  if (p.flagOverpaid) flags.push('Paid but little work done');
-  if (p.flagStalled) flags.push('No progress for 6+ months');
-  if (p.flagOverdue) flags.push('Past deadline');
-  if (p.flagNeverStarted) flags.push('Hasn’t started');
+  if (p.flagOverpaid) flags.push(t.flags.overpaid);
+  if (p.flagStalled) flags.push(t.flags.stalled);
+  if (p.flagOverdue) flags.push(t.flags.overdue);
+  if (p.flagNeverStarted) flags.push(t.flags.neverStarted);
   return flags;
 }
 
-function placeOf(p: ProjectWithRelations) {
+function placeOf(p: ProjectWithRelations, t: CommonDict['rows']) {
   const loc = p.location;
-  if (loc?.province) return `${loc.province}${loc.approximate ? ' (approximate)' : ''}`;
-  return loc?.region ?? 'Location not confirmed';
+  if (loc?.province) return `${loc.province}${loc.approximate ? t.approximate : ''}`;
+  return loc?.region ?? t.noLocation;
 }
 
 /** One project in a results list. The whole row opens the project page. */
 export function ProjectRow({ project }: { project: ProjectWithRelations }) {
-  const flags = projectFlags(project);
+  const dict = useDict();
+  const t = dict.common.rows;
+  const flags = projectFlags(project, dict.terms);
   const progress = Math.min(Math.max(project.progress || 0, 0), 100);
   return (
     <li>
@@ -31,25 +39,25 @@ export function ProjectRow({ project }: { project: ProjectWithRelations }) {
       >
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
-            <span className={project.location?.province ? '' : 'italic'}>{placeOf(project)}</span>
+            <span className={project.location?.province ? '' : 'italic'}>{placeOf(project, t)}</span>
             <span aria-hidden="true">·</span>
-            <span>{project.status}</span>
+            <span>{statusLabel(dict.terms, project.status)}</span>
           </p>
           <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-accent">
             {project.name}
           </h3>
-          <p className="truncate text-sm text-ink-muted">{cleanContractorName(project.contractorRaw || 'Unknown contractor')}</p>
+          <p className="truncate text-sm text-ink-muted">{cleanContractorName(project.contractorRaw || t.unknownContractor)}</p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-sm">
             <span className="tabular font-semibold text-ink">{formatCurrency(project.budgetPHP)}</span>
             <span className="inline-flex items-center gap-2 text-ink-muted">
               <span className="h-1.5 w-16 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
                 <span className="block h-full rounded-full bg-navy" style={{ width: `${progress}%` }} />
               </span>
-              <span className="tabular">{Math.round(progress)}% done</span>
+              <span className="tabular">{t.done(Math.round(progress))}</span>
             </span>
           </div>
           {flags.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Warning signs">
+            <ul className="flex flex-wrap gap-1.5 pt-1" aria-label={t.warnings}>
               {flags.map((f) => (
                 <li key={f} className="inline-flex items-center gap-1.5 rounded-full bg-signal-50 px-2 py-0.5 text-xs font-medium text-signal">
                   <span className="size-1.5 rounded-full bg-signal" aria-hidden="true" />
@@ -67,6 +75,7 @@ export function ProjectRow({ project }: { project: ProjectWithRelations }) {
 
 /** One contractor in a results list; opens their page. */
 export function ContractorRow({ contractor: c }: { contractor: ContractorItem }) {
+  const t = useDict().common.rows;
   return (
     <li>
       <Link
@@ -77,17 +86,17 @@ export function ContractorRow({ contractor: c }: { contractor: ContractorItem })
           <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:text-accent">{c.name}</h3>
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
             <span className="tabular">
-              {c.totalContracts.toLocaleString('en-PH')} {c.totalContracts === 1 ? 'contract' : 'contracts'}
+              {c.totalContracts.toLocaleString('en-PH')} {t.contracts(c.totalContracts)}
             </span>
             <span className="tabular font-semibold text-ink">{formatCurrency(c.totalValuePHP)}</span>
-            <span className="tabular">{Math.round(c.avgProgress || 0)}% average work done</span>
+            <span className="tabular">{t.avgDone(Math.round(c.avgProgress || 0))}</span>
           </p>
           {/* Late counts need target dates DPWH doesn't publish yet; only cancellations are shown. */}
           {(c.terminatedCount > 0 || c.revoked) && (
             <p className="flex flex-wrap gap-1.5 pt-1 text-xs font-medium">
-              {c.revoked && <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">Licence marked revoked</span>}
+              {c.revoked && <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">{t.revoked}</span>}
               {c.terminatedCount > 0 && (
-                <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">{c.terminatedCount.toLocaleString('en-PH')} cancelled</span>
+                <span className="rounded-full bg-signal-50 px-2 py-0.5 text-signal">{t.cancelled(c.terminatedCount.toLocaleString('en-PH'))}</span>
               )}
             </p>
           )}

@@ -6,7 +6,7 @@ import { CheckCircle2, Loader2, MapPin, MapPinned, X } from 'lucide-react';
 import type { SummaryLang } from '@/lib/ai-summary';
 import { MAX_ACCURACY_M, type ProposalRefusal } from '@/lib/location/crowd';
 import { reporterStatusKey, useReporterStatus } from '@/hooks/use-reports';
-import LangToggle from '@/app/projects/[id]/components/LangToggle';
+import LangToggle from '@/app/[lang]/projects/[id]/components/LangToggle';
 import { postJson, useDialog, useGeolocation } from '@/components/report-flow/hooks';
 import { REPORT_FLOW_STRINGS } from '@/components/report-flow/strings';
 import VerifyStep from '@/components/report-flow/VerifyStep';

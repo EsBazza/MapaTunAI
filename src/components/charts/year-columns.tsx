@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useDict } from '@/i18n/client';
 import { formatCurrency } from '@/lib/format';
 
 export interface YearPoint {
@@ -24,6 +25,7 @@ function niceMax(n: number): number {
  * the tooltip (hover or focus) and in the table under it.
  */
 export function YearColumns({ data, label }: { data: YearPoint[]; label: string }) {
+  const projectsWord = useDict().common.projectsWord;
   const [active, setActive] = useState<number | null>(null);
   if (data.length === 0) return null;
 
@@ -57,7 +59,7 @@ export function YearColumns({ data, label }: { data: YearPoint[]; label: string 
                 <button
                   type="button"
                   className="group flex h-full w-full items-end justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  aria-label={`${d.year}: ${d.projects.toLocaleString('en-PH')} projects, ${formatCurrency(d.budgetPHP)}`}
+                  aria-label={`${d.year}: ${d.projects.toLocaleString('en-PH')} ${projectsWord}, ${formatCurrency(d.budgetPHP)}`}
                   onPointerEnter={() => setActive(i)}
                   onPointerLeave={() => setActive((a) => (a === i ? null : a))}
                   onFocus={() => setActive(i)}
@@ -84,7 +86,7 @@ export function YearColumns({ data, label }: { data: YearPoint[]; label: string 
                     }`}
                   >
                     <span className="block font-semibold">{d.year}</span>
-                    <span className="tabular block">{d.projects.toLocaleString('en-PH')} projects</span>
+                    <span className="tabular block">{d.projects.toLocaleString('en-PH')} {projectsWord}</span>
                     <span className="tabular block">{formatCurrency(d.budgetPHP)}</span>
                   </span>
                 )}

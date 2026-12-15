@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/i18n/link';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Camera, FileText, Satellite } from 'lucide-react';
 import { Badge, ButtonLink } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { useDict, useLang } from '@/i18n/client';
 
 interface FeaturedProject {
   id: string;
@@ -62,9 +63,10 @@ function SourceColumn({
 }
 
 function LatestPhoto({ id }: { id: string }) {
+  const t = useDict().landing.featured;
   const [state, setState] = useState<'loading' | 'ok' | 'failed'>('loading');
   if (state === 'failed') {
-    return <p className="text-sm text-ink-muted">No satellite photo could be loaded for this spot right now.</p>;
+    return <p className="text-sm text-ink-muted">{t.satFailed}</p>;
   }
   return (
     <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-sunken">
@@ -72,7 +74,7 @@ function LatestPhoto({ id }: { id: string }) {
       {/* eslint-disable-next-line @next/next/no-img-element -- same-origin API image, sized server-side */}
       <img
         src={`/api/projects/${encodeURIComponent(id)}/satellite?when=latest`}
-        alt="Latest satellite photo of the recorded project location"
+        alt={t.satAlt}
         loading="lazy"
         decoding="async"
         onLoad={() => setState('ok')}
@@ -85,6 +87,8 @@ function LatestPhoto({ id }: { id: string }) {
 
 export function FeaturedProjectSection() {
   const { data: project, isLoading, isError } = useFeaturedProject();
+  const t = useDict().landing.featured;
+  const lang = useLang();
   if (isError || (!isLoading && !project)) return null;
 
   return (
@@ -92,12 +96,9 @@ export function FeaturedProjectSection() {
       <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
         <div className="max-w-2xl">
           <h2 id="example-title" className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            One project, three sources
+            {t.title}
           </h2>
-          <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-ink-muted">
-            Every project page puts the government record next to satellite photos and reports from people nearby. Here
-            is a real contract where the record raises a question.
-          </p>
+          <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-ink-muted">{t.body}</p>
         </div>
 
         <article className="mt-8 overflow-hidden rounded-xl border border-line bg-surface">
@@ -105,7 +106,7 @@ export function FeaturedProjectSection() {
             {project ? (
               <>
                 <p className="text-sm text-ink-muted">
-                  {project.location?.label} · Contract <span className="font-mono text-[0.95em]">{project.id}</span>
+                  {project.location?.label} · {t.contract} <span className="font-mono text-[0.95em]">{project.id}</span>
                 </p>
                 <h3 className="mt-1 text-lg font-semibold leading-snug text-ink sm:text-xl">
                   <Link href={`/projects/${encodeURIComponent(project.id)}`} className="hover:text-accent hover:underline">
@@ -122,29 +123,29 @@ export function FeaturedProjectSection() {
           </header>
 
           <div className="grid divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
-            <SourceColumn icon={FileText} title="What the record says" source="DPWH public record">
+            <SourceColumn icon={FileText} title={t.recordTitle} source={t.recordSource}>
               {project ? (
                 <>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                     <div>
-                      <dt className="text-ink-subtle">Contract amount</dt>
+                      <dt className="text-ink-subtle">{t.amount}</dt>
                       <dd className="tabular font-semibold text-ink">{formatCurrency(project.budgetPHP)}</dd>
                     </div>
                     <div>
-                      <dt className="text-ink-subtle">Status</dt>
+                      <dt className="text-ink-subtle">{t.status}</dt>
                       <dd className="font-semibold text-ink">{project.status}</dd>
                     </div>
                     <div>
-                      <dt className="text-ink-subtle">Work done</dt>
+                      <dt className="text-ink-subtle">{t.workDone}</dt>
                       <dd className="tabular font-semibold text-signal">{Math.round(project.progress)}%</dd>
                     </div>
                     <div>
-                      <dt className="text-ink-subtle">Started</dt>
-                      <dd className="font-semibold text-ink">{formatDate(project.startDate)}</dd>
+                      <dt className="text-ink-subtle">{t.started}</dt>
+                      <dd className="font-semibold text-ink">{formatDate(project.startDate, lang)}</dd>
                     </div>
                   </dl>
                   <Badge tone="warning" className="self-start">
-                    Warning sign: no work recorded yet
+                    {t.warning}
                   </Badge>
                 </>
               ) : (
@@ -152,21 +153,21 @@ export function FeaturedProjectSection() {
               )}
             </SourceColumn>
 
-            <SourceColumn icon={Satellite} title="What satellite photos show" source="Esri World Imagery Wayback">
+            <SourceColumn icon={Satellite} title={t.satTitle} source="Esri World Imagery Wayback">
               {project ? <LatestPhoto id={project.id} /> : <div className="shimmer aspect-[4/3] rounded-lg" aria-hidden="true" />}
-              <p className="text-sm text-ink-muted">Compare the site before and after the start date on the project page.</p>
+              <p className="text-sm text-ink-muted">{t.satNote}</p>
             </SourceColumn>
 
-            <SourceColumn icon={Camera} title="What people nearby report" source="SMS-verified reporters within 15 km">
+            <SourceColumn icon={Camera} title={t.peopleTitle} source={t.peopleSource}>
               {project ? (
                 <p className="text-sm leading-relaxed text-ink-muted">
                   {project.reportCount > 0 ? (
                     <>
                       <strong className="text-ink">{project.reportCount.toLocaleString('en-PH')}</strong>{' '}
-                      {project.reportCount === 1 ? 'report' : 'reports'} with photos from the site.
+                      {t.reports(project.reportCount)} {t.reportsRest}
                     </>
                   ) : (
-                    <>No reports yet. If you live near this project, you can add the first one with a photo from your phone.</>
+                    <>{t.noReports}</>
                   )}
                 </p>
               ) : (
@@ -178,10 +179,10 @@ export function FeaturedProjectSection() {
           {project && (
             <footer className="flex flex-col gap-3 border-t border-line bg-canvas/60 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <p className="text-xs text-ink-subtle">
-                A warning sign is a question for the record, not proof of wrongdoing.
+                {t.disclaimer}
               </p>
               <ButtonLink href={`/projects/${encodeURIComponent(project.id)}`} variant="secondary">
-                Open the full project <ArrowRight className="size-4" aria-hidden="true" />
+                {t.open} <ArrowRight className="size-4" aria-hidden="true" />
               </ButtonLink>
             </footer>
           )}

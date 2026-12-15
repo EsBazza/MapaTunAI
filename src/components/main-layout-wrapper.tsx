@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/i18n/client';
 
 /**
  * The map fills the screen under the header; every other page owns its own

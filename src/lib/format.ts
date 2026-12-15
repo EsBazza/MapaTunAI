@@ -19,12 +19,12 @@ export function formatCurrency(value: number): string {
 }
 
 /**
- * Format a date using Philippine locale.
+ * Format a date using Philippine locale; lang "fil" gives Filipino month names.
  */
-export function formatDate(date: Date | string | null): string {
+export function formatDate(date: Date | string | null, lang: 'en' | 'fil' = 'en'): string {
   if (!date) return 'N/A';
   const d = typeof date === 'string' ? new Date(date) : date;
-  return new Intl.DateTimeFormat('en-PH', {
+  return new Intl.DateTimeFormat(lang === 'fil' ? 'fil-PH' : 'en-PH', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

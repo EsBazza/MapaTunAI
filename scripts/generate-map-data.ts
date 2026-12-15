@@ -3,7 +3,7 @@
  * saved location (src/lib/location):
  *
  *   public/geo/points.bin.gz – the pins of projects with an exact pin, in the compact
- *                             binary form of src/app/map/lib/points-bin.ts, gzipped
+ *                             binary form of src/app/[lang]/map/lib/points-bin.ts, gzipped
  *                             (GPS, GPS_NEAR or MANUAL). Region and province are
  *                             the saved ones, so the map, search and stats agree.
  *                             Metadata carries per-province totals that include
@@ -22,9 +22,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { NAME_SHARD, orderSpatially, writeNameShards } from './lib/map-shards';
-import { buildOverview, createClusterIndex, decodePoints } from '../src/app/map/lib/cluster-index';
-import { decodePointsBin, encodePointsBin } from '../src/app/map/lib/points-bin';
-import type { PointsFile } from '../src/app/map/lib/map-types';
+import { buildOverview, createClusterIndex, decodePoints } from '../src/app/[lang]/map/lib/cluster-index';
+import { decodePointsBin, encodePointsBin } from '../src/app/[lang]/map/lib/points-bin';
+import type { PointsFile } from '../src/app/[lang]/map/lib/map-types';
 
 const prisma = new PrismaClient();
 const GEO_DIR = path.join(process.cwd(), 'public', 'geo');

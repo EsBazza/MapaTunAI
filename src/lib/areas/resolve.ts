@@ -2,7 +2,7 @@
  * Finding an area from a URL, and the names around it. Pure (no database), so
  * the area pages, links and tests share it; src/lib/areas loads the tree.
  */
-import { normName, provinceKeys, regionKey } from '@/app/map/lib/boundaries';
+import { normName, provinceKeys, regionKey } from '@/app/[lang]/map/lib/boundaries';
 import { shortRegion } from '@/lib/location/display';
 import { areaPath, slugify } from './slug';
 

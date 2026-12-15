@@ -48,9 +48,9 @@ export const warningShare = (p: Pick<Ph3dProvince, 'count' | 'flagged'>) => (p.c
 // Colours are the site's risk tokens (globals.css: --color-risk-*), as literals
 // because three.js materials can't read CSS variables.
 export const WARNING_LEVELS = [
-  { min: 0.03, label: 'More warning signs', color: '#dc2626' }, // --color-risk-critical
-  { min: 0.01, label: 'Some warning signs', color: '#d97706' }, // --color-risk-elevated
-  { min: 0, label: 'Few warning signs', color: '#0f9d6b' }, // --color-risk-low
+  { min: 0.03, key: 'more', color: '#dc2626' }, // --color-risk-critical
+  { min: 0.01, key: 'some', color: '#d97706' }, // --color-risk-elevated
+  { min: 0, key: 'few', color: '#0f9d6b' }, // --color-risk-low
 ] as const;
 
 export function warningLevel(share: number) {

@@ -52,7 +52,7 @@ export default function LocateCard({ projectId, projectName, quality, crowdFix, 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck className="size-4 shrink-0 text-ok" aria-hidden="true" />
-          {crowdFix ? t.confirmedBy(crowdFix.people, formatDate(crowdFix.createdAt)) : t.placedByVisitors}
+          {crowdFix ? t.confirmedBy(crowdFix.people, formatDate(crowdFix.createdAt, lang)) : t.placedByVisitors}
         </span>
         <button type="button" onClick={() => setPhotosOpen(true)} className="min-h-10 font-semibold text-accent hover:underline">
           {t.seePhotos}
@@ -77,7 +77,7 @@ export default function LocateCard({ projectId, projectName, quality, crowdFix, 
             .filter((f) => f.supersededAt)
             .map((f) => (
               <p key={f.id} className="mt-3 text-xs text-ink-muted">
-                {t.earlierFix(f.people, formatDate(f.createdAt))}
+                {t.earlierFix(f.people, formatDate(f.createdAt, lang))}
               </p>
             ))}
         </Sheet>

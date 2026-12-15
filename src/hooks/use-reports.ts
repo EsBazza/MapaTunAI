@@ -4,6 +4,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PublicReport } from '@/lib/reports/public';
 import type { SummaryLang } from '@/lib/ai-summary';
+import { useLang } from '@/i18n/client';
 
 export interface ReportsSummary {
   total: number;
@@ -88,20 +89,22 @@ function subscribeLang(fn: () => void) {
     window.removeEventListener('storage', fn);
   };
 }
-function readLang(): SummaryLang {
+function readLang(): SummaryLang | null {
   try {
-    return window.localStorage.getItem(LANG_KEY) === 'fil' ? 'fil' : 'en';
+    const stored = window.localStorage.getItem(LANG_KEY);
+    return stored === 'fil' || stored === 'en' ? stored : null;
   } catch {
-    return 'en';
+    return null;
   }
 }
 
 /**
  * The reader's language for written explanations, remembered on this device and shared by
- * every component that uses it. The server renders English; the browser then applies the saved choice.
+ * every component that uses it. Until they choose, it is the page's language (/fil or English).
  */
 export function useSummaryLang(): [SummaryLang, (lang: SummaryLang) => void] {
-  const lang = useSyncExternalStore(subscribeLang, readLang, () => 'en' as SummaryLang);
+  const pageLang = useLang();
+  const lang = useSyncExternalStore(subscribeLang, readLang, () => null) ?? pageLang;
   const choose = useCallback((next: SummaryLang) => {
     try {
       window.localStorage.setItem(LANG_KEY, next);

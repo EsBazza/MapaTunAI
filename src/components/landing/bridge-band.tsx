@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/i18n/link';
 import { ArrowRight, Construction, Hammer } from 'lucide-react';
 import { buttonClass } from '@/components/ui';
 import { BridgeStage, type BridgePhase } from './bridge-stage';
+import { useDict } from '@/i18n/client';
 
 const ENTER_DELAY = 80; // ms; ignores the pointer merely passing through
 const REPAIR_MS = 2000;
@@ -17,6 +18,7 @@ const BREAK_MS = 900;
  * one piece of authored motion; everything else simply renders.
  */
 export function BridgeBand() {
+  const t = useDict().landing.bridge;
   const sectionRef = useRef<HTMLElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const phaseRef = useRef<BridgePhase>('broken');
@@ -82,21 +84,18 @@ export function BridgeBand() {
       <div className="mx-auto w-full max-w-6xl px-5 pb-20 pt-40 sm:px-8 sm:py-24">
         <div className="max-w-md sm:ml-auto">
           <h2 id="cta-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Know a project that was never built?
+            {t.title}
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-white/85 sm:text-lg">
-            Find it on the map, compare the satellite photos, and send a report with a photo from the site. Every report
-            helps keep the record honest.
-          </p>
+          <p className="mt-4 text-base leading-relaxed text-white/85 sm:text-lg">{t.body}</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link href="/map" className={buttonClass('inverse', 'lg')}>
-              Find it on the map <ArrowRight className="size-4" aria-hidden="true" />
+              {t.map} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link
               href="/search"
               className={buttonClass('ghost', 'lg', 'border border-white/40 text-white hover:bg-white/10 hover:text-white')}
             >
-              Search projects
+              {t.search}
             </Link>
           </div>
         </div>
@@ -110,11 +109,11 @@ export function BridgeBand() {
       >
         {built ? (
           <>
-            <Hammer className="size-4 text-amber" aria-hidden="true" /> Built as promised
+            <Hammer className="size-4 text-amber" aria-hidden="true" /> {t.built}
           </>
         ) : (
           <>
-            <Construction className="size-4" aria-hidden="true" /> Rebuild the bridge
+            <Construction className="size-4" aria-hidden="true" /> {t.rebuild}
           </>
         )}
       </button>

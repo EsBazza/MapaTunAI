@@ -2,8 +2,8 @@
 
 import { Component, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link from '@/i18n/link';
+import { useDict, useRouter } from '@/i18n/client';
 import { useInView, useReducedMotion } from 'motion/react';
 import { Box } from 'lucide-react';
 import { FallbackMap } from './fallback-map';
@@ -80,6 +80,7 @@ function useDesktop3d() {
  */
 export function CountryMap({ className = '' }: { className?: string }) {
   const router = useRouter();
+  const t = useDict().landing.countryMap;
   const stageRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion() ?? false;
   const desktop3d = useDesktop3d();
@@ -105,11 +106,12 @@ export function CountryMap({ className = '' }: { className?: string }) {
       >
         {isError ? (
           <p role="alert" className="flex h-full items-center justify-center p-8 text-center text-sm text-ink-muted">
-            The country overview could not be loaded. The&nbsp;
+            {t.errorBefore}&nbsp;
             <Link href="/map" className="font-semibold text-accent underline">
-              map
+              {t.errorMap}
             </Link>
-            &nbsp;still works.
+            {t.errorAfter.startsWith('.') ? '' : '\u00a0'}
+            {t.errorAfter}
           </p>
         ) : !data || webgl === null ? (
           <StageSkeleton />
@@ -135,13 +137,12 @@ export function CountryMap({ className = '' }: { className?: string }) {
             {activeProvince ? (
               <>
                 <strong className="font-semibold text-ink">{activeProvince.name}</strong> ·{' '}
-                {activeProvince.count.toLocaleString('en-PH')} projects ·{' '}
-                {activeProvince.flagged.toLocaleString('en-PH')} with warning signs
+                {t.hover(activeProvince.count.toLocaleString('en-PH'), activeProvince.flagged.toLocaleString('en-PH'))}
               </>
             ) : show3d ? (
-              desktop3d ? 'Drag to turn. Click a province to open it on the map.' : 'Tap a province, tap again to open it.'
+              desktop3d ? t.hint3dDesktop : t.hint3dTouch
             ) : (
-              'Choose a province to open it on the map.'
+              t.hintFlat
             )}
           </p>
         )}
@@ -152,17 +153,17 @@ export function CountryMap({ className = '' }: { className?: string }) {
             onClick={() => setWants3d(true)}
             className="absolute right-3 top-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink shadow-[var(--shadow-float)] hover:bg-sunken"
           >
-            <Box className="size-4" aria-hidden="true" /> View in 3D
+            <Box className="size-4" aria-hidden="true" /> {t.view3d}
           </button>
         )}
       </div>
 
       <figcaption className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-muted">
-        <span>One {show3d ? 'column' : 'dot'} per province, sized by number of projects.</span>
+        <span>{show3d ? t.caption3d : t.captionFlat}</span>
         {[...WARNING_LEVELS].reverse().map((l) => (
-          <span key={l.label} className="inline-flex items-center gap-1.5">
+          <span key={l.key} className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-full" style={{ backgroundColor: l.color }} aria-hidden="true" />
-            {l.label}
+            {t.levels[l.key]}
           </span>
         ))}
       </figcaption>

@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import Link from 'next/link';
+import Link from '@/i18n/link';
+import { useDict } from '@/i18n/client';
 import { type Ph3dProvince, mapHrefFor, warningLevel, warningShare } from './data';
 
 /**
@@ -47,9 +48,10 @@ export function FallbackMap({
       maxCount: Math.max(1, ...provinces.map((p) => p.count)),
     };
   }, [provinces]);
+  const t = useDict().landing.countryMap;
 
   return (
-    <svg viewBox={viewBox} className="h-full w-full" role="group" aria-label="Map of provinces by number of projects">
+    <svg viewBox={viewBox} className="h-full w-full" role="group" aria-label={t.mapLabel}>
       {provinces.map((p, i) => {
         const isActive = active === i;
         const share = warningShare(p);
@@ -59,7 +61,7 @@ export function FallbackMap({
           <Link
             key={p.name}
             href={mapHrefFor(p)}
-            aria-label={`${p.name}: ${p.count.toLocaleString('en-PH')} projects, ${(share * 100).toFixed(1)}% with warning signs. Open on the map.`}
+            aria-label={t.provinceLabel(p.name, p.count.toLocaleString('en-PH'), (share * 100).toFixed(1))}
             onMouseEnter={() => onActiveChange(i)}
             onMouseLeave={() => onActiveChange(null)}
             onFocus={() => onActiveChange(i)}
