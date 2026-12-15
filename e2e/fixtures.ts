@@ -21,6 +21,15 @@ export const ROUTES = [
   { name: 'project-exact', path: `/projects/${EXACT_PROJECT}` },
   { name: 'project-unconfirmed', path: `/projects/${UNCONFIRMED_PROJECT}` },
   { name: 'project-missing', path: '/projects/DOESNOTEXIST1' },
+  // Filipino pages: same checks, longer words (overflow, tap sizes).
+  { name: 'fil-home', path: '/fil' },
+  { name: 'fil-map', path: '/fil/map' },
+  { name: 'fil-search', path: '/fil/search?q=tulay' },
+  { name: 'fil-contractor', path: `/fil/contractors/${CONTRACTOR}` },
+  { name: 'fil-area-province', path: '/fil/areas/central-luzon/bulacan' },
+  { name: 'fil-data', path: '/fil/data' },
+  { name: 'fil-project-exact', path: `/fil/projects/${EXACT_PROJECT}` },
+  { name: 'fil-project-unconfirmed', path: `/fil/projects/${UNCONFIRMED_PROJECT}` },
 ] as const;
 
 /**

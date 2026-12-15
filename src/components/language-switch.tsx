@@ -26,6 +26,8 @@ export function LanguageSwitch({ variant = 'header', className = '' }: { variant
     return (
       <NextLink
         href={localize(other, path)}
+        // From a Filipino page Next guesses the English URL wrong (see src/i18n/link.tsx); switching is rare.
+        prefetch={false}
         hrefLang={other}
         lang={other}
         onClick={remember}
@@ -40,6 +42,8 @@ export function LanguageSwitch({ variant = 'header', className = '' }: { variant
   return (
     <NextLink
       href={localize(other, path)}
+      // From a Filipino page Next guesses the English URL wrong (see src/i18n/link.tsx); switching is rare.
+      prefetch={false}
       hrefLang={other}
       lang={other}
       onClick={remember}
