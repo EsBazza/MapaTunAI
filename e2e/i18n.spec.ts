@@ -23,11 +23,11 @@ test.describe('languages', () => {
     await page.locator('a[hreflang="fil"]:visible').first().click();
     await expect(page).toHaveURL(new RegExp(`/fil/projects/${EXACT_PROJECT}`));
     await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
-    await expect(page.getByText('Mga detalye at dokumento')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Mga dokumento/ })).toBeVisible();
 
     await page.locator('a[hreflang="en"]:visible').first().click();
     await expect(page).toHaveURL(new RegExp(`/projects/${EXACT_PROJECT}$`));
-    await expect(page.getByText('Details and documents')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Documents/ })).toBeVisible();
   });
 
   test('links inside a Filipino page stay in Filipino', async ({ page }) => {

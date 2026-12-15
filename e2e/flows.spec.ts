@@ -131,8 +131,21 @@ test.describe('project page', () => {
     const order = ['At a glance', 'Ask about this project', 'From above', 'Reports from people nearby'].map((t) => titles.findIndex((x) => x.includes(t)));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
-    // The full record is folded away at the end.
-    await expect(page.getByText('Details and documents')).toBeVisible();
+    // The rest of the record is folded away at the end.
+    await expect(page.getByText('More details')).toBeVisible();
+  });
+
+  test('the Documents button lists every file with what it is', async ({ page }) => {
+    await page.goto(`/projects/${EXACT_PROJECT}`);
+    await page.getByRole('button', { name: /^Documents/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Documents' });
+    await expect(dialog).toBeVisible();
+    // Each file opens in a new tab; the DPWH record is always offered.
+    const files = dialog.locator('a[target="_blank"]');
+    expect(await files.count()).toBeGreaterThanOrEqual(1);
+    await expect(dialog.getByRole('link', { name: /DPWH record/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
   });
 
   test('the before/after slider leaves vertical scrolling to the page', async ({ page }) => {
