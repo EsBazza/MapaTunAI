@@ -9,7 +9,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { useProject, type ProjectDetailData } from '@/hooks/use-projects';
 import { useProjectReports } from '@/hooks/use-reports';
 import { formatCurrency, formatDate, cleanContractorName } from '@/lib/format';
-import { getDocumentUrl } from '@/lib/documents';
+import { dpwhRecordUrl, getDocumentUrl } from '@/lib/documents';
 import { paymentRecorded } from '@/lib/anomaly-flags';
 import { locationNote } from '@/lib/location';
 import { areaPath } from '@/lib/areas/slug';
@@ -324,12 +324,25 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
                   <FileText className="size-4" aria-hidden="true" /> Contract document
                 </a>
               ) : (
-                <p className="inline-flex min-h-11 items-center gap-2 px-1 text-sm text-ink-muted">
-                  <FileText className="size-4" aria-hidden="true" /> No contract document on file
-                </p>
+                // No contract file on record: open the project's entry on DPWH's portal instead,
+                // where DPWH posts documents when it has them.
+                <a
+                  href={dpwhRecordUrl(project.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClass('secondary')}
+                  title="Opens this project on DPWH's Transparency Portal"
+                >
+                  <ExternalLink className="size-4" aria-hidden="true" /> DPWH record
+                </a>
               )}
               <ShareButton title={project.name} />
             </div>
+            {documentUrl && /^https:\/\/www\.dpwh\.gov\.ph\//.test(documentUrl) && (
+              <p className="text-sm text-ink-muted">
+                The document opens on DPWH&rsquo;s website, which may ask you to tick a security check first.
+              </p>
+            )}
 
             {!exactPin && <LocateCard projectId={project.id} projectName={project.name} quality={loc?.quality ?? 'UNKNOWN'} />}
           </div>

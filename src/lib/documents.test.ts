@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { directDocumentUrl } from './documents';
+import { directDocumentUrl, dpwhRecordUrl } from './documents';
+
+describe('dpwhRecordUrl', () => {
+  it('searches the Transparency Portal for the contract ID', () => {
+    expect(dpwhRecordUrl('18Z00004')).toBe('https://transparency.dpwh.gov.ph/?search=18Z00004');
+    expect(dpwhRecordUrl('A B&C')).toBe('https://transparency.dpwh.gov.ph/?search=A%20B%26C');
+  });
+});
 
 describe('directDocumentUrl', () => {
   it('prefers the contract agreement, then the notices', () => {

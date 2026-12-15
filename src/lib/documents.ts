@@ -24,6 +24,15 @@ export function directDocumentUrl(doc?: DocumentLinks | null): string | null {
 }
 
 /**
+ * The project's own entry on DPWH's Transparency Portal: the public record the
+ * figures come from, and where DPWH posts documents when it has them. Not a
+ * document itself, so it is offered as "the DPWH record", never as a contract.
+ */
+export function dpwhRecordUrl(projectId: string): string {
+  return `https://transparency.dpwh.gov.ph/?search=${encodeURIComponent(projectId)}`;
+}
+
+/**
  * Where the "View contract document" button points: the document itself, or null when
  * there is none on file (the page then says so instead of opening a placeholder).
  */

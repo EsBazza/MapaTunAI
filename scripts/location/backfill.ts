@@ -5,7 +5,8 @@
  *  1. Rebuilds src/lib/location/office-table.json from projects with a real pin
  *     (the sync uses the same table, so commit it after a run).
  *  2. Resolves every project and prints counts, the biggest changes and samples.
- *  3. With --apply, writes only the rows that changed. MANUAL and CROWD rows are never touched.
+ *  3. With --apply, writes only the rows that changed. MANUAL and CROWD rows are never touched,
+ *     then recomputes the area report-card totals, which read these columns.
  *
  * DRY RUN by default. Writing needs both flags, because .env may point at production:
  *   npx tsx --env-file=.env --tsconfig tsconfig.json scripts/location/backfill.ts
@@ -18,6 +19,7 @@ import { loadLocationContext } from '@/lib/location/context';
 import { officeCode, type OfficeTableFile } from '@/lib/location/office';
 import { shouldResolve, OFFICE_PROVINCE_SHARE, MIN_OFFICE_SAMPLE, type ResolvedLocation } from '@/lib/location/resolve';
 import { isPlaceholderCoords } from '@/lib/coords';
+import { computeAreaStats, writeAreaStats } from '@/lib/ingest/area-stats';
 
 const APPLY = process.argv.includes('--apply');
 const HOST_ARG = process.argv.find((a) => a.startsWith('--host='))?.slice('--host='.length);
@@ -183,6 +185,12 @@ async function main() {
       WHERE p.id = v.id AND p."locationQuality" NOT IN ('MANUAL', 'CROWD')`;
     done += chunk.length;
     process.stdout.write(`\rwritten ${done.toLocaleString()}/${changed.length.toLocaleString()}`);
+  }
+  // The area report cards count projects by these columns; without this they wait for the next import.
+  if (changed.length) {
+    const areas = await computeAreaStats(prisma);
+    await writeAreaStats(prisma, areas);
+    console.log(`\nArea totals rewritten: ${areas.length.toLocaleString()} rows (pages update within 6 h, or POST /api/revalidate).`);
   }
   console.log(`\nDone in ${((Date.now() - t0) / 1000).toFixed(0)}s.`);
 }
