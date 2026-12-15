@@ -9,7 +9,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { useProject, type ProjectDetailData } from '@/hooks/use-projects';
 import { useProjectReports } from '@/hooks/use-reports';
 import { formatCurrency, formatDate, cleanContractorName } from '@/lib/format';
-import { getDocumentUrl } from '@/lib/documents';
+import { dpwhRecordUrl, projectDocuments } from '@/lib/documents';
 import { paymentRecorded } from '@/lib/anomaly-flags';
 import { useDict, useLang } from '@/i18n/client';
 import { categoryLabel, statusLabel } from '@/i18n/terms';
@@ -193,7 +193,8 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
   const hasPayment = paymentRecorded(project.amountPaid);
   const paidPct = hasPayment && project.budgetPHP > 0 ? Math.round((project.amountPaid / project.budgetPHP) * 100) : null;
   const flags = getFlags(project, dict.terms.flags);
-  const documentUrl = getDocumentUrl(project.contractDocument);
+  const documents = projectDocuments(project.contractDocument);
+  const documentsOnDpwh = documents.some((d) => /^https:\/\/www\.dpwh\.gov\.ph\//.test(d.url));
   const loc = project.location;
   const exactPin = loc?.exactPin ?? false;
   const locationUnknown = !loc?.province;
@@ -324,17 +325,52 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
                   <MapPin className="size-4" aria-hidden="true" /> {t.showOnMap}
                 </ButtonLink>
               )}
-              {documentUrl ? (
-                <a href={documentUrl} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary')}>
-                  <FileText className="size-4" aria-hidden="true" /> {t.document}
+              {documents.length === 0 && (
+                // No file on record: open the project's entry on DPWH's portal instead,
+                // where DPWH posts documents when it has them.
+                <a
+                  href={dpwhRecordUrl(project.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClass('secondary')}
+                  title={t.docs.dpwhRecordTitle}
+                >
+                  <ExternalLink className="size-4" aria-hidden="true" /> {t.docs.dpwhRecord}
                 </a>
-              ) : (
-                <p className="inline-flex min-h-11 items-center gap-2 px-1 text-sm text-ink-muted">
-                  <FileText className="size-4" aria-hidden="true" /> {t.noDocument}
-                </p>
               )}
               <ShareButton title={project.name} />
             </div>
+
+            {documents.length > 0 && (
+              <section aria-labelledby="documents-heading" className="space-y-2">
+                <h2 id="documents-heading" className="text-sm font-semibold text-ink">
+                  {t.docs.heading}
+                </h2>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {documents.map((d) => (
+                    <li key={d.url}>
+                      <a
+                        href={d.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="press flex min-h-11 items-center gap-3 rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-sunken"
+                      >
+                        <FileText className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                        <span className="min-w-0 flex-1">{t.docs.labels[d.kind]}</span>
+                        {d.fileType && <span className="shrink-0 text-xs font-semibold text-ink-muted">{d.fileType}</span>}
+                        <ExternalLink className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                        <span className="sr-only">{t.docs.opensNewTab}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                {documentsOnDpwh && (
+                  <p className="text-sm text-ink-muted">
+                    {t.docs.dpwhNote}
+                  </p>
+                )}
+              </section>
+            )}
 
             {!exactPin && <LocateCard projectId={project.id} projectName={project.name} quality={loc?.quality ?? 'UNKNOWN'} />}
           </div>
