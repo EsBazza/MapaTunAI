@@ -7,6 +7,7 @@ import { ArrowRight, Camera, FileText, Satellite } from 'lucide-react';
 import { Badge, ButtonLink } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useDict, useLang } from '@/i18n/client';
+import { SOURCE_TONE, type Source } from './source-tone';
 
 interface FeaturedProject {
   id: string;
@@ -39,20 +40,22 @@ function useFeaturedProject() {
 
 function SourceColumn({
   icon: Icon,
+  tone,
   title,
   source,
   children,
 }: {
   icon: typeof FileText;
+  tone: Source;
   title: string;
   source: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3 p-5 sm:p-6">
+    <section className={`flex min-w-0 flex-col gap-3 border-t-4 p-5 sm:p-6 ${SOURCE_TONE[tone].rule}`}>
       <header>
-        <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
-          <Icon className="size-4 text-ink-subtle" strokeWidth={1.9} aria-hidden="true" />
+        <h3 className={`flex items-center gap-2 text-base font-semibold ${SOURCE_TONE[tone].ink}`}>
+          <Icon className="size-4" strokeWidth={1.9} aria-hidden="true" />
           {title}
         </h3>
         <p className="text-xs text-ink-subtle">{source}</p>
@@ -122,8 +125,8 @@ export function FeaturedProjectSection() {
             )}
           </header>
 
-          <div className="grid divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
-            <SourceColumn icon={FileText} title={t.recordTitle} source={t.recordSource}>
+          <div className="grid divide-line md:grid-cols-3 md:divide-x">
+            <SourceColumn icon={FileText} tone="record" title={t.recordTitle} source={t.recordSource}>
               {project ? (
                 <>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
@@ -153,12 +156,12 @@ export function FeaturedProjectSection() {
               )}
             </SourceColumn>
 
-            <SourceColumn icon={Satellite} title={t.satTitle} source="Esri World Imagery Wayback">
+            <SourceColumn icon={Satellite} tone="satellite" title={t.satTitle} source="Esri World Imagery Wayback">
               {project ? <LatestPhoto id={project.id} /> : <div className="shimmer aspect-[4/3] rounded-lg" aria-hidden="true" />}
               <p className="text-sm text-ink-muted">{t.satNote}</p>
             </SourceColumn>
 
-            <SourceColumn icon={Camera} title={t.peopleTitle} source={t.peopleSource}>
+            <SourceColumn icon={Camera} tone="people" title={t.peopleTitle} source={t.peopleSource}>
               {project ? (
                 <p className="text-sm leading-relaxed text-ink-muted">
                   {project.reportCount > 0 ? (

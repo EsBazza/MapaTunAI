@@ -72,7 +72,7 @@ export function BridgeBand() {
     <section
       ref={sectionRef}
       aria-labelledby="cta-title"
-      className="relative isolate flex min-h-[32rem] items-end overflow-hidden bg-navy-950 text-white sm:min-h-[36rem] sm:items-center"
+      className="on-navy relative isolate flex min-h-[32rem] items-end overflow-hidden bg-navy-950 text-white sm:min-h-[36rem] sm:items-center"
     >
       <BridgeStage phase={phase} />
       {/* One scrim, for legible text over the photo. */}
@@ -88,7 +88,7 @@ export function BridgeBand() {
           </h2>
           <p className="mt-4 text-base leading-relaxed text-white/85 sm:text-lg">{t.body}</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link href="/map" className={buttonClass('inverse', 'lg')}>
+            <Link href="/map" className={buttonClass('amber', 'lg')}>
               {t.map} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link

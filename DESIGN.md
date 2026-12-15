@@ -10,8 +10,16 @@ USAspending for plainness, Google Maps for the map, and Rappler / Inquirer data
 pages for presenting numbers to the public. The site should read as a record
 people can check, not as a product pitch.
 
-- White surfaces on a cool grey canvas. One sans (Public Sans) for everything.
-- **One** accent blue (`accent`, #1556b5) for actions, links, selection and focus.
+- The logo's colours lead (chosen by the owner, 2026-12-15, because the
+  all-white look read as bland): the home page opens on a **navy band**
+  (`navy`, the logo's blue) with white text and an **amber** search button;
+  page headers on the other pages are a pale navy band (`navy-50`) with navy titles.
+- Below the bands: white surfaces on a cool grey canvas. One sans (Public Sans).
+- **One** accent blue (`accent`, #1556b5) for actions, links, selection and focus on
+  white. On navy bands, amber takes that role (`Button variant="amber"`).
+- **Each evidence source has its own colour**, used wherever the source is named:
+  government record = navy (`record`), people nearby = amber (`people`),
+  satellite photos = teal (`satellite`). See `src/components/landing/source-tone.ts`.
 - Other colour carries data or status, never decoration.
 - The brand elements are fixed: the MAPATUNAI logo image, "Mapping what's real",
   the name, and the "UA HOW 2" credit. The bridge and the 3D Philippines on the
@@ -23,7 +31,9 @@ people can check, not as a product pitch.
 | --- | --- |
 | `accent`, `accent-hover`, `accent-50…200` | Buttons, links, selected tab/segment, focus ring, map selection |
 | `navy` scale | Data marks (work done bars, timeline), dark photo bands. Same hue family as the accent |
-| `amber`, `amber-ink` | "Money paid" in data, and warnings that are not errors. Never a button |
+| `amber`, `amber-hover`, `amber-ink` | The main button on navy bands; "money paid" in data. Not a button on white |
+| `record*`, `people*`, `satellite*` | Evidence sources: rule/mark colour, `-ink` for text on white (AA), `-50` for tinted panels |
+| `on-navy`, `on-navy-muted`, `on-navy-subtle`, `on-navy-line` | Text and dividers on navy bands (all AA). Put `on-navy` on the band so focus rings turn amber |
 | `signal`, `signal-50/100` | Warning signs on a record, errors |
 | `ok`, `ok-50` | Confirmed / positive states |
 | `risk-*` | The warning-level gauge. Always shown with a text label |
@@ -53,7 +63,7 @@ people can check, not as a product pitch.
 ## Components (`src/components/ui`)
 
 - `Button` / `ButtonLink` / `buttonClass`: primary (accent), secondary, ghost,
-  danger, inverse. Sizes sm (40px), md (44px), lg (48px).
+  danger, inverse, amber and outline-inverse (the last two for navy bands). Sizes sm (40px), md (44px), lg (48px).
 - `FilterChip`, `Badge`: filters and record flags.
 - `SegmentedControl`: 2–4 mutually exclusive options (tabs on search, basemap, filters).
 - `Field`, `selectClass`, `inputClass`: labelled controls. Selects use the
@@ -61,7 +71,7 @@ people can check, not as a product pitch.
 - `Sheet`: bottom sheet on phones, dialog or side panel on desktop; focus trap,
   Escape, background `inert`.
 - `SnapSheet`: the map's results list on phones (peek / half / full).
-- `StatList`: numbers as a `<dl>`, one row, no icon circles, no count-up.
+- `StatList`: numbers as a `<dl>`, one row, no icon circles, no count-up. `onNavy` for navy bands.
 - `EmptyState`, `ErrorState`.
 
 ## Touch and mobile

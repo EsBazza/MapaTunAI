@@ -21,9 +21,9 @@ export function useHomeStats() {
   });
 }
 
-const Skeleton = () => <span className="shimmer inline-block h-8 w-28 rounded-md align-middle" aria-hidden="true" />;
+const Skeleton = () => <span className="shimmer shimmer-dark inline-block h-8 w-28 rounded-md align-middle" aria-hidden="true" />;
 
-/** The three national figures, each with its source. */
+/** The three national figures, each with its source. Sits on the navy hero. */
 export function LiveTotals() {
   const { data, isError } = useHomeStats();
   const t = useDict().landing.totals;
@@ -35,6 +35,7 @@ export function LiveTotals() {
   return (
     <div>
       <StatList
+        onNavy
         stats={[
           {
             label: t.contracts,
@@ -48,10 +49,10 @@ export function LiveTotals() {
           },
         ]}
       />
-      <p className="mt-2 text-xs text-ink-subtle">
+      <p className="mt-2 text-xs text-on-navy-subtle">
         {t.source}
         {data?.lastSync ? t.updated(formatDate(data.lastSync, lang)) : ''}.{' '}
-        <Link href="/data" className="text-accent underline underline-offset-2">
+        <Link href="/data" className="font-semibold text-amber-soft underline underline-offset-2">
           {t.about}
         </Link>
       </p>

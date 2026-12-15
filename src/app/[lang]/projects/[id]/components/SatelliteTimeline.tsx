@@ -102,7 +102,7 @@ export default function SatelliteTimeline({ lat, lng, startDate }: SatelliteTime
     <section aria-labelledby="timeline-title" className="overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex flex-wrap items-end justify-between gap-3 p-5 sm:px-7">
         <div>
-          <h2 id="timeline-title" className="font-display text-xl font-semibold text-ink">
+          <h2 id="timeline-title" className="font-display text-xl font-semibold text-satellite-ink">
             Explore every year
           </h2>
           <p className="mt-1 text-[15px] leading-relaxed text-ink-muted">

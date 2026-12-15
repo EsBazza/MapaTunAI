@@ -176,9 +176,9 @@ function SearchContent() {
 
   return (
     <div className="bg-canvas">
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-navy-100 bg-navy-50">
         <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{t.title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-navy">{t.title}</h1>
           <form role="search" onSubmit={submit} className="mt-4 flex gap-2">
             <div className="relative min-w-0 flex-1">
               <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-subtle" aria-hidden="true" />

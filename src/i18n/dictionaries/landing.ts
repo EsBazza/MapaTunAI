@@ -104,6 +104,10 @@ const en = {
     provinceLabel: (name: string, projects: string, share: string) =>
       `${name}: ${projects} projects, ${share}% with warning signs. Open on the map.`,
   },
+  aboutData: {
+    // The rest of this section reuses the /data page's strings.
+    more: 'Sources, gaps and recent imports',
+  },
   bridge: {
     title: 'Know a project that was never built?',
     body: 'Find it on the map, compare the satellite photos, and send a report with a photo from the site. Every report helps keep the record honest.',
@@ -221,6 +225,10 @@ const fil: LandingDict = {
     mapLabel: 'Mapa ng mga probinsiya ayon sa dami ng proyekto',
     provinceLabel: (name, projects, share) =>
       `${name}: ${projects} proyekto, ${share}% may babala. Buksan sa mapa.`,
+  },
+  aboutData: {
+    // The rest of this section reuses the /data page's strings.
+    more: 'Mga pinagmulan, kakulangan at kamakailang import',
   },
   bridge: {
     title: 'May alam kang proyektong hindi naitayo?',

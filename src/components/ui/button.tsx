@@ -1,7 +1,11 @@
 import Link from '@/i18n/link';
 import type { ComponentProps, ReactNode } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'inverse';
+/**
+ * primary: blue, the main action on white. amber: the main action on a navy band.
+ * outline-inverse: the second action on a navy band.
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'inverse' | 'amber' | 'outline-inverse';
 export type ButtonSize = 'md' | 'sm' | 'lg';
 
 const BASE =
@@ -13,6 +17,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   ghost: 'text-ink-muted hover:bg-sunken hover:text-ink',
   danger: 'bg-signal text-white hover:bg-signal/90',
   inverse: 'bg-white text-ink hover:bg-white/90',
+  amber: 'bg-amber text-ink hover:bg-amber-hover',
+  'outline-inverse': 'border border-white/45 text-white hover:border-white/70 hover:bg-white/10',
 };
 
 const SIZES: Record<ButtonSize, string> = {

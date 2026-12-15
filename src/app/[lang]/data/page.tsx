@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { StatList } from '@/components/ui';
 import { formatDate } from '@/lib/format';
-import { getDataStatus, type DataCoverage } from '@/lib/data-status';
+import { getDataStatus } from '@/lib/data-status';
+import { coverageGaps, coverageShare } from '@/lib/data-gaps';
 import { getDict, getLang } from '@/i18n/server';
 import { alternatesFor, intlLocale, type Lang } from '@/i18n/config';
-import type { DataDict } from '@/i18n/dictionaries/data';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = (await getDict()).data;
@@ -15,14 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export const revalidate = 21600;
 
 const n = (v: number) => v.toLocaleString('en-PH');
-function share(t: DataDict, part: number, whole: number) {
-  if (whole <= 0) return '–';
-  const pct = (part / whole) * 100;
-  if (part > 0 && pct < 1) return t.under1;
-  if (part < whole && pct > 99) return t.over99;
-  return `${Math.round(pct)}%`;
-}
-
 function dateTime(iso: string, lang: Lang) {
   return new Intl.DateTimeFormat(intlLocale(lang), {
     month: 'short',
@@ -34,15 +26,6 @@ function dateTime(iso: string, lang: Lang) {
   }).format(new Date(iso));
 }
 
-function gaps(t: DataDict, c: DataCoverage) {
-  return [
-    { ...t.gaps.payment, have: c.withPayment, of: c.projects },
-    { ...t.gaps.target, have: c.ongoingWithTargetDate, of: c.ongoing },
-    { ...t.gaps.bidding, have: c.withBidders, of: c.projects },
-    { ...t.gaps.location, have: c.exactPins, of: c.projects },
-  ];
-}
-
 export default async function DataPage() {
   const { runs, coverage } = await getDataStatus();
   const lastGood = runs.find((r) => r.status === 'SUCCEEDED');
@@ -51,9 +34,9 @@ export default async function DataPage() {
 
   return (
     <div className="bg-canvas">
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-navy-100 bg-navy-50">
         <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{t.title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-navy">{t.title}</h1>
           <p className="mt-1 text-base text-ink-muted">{t.body}</p>
         </div>
       </header>
@@ -87,11 +70,11 @@ export default async function DataPage() {
           <h2 className="text-lg font-semibold text-ink">{t.gapsTitle}</h2>
           <p className="text-base leading-relaxed text-ink-muted">{t.gapsBody}</p>
           <ul className="divide-y divide-line border-y border-line">
-            {gaps(t, coverage).map((g) => (
+            {coverageGaps(t, coverage).map((g) => (
               <li key={g.what} className="grid gap-1 py-4 sm:grid-cols-[1fr_auto] sm:gap-x-6">
                 <p className="font-semibold text-ink">{g.what}</p>
                 <p className="tabular text-sm text-ink-muted sm:row-span-2 sm:text-right">
-                  <span className="font-semibold text-ink">{share(t, g.have, g.of)}</span>
+                  <span className="font-semibold text-ink">{coverageShare(t, g.have, g.of)}</span>
                   {t.ofUnit(g.unit)}
                   <span className="block text-xs text-ink-subtle">{t.nOf(n(g.have), n(g.of))}</span>
                 </p>

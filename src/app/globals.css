@@ -9,9 +9,9 @@
 /*
  * MapaTunAI design tokens. See DESIGN.md.
  *
- * The look is the category standard for public data, played straight:
- * white surfaces, one sans (Public Sans), one blue accent for actions,
- * and colour that otherwise only carries data and status.
+ * The look is the category standard for public data, carried in the logo's
+ * own colours: navy for brand bands, amber for the main action on navy,
+ * one blue accent for actions on white, and one colour per evidence source.
  */
 @theme {
   /* Accent: primary actions, links, selection, focus. Nothing else. */
@@ -34,9 +34,11 @@
   --color-navy-900: #011a40;
   --color-navy-950: #011438;
 
-  /* Amber: "money paid" in data, and the logo. Not a button colour. */
+  /* Amber: the logo's third colour. The main action on navy bands, and "money paid" in data. */
   --color-amber: #ffb241;
+  --color-amber-hover: #ffc461;
   --color-amber-soft: #ffcc80;
+  --color-amber-50: #fff7e8;
   --color-amber-ink: #8a5300;
   --color-amber-deep: #c27400;
 
@@ -49,6 +51,26 @@
   /* Positive / confirmed. */
   --color-ok: #067647;
   --color-ok-50: #ecfdf3;
+
+  /*
+   * Evidence sources: one colour each, wherever a source is named.
+   * Mark = rules, icons, bars. Ink = text on white (AA). 50 = tinted panels.
+   */
+  --color-record: #01367d;
+  --color-record-ink: #01367d;
+  --color-record-50: #eef4fc;
+  --color-people: #f59e0b;
+  --color-people-ink: #8a5300;
+  --color-people-50: #fff7e8;
+  --color-satellite: #0e8a8a;
+  --color-satellite-ink: #0b6e6e;
+  --color-satellite-50: #e8f6f5;
+
+  /* On navy bands: text by importance (all AA on navy and navy-900). */
+  --color-on-navy: #ffffff;
+  --color-on-navy-muted: #d3e1f5;
+  --color-on-navy-subtle: #a9c1e6;
+  --color-on-navy-line: rgb(255 255 255 / 0.18);
 
   /* Risk scale (always paired with a text label, never colour alone). */
   --color-risk-low: #0f9d6b;
@@ -151,6 +173,15 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  /* Navy bands: focus and selection that stay visible on dark blue. */
+  .on-navy :focus-visible {
+    outline-color: var(--color-amber);
+  }
+  .on-navy ::selection {
+    background: var(--color-amber);
+    color: var(--color-ink);
   }
 
   button:not(:disabled),

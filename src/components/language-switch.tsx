@@ -9,7 +9,16 @@ import { LANG_COOKIE, localize, type Lang } from '@/i18n/config';
  * A link to the same page in the other language. Picking a language also
  * remembers it for the next visit to the home page (no other redirects).
  */
-export function LanguageSwitch({ variant = 'header', className = '' }: { variant?: 'header' | 'footer'; className?: string }) {
+export function LanguageSwitch({
+  variant = 'header',
+  onNavy = false,
+  className = '',
+}: {
+  variant?: 'header' | 'footer';
+  /** The footer style on a navy band. */
+  onNavy?: boolean;
+  className?: string;
+}) {
   const lang = useLang();
   const t = useDict().common.language;
   const path = usePathname();
@@ -31,9 +40,11 @@ export function LanguageSwitch({ variant = 'header', className = '' }: { variant
         hrefLang={other}
         lang={other}
         onClick={remember}
-        className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-line-strong px-4 text-sm font-semibold text-ink hover:bg-sunken ${className}`}
+        className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold ${
+          onNavy ? 'border-white/45 text-white hover:bg-white/10' : 'border-line-strong text-ink hover:bg-sunken'
+        } ${className}`}
       >
-        <Languages className="size-4 text-accent" aria-hidden="true" />
+        <Languages className={`size-4 ${onNavy ? 'text-amber' : 'text-accent'}`} aria-hidden="true" />
         {t.switchToFull}
       </NextLink>
     );

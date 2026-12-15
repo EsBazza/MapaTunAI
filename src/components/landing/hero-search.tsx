@@ -6,7 +6,7 @@ import Link from '@/i18n/link';
 import { LocateFixed, Search } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/ui';
 
-/** The landing page's primary action: find a project by place, name or contract ID. */
+/** The landing page's primary action: find a project by place, name or contract ID. Sits on the navy hero. */
 export function HeroSearch() {
   const router = useRouter();
   const t = useDict().landing.search;
@@ -36,26 +36,26 @@ export function HeroSearch() {
             placeholder={t.placeholder}
             enterKeyHint="search"
             autoComplete="off"
-            className="min-h-12 w-full rounded-lg border border-line-strong bg-surface pl-11 pr-3 text-base text-ink shadow-[0_1px_2px_rgb(11_27_51/0.05)] placeholder:text-ink-subtle hover:border-ink-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+            className="min-h-12 w-full rounded-lg border border-transparent bg-surface pl-11 pr-3 text-base text-ink shadow-[0_1px_2px_rgb(1_20_56/0.3)] placeholder:text-ink-subtle focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/60"
           />
         </div>
-        <Button type="submit" size="lg" className="max-sm:px-4">
+        <Button type="submit" variant="amber" size="lg" className="max-sm:px-4">
           <span className="max-sm:sr-only">{t.button}</span>
           <Search className="size-5 sm:hidden" aria-hidden="true" />
         </Button>
       </form>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-muted">
-        <ButtonLink href="/map?near=1" variant="secondary" size="sm">
-          <LocateFixed className="size-4 text-accent" aria-hidden="true" />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-on-navy-muted">
+        <ButtonLink href="/map?near=1" variant="outline-inverse" size="sm">
+          <LocateFixed className="size-4 text-amber" aria-hidden="true" />
           {t.nearMe}
         </ButtonLink>
         <span>
           {t.orTry}{' '}
-          <Link className="text-accent hover:underline" href="/search?q=Bulacan">
+          <Link className="font-semibold text-amber-soft underline-offset-2 hover:underline" href="/search?q=Bulacan">
             Bulacan
           </Link>
           ,{' '}
-          <Link className="text-accent hover:underline" href={`/search?q=${encodeURIComponent(t.exampleFloodQuery)}`}>
+          <Link className="font-semibold text-amber-soft underline-offset-2 hover:underline" href={`/search?q=${encodeURIComponent(t.exampleFloodQuery)}`}>
             {t.exampleFlood}
           </Link>
         </span>

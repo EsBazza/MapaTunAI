@@ -65,7 +65,7 @@ export async function AreaView({ chain, tree, detail }: { chain: AreaChain; tree
 
   return (
     <div className="bg-canvas text-ink">
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-navy-100 bg-navy-50">
         <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-8 lg:py-10">
           <nav aria-label={dict.common.breadcrumb} className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted">
             <Link href="/areas" className="inline-flex min-h-10 items-center hover:text-accent">
@@ -89,7 +89,7 @@ export async function AreaView({ chain, tree, detail }: { chain: AreaChain; tree
 
           <div className="space-y-1">
             <p className="text-sm text-ink-muted">{areaLevelLine(t, chain)}</p>
-            <h1 className="text-balance break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl">{node.name}</h1>
+            <h1 className="text-balance break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl text-navy">{node.name}</h1>
           </div>
 
           <StatList

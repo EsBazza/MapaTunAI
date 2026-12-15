@@ -33,7 +33,7 @@ export default async function ContractorPage({ params }: Props) {
 
   return (
     <div className="bg-canvas text-ink">
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-navy-100 bg-navy-50">
         <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-8 lg:py-10">
           <nav aria-label={dict.common.breadcrumb} className="flex items-center gap-1.5 text-sm text-ink-muted">
             <Link href="/contractors" className="inline-flex min-h-10 items-center hover:text-accent">
@@ -44,7 +44,7 @@ export default async function ContractorPage({ params }: Props) {
           </nav>
 
           <div className="space-y-2">
-            <h1 className="text-balance break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl">{c.name}</h1>
+            <h1 className="text-balance break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl text-navy">{c.name}</h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-muted">
               {c.pcabId && (
                 <span>

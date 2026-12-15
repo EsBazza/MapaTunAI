@@ -209,7 +209,7 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
 
   return (
     <div className="bg-canvas text-ink">
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-navy-100 bg-navy-50">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-12 lg:py-10">
           <div className="min-w-0 space-y-5">
             <nav aria-label={dict.common.breadcrumb} className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted">
@@ -256,7 +256,7 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
               <p className="text-sm text-ink-muted">
                 {categoryLabel(dict.terms, project.category)} · {statusLabel(dict.terms, project.status)}
               </p>
-              <h1 className="text-balance break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl lg:leading-tight">
+              <h1 className="text-balance break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl lg:leading-tight text-navy">
                 {project.name}
               </h1>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-sm text-ink-muted">

@@ -15,8 +15,8 @@ const PhilippinesScene = dynamic(() => import('./scene'), {
   loading: () => <StageSkeleton />,
 });
 
-function StageSkeleton() {
-  return <div className="shimmer h-full w-full rounded-xl" aria-hidden="true" />;
+function StageSkeleton({ onNavy = false }: { onNavy?: boolean }) {
+  return <div className={`shimmer h-full w-full rounded-xl ${onNavy ? 'shimmer-dark' : ''}`} aria-hidden="true" />;
 }
 
 let webglSupport: boolean | undefined;
@@ -78,7 +78,8 @@ function useDesktop3d() {
  * the number of projects and coloured by the share with warning signs.
  * Phones and reduced-motion visitors get the light flat map, with 3D on request.
  */
-export function CountryMap({ className = '' }: { className?: string }) {
+/** onNavy: the map sits on the navy hero, so its stage is a deeper navy and its caption light. */
+export function CountryMap({ className = '', onNavy = false }: { className?: string; onNavy?: boolean }) {
   const router = useRouter();
   const t = useDict().landing.countryMap;
   const stageRef = useRef<HTMLDivElement>(null);
@@ -102,19 +103,24 @@ export function CountryMap({ className = '' }: { className?: string }) {
     <figure className={className}>
       <div
         ref={stageRef}
-        className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-line bg-[#f1f4f8] sm:aspect-square"
+        className={`relative aspect-[4/5] w-full overflow-hidden rounded-xl border sm:aspect-square ${
+          onNavy ? 'border-white/15 bg-navy-800' : 'border-line bg-[#f1f4f8]'
+        }`}
       >
         {isError ? (
-          <p role="alert" className="flex h-full items-center justify-center p-8 text-center text-sm text-ink-muted">
+          <p
+            role="alert"
+            className={`flex h-full items-center justify-center p-8 text-center text-sm ${onNavy ? 'text-on-navy-muted' : 'text-ink-muted'}`}
+          >
             {t.errorBefore}&nbsp;
-            <Link href="/map" className="font-semibold text-accent underline">
+            <Link href="/map" className={`font-semibold underline ${onNavy ? 'text-amber-soft' : 'text-accent'}`}>
               {t.errorMap}
             </Link>
             {t.errorAfter.startsWith('.') ? '' : '\u00a0'}
             {t.errorAfter}
           </p>
         ) : !data || webgl === null ? (
-          <StageSkeleton />
+          <StageSkeleton onNavy={onNavy} />
         ) : show3d ? (
           <SceneBoundary fallback={<div className="h-full w-full p-4">{flat}</div>}>
             <PhilippinesScene
@@ -158,7 +164,9 @@ export function CountryMap({ className = '' }: { className?: string }) {
         )}
       </div>
 
-      <figcaption className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-muted">
+      <figcaption
+        className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs ${onNavy ? 'text-on-navy-muted' : 'text-ink-muted'}`}
+      >
         <span>{show3d ? t.caption3d : t.captionFlat}</span>
         {[...WARNING_LEVELS].reverse().map((l) => (
           <span key={l.key} className="inline-flex items-center gap-1.5">

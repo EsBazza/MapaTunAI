@@ -128,7 +128,7 @@ export default function SatelliteCompare({ projectId, lat, lng, startDate, lang 
 
   return (
     <section aria-labelledby="satellite-title" className="rounded-xl border border-line bg-surface p-5 sm:p-7">
-      <h2 id="satellite-title" className="font-display text-xl font-semibold text-ink">
+      <h2 id="satellite-title" className="font-display text-xl font-semibold text-satellite-ink">
         {t.title}
       </h2>
       {!noPhotos && !samePhoto && (

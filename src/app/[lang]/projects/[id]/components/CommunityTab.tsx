@@ -139,13 +139,13 @@ export default function CommunityTab({ project }: CommunityTabProps) {
   return (
     <div className="space-y-6">
       {/* Call to action */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:p-7">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-amber-soft bg-people-50 p-6 sm:flex-row sm:items-center sm:p-7">
         <div className="flex items-start gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-accent">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-surface text-people-ink">
             <Camera className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-base font-bold tracking-tight text-ink">{t.ctaTitle}</h3>
+            <h3 className="text-base font-bold tracking-tight text-people-ink">{t.ctaTitle}</h3>
             <p className="mt-0.5 text-sm text-ink-muted">{t.ctaBody}</p>
             {!locationConfirmed && (
               <>
@@ -218,7 +218,7 @@ export default function CommunityTab({ project }: CommunityTabProps) {
 
       {/* Feed */}
       <section className="space-y-4" aria-labelledby="reports-heading">
-        <h3 id="reports-heading" className="text-sm font-bold text-ink">
+        <h3 id="reports-heading" className="text-sm font-bold text-people-ink">
           {t.feed(total)}
         </h3>
 

@@ -30,9 +30,9 @@ export default async function AreasPage() {
 
   return (
     <div className="bg-canvas text-ink">
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-navy-100 bg-navy-50">
         <div className="mx-auto max-w-6xl space-y-3 px-4 py-8 sm:px-8 lg:py-12">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-navy">{t.title}</h1>
           <p className="max-w-[65ch] text-base leading-relaxed text-ink-muted">{t.body}</p>
           {tree.country && (
             <p className="tabular text-sm text-ink-muted">

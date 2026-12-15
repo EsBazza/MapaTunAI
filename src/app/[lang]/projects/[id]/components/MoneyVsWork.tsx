@@ -72,7 +72,7 @@ export default function MoneyVsWork({ budgetPHP, amountPaid, progress, citizenPr
   return (
     <FadeIn as="section" className="rounded-xl border border-line bg-surface p-6 sm:p-7 space-y-5">
       <div>
-        <h3 className="text-lg font-bold text-ink">{t.title}</h3>
+        <h3 className="text-lg font-bold text-record-ink">{t.title}</h3>
         <p className="mt-0.5 text-sm font-medium text-ink-muted tabular">
           {paidPct === null ? t.workOnly(workPct) : t.both(paidPct, workPct)}
         </p>
