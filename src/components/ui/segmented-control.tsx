@@ -18,6 +18,7 @@ export function SegmentedControl<T extends string>({
   options,
   onChange,
   className = '',
+  stackOnPhone = false,
 }: {
   /** Accessible name for the group. */
   label: string;
@@ -25,17 +26,23 @@ export function SegmentedControl<T extends string>({
   options: SegmentOption<T>[];
   onChange: (value: T) => void;
   className?: string;
+  /** Long labels: one option per row on phones, so none is cut off. */
+  stackOnPhone?: boolean;
 }) {
   const name = useId();
   return (
     <div role="radiogroup" aria-label={label} className={`scrollbar-none -mx-1 overflow-x-auto px-1 ${className}`}>
-      <div className="inline-flex min-w-full gap-1 rounded-lg bg-sunken p-1 sm:min-w-0">
+      <div
+        className={`min-w-full gap-1 rounded-lg bg-sunken p-1 sm:min-w-0 ${
+          stackOnPhone ? 'flex flex-col sm:inline-flex sm:flex-row' : 'inline-flex'
+        }`}
+      >
         {options.map((opt) => {
           const checked = opt.value === value;
           return (
             <label
               key={opt.value}
-              className={`relative inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent sm:flex-none ${
+              className={`relative inline-flex min-h-10 flex-1 cursor-pointer items-center gap-1.5 ${stackOnPhone ? 'justify-between sm:justify-center' : 'justify-center'} whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent sm:flex-none ${
                 checked ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(11_27_51/0.12)]' : 'text-ink-muted hover:text-ink'
               }`}
             >

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { useMemo, useState, useEffect, useRef, type ReactNode } from 'react';
 import Link from '@/i18n/link';
 import { ChartColumn, ChevronRight, Layers, LoaderCircle, LocateFixed, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button, SegmentedControl, Sheet, selectClass } from '@/components/ui';
@@ -82,6 +82,8 @@ interface DrillDownPanelProps {
   unpinned?: { count: number; label: string } | null;
   /** Opens the list of those projects; absent when there is no single area to list */
   onShowUnpinned?: () => void;
+  /** Desktop: the "How to use this map" button, beside the map style. */
+  guideButton?: ReactNode;
 }
 
 export type Basemap = 'streets' | 'satellite' | 'terrain';
@@ -146,6 +148,7 @@ export default function DrillDownPanel({
   loadingBarangays = false,
   unpinned = null,
   onShowUnpinned,
+  guideButton,
 }: DrillDownPanelProps) {
   const dict = useDict();
   const t = dict.map.panel;
@@ -228,7 +231,7 @@ export default function DrillDownPanel({
 
   // --- Pieces shared by the phone and desktop layouts -----------------------
   const searchBox = (
-    <div ref={searchContainerRef} className="relative min-w-0 flex-1">
+    <div ref={searchContainerRef} data-guide="map-search" className="relative min-w-0 flex-1">
       <div className="relative">
         <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-subtle">
           {isSearching ? (
@@ -306,6 +309,7 @@ export default function DrillDownPanel({
   const nearMeButton = (
     <button
       type="button"
+      data-guide="map-near"
       onClick={handleNearMe}
       aria-pressed={nearActive}
       title={nearActive ? t.stopNear : t.showNear}
@@ -320,7 +324,8 @@ export default function DrillDownPanel({
       ) : (
         <LocateFixed className={`size-4 ${nearActive ? '' : 'text-accent'}`} aria-hidden="true" />
       )}
-      <span className="max-md:sr-only">{isLocating ? t.finding : t.nearMe}</span>
+      {/* Labelled on phones too: an icon alone doesn't say "near me". */}
+      <span className="max-md:max-w-[4.5rem] max-md:truncate">{isLocating ? t.finding : t.nearMe}</span>
       {nearActive && <X className="size-3.5 max-md:hidden" aria-hidden="true" />}
     </button>
   );
@@ -356,7 +361,7 @@ export default function DrillDownPanel({
   );
 
   const areaPickers = (
-    <div className="grid gap-2">
+    <div data-guide="map-area" className="grid gap-2">
       <select aria-label={t.region} value={region} onChange={(e) => setRegion(e.target.value)} className={selectClass}>
         <option value="">{t.allRegions}</option>
         {sortedRegions.map((r) => (
@@ -495,10 +500,12 @@ export default function DrillDownPanel({
           <button
             type="button"
             onClick={() => setFiltersOpen(true)}
-            className="relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink hover:bg-sunken"
+            data-guide="map-area"
+            className="relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-sunken"
             aria-label={areaDepth ? t.areaAndStyleSelected(areaName) : t.areaAndStyle}
           >
-            <SlidersHorizontal className="size-5" aria-hidden="true" />
+            <SlidersHorizontal className="size-4 text-accent" aria-hidden="true" />
+            <span aria-hidden="true">{t.area}</span>
             {areaDepth > 0 && (
               <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">
                 {areaDepth}
@@ -579,7 +586,10 @@ export default function DrillDownPanel({
         {areaPickers}
         {unpinnedNote}
         {reportLink}
-        <div className="border-t border-line pt-3">{basemapControl}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+          <div data-guide="map-style">{basemapControl}</div>
+          {guideButton}
+        </div>
       </div>
       {nearStatus}
     </div>

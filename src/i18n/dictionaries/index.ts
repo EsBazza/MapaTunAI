@@ -12,8 +12,9 @@ import areas from './areas';
 import data from './data';
 import project from './project';
 import map from './map';
+import tour from './tour';
 
-const SECTIONS = { common, landing, terms, search, contractors, areas, data, project, map } as const;
+const SECTIONS = { common, landing, terms, search, contractors, areas, data, project, map, tour } as const;
 
 type Sections = typeof SECTIONS;
 export type Dictionary = { [K in keyof Sections]: Sections[K]['en'] };

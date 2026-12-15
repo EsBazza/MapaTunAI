@@ -1,6 +1,6 @@
 // /map: panel, sidebar, legend, pin card and popups.
 const en = {
-  risk: { red: 'Paid but little work done', amber: 'Late or not started', green: 'No problems found', done: 'Completed' },
+  risk: { red: 'Paid but little work done', amber: 'Late or not started', green: 'No warning signs in the record', done: 'Completed' },
   category: { bridge: 'Bridge', road: 'Road', building: 'Building', water: 'Water supply', flood: 'Flood control', other: 'Other project' },
   categoryLegendOther: 'Other',
   project: (id: string) => `Project ${id}`,
@@ -42,7 +42,7 @@ const en = {
     approximate: ' · approximate',
     onMap: (n: string) => `${n} projects on the map`,
     searchLabel: 'Search projects, contractors or places',
-    searchPlaceholder: 'Search projects',
+    searchPlaceholder: 'Search',
     clear: 'Clear search',
     noResults: (q: string) => `No projects match “${q}”.`,
     stopNear: 'Stop showing projects near you',
@@ -100,7 +100,7 @@ const en = {
 export type MapDict = typeof en;
 
 const fil: MapDict = {
-  risk: { red: 'Bayad na pero kaunti ang natapos', amber: 'Huli o hindi nasimulan', green: 'Walang nakitang problema', done: 'Tapos na' },
+  risk: { red: 'Bayad na pero kaunti ang natapos', amber: 'Huli o hindi nasimulan', green: 'Walang babala sa record', done: 'Tapos na' },
   category: { bridge: 'Tulay', road: 'Kalsada', building: 'Gusali', water: 'Patubig', flood: 'Flood control', other: 'Ibang proyekto' },
   categoryLegendOther: 'Iba pa',
   project: (id) => `Proyekto ${id}`,
@@ -141,7 +141,7 @@ const fil: MapDict = {
     approximate: ' · tantiya',
     onMap: (n) => `${n} proyekto sa mapa`,
     searchLabel: 'Maghanap ng proyekto, kontratista o lugar',
-    searchPlaceholder: 'Maghanap ng proyekto',
+    searchPlaceholder: 'Maghanap',
     clear: 'Burahin ang hinahanap',
     noResults: (q) => `Walang proyektong tugma sa “${q}”.`,
     stopNear: 'Itigil ang pagpapakita ng mga proyektong malapit sa iyo',

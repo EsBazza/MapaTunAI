@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import Link from '@/i18n/link';
-import { Building2, Check, ChevronRight, ExternalLink, FileText, Link2, MapPin, Share2 } from 'lucide-react';
+import { Building2, Camera, Check, ChevronRight, ExternalLink, FileText, Link2, MapPin, Share2 } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
 import { Badge, Button, ButtonLink, Sheet, StatList, buttonClass } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -41,12 +41,13 @@ function readHashTab(): TabType {
 
 /** Plain-language warning signs from the records. Colour always sits next to text. */
 function getFlags(p: ProjectDetailData, t: Dictionary['terms']['flags']) {
-  const flags: Array<{ label: string; dot: string }> = [];
-  if (p.flagOverpaid) flags.push({ label: t.overpaid, dot: 'bg-risk-critical' });
-  if (p.flagStalled) flags.push({ label: t.stalled, dot: 'bg-risk-high' });
-  if (p.flagOverdue) flags.push({ label: t.overdue, dot: 'bg-risk-elevated' });
-  if (p.flagNeverStarted) flags.push({ label: t.neverStarted, dot: 'bg-ink-subtle' });
-  if (p.flagPaymentPending) flags.push({ label: t.paymentPending, dot: 'bg-navy-300' });
+  // Tones match the map: red for money without work, amber for late or not started.
+  const flags: Array<{ label: string; dot: string; tone: 'warning' | 'caution' | 'neutral' }> = [];
+  if (p.flagOverpaid) flags.push({ label: t.overpaid, dot: 'bg-risk-critical', tone: 'warning' });
+  if (p.flagStalled) flags.push({ label: t.stalled, dot: 'bg-risk-high', tone: 'warning' });
+  if (p.flagOverdue) flags.push({ label: t.overdue, dot: 'bg-risk-elevated', tone: 'caution' });
+  if (p.flagNeverStarted) flags.push({ label: t.neverStarted, dot: 'bg-risk-elevated', tone: 'caution' });
+  if (p.flagPaymentPending) flags.push({ label: t.paymentPending, dot: 'bg-navy-300', tone: 'neutral' });
   return flags;
 }
 
@@ -188,6 +189,14 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
     hashListeners.forEach((fn) => fn());
   };
 
+  // "Report what you see": open the reports tab and start the report there.
+  const [reportRequest, setReportRequest] = useState(0);
+  const startReport = () => {
+    selectTab('community');
+    setReportRequest((n) => n + 1);
+    requestAnimationFrame(() => document.getElementById('panel-community')?.scrollIntoView({ block: 'start' }));
+  };
+
   const contractorName = cleanContractorName(project.contractorRaw || t.unknownContractor);
   const companies = (project.contractors ?? []).map((pc) => pc.contractor);
   const hasPayment = paymentRecorded(project.amountPaid);
@@ -295,7 +304,7 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
               <ul className="flex flex-wrap gap-2" aria-label={t.flagsLabel}>
                 {flags.map((f) => (
                   <li key={f.label}>
-                    <Badge tone="neutral" className="text-ink">
+                    <Badge tone={f.tone} className="text-sm">
                       <span className={`size-2 rounded-full ${f.dot}`} aria-hidden="true" />
                       {f.label}
                     </Badge>
@@ -320,8 +329,11 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
             />
 
             <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={startReport} data-guide="project-report" className={buttonClass('primary')}>
+                <Camera className="size-4" aria-hidden="true" /> {t.reportButton}
+              </button>
               {exactPin && (
-                <ButtonLink href={`/map?project=${encodeURIComponent(project.id)}`} variant="primary">
+                <ButtonLink href={`/map?project=${encodeURIComponent(project.id)}`} variant="secondary">
                   <MapPin className="size-4" aria-hidden="true" /> {t.showOnMap}
                 </ButtonLink>
               )}
@@ -430,7 +442,7 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
         </div>
         <div role="tabpanel" id="panel-community" aria-labelledby="tab-community" hidden={activeTab !== 'community'}>
           <h2 className="sr-only">{t.tabs.community}</h2>
-          <CommunityTab project={project} />
+          <CommunityTab project={project} reportRequest={reportRequest} />
         </div>
       </div>
       <SiteFooter className="mt-10" />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from '@/i18n/link';
 import { ChevronRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
@@ -11,6 +12,8 @@ import { useDict } from '@/i18n/client';
 export function RegionsTable() {
   const { data, isLoading, isError } = usePh3dData();
   const t = useDict().landing.regions;
+  // Phones: the top five first; the full list is a tap away (17 rows is a long scroll).
+  const [showAll, setShowAll] = useState(false);
   const regions = data ? summariseRegions(data).sort((a, b) => b.flagged / b.count - a.flagged / a.count) : [];
   const maxShare = Math.max(...regions.map((r) => r.flagged / r.count), 0.0001);
 
@@ -50,11 +53,11 @@ export function RegionsTable() {
                       <div className="shimmer h-5 w-2/3 rounded" />
                     </li>
                   ))
-                : regions.map((r) => {
+                : regions.map((r, i) => {
                     const share = r.count > 0 ? r.flagged / r.count : 0;
                     const level = warningLevel(share);
                     return (
-                      <li key={r.name}>
+                      <li key={r.name} className={i >= 5 && !showAll ? 'max-md:hidden' : undefined}>
                         <Link
                           href={r.name === 'Other areas' ? '/map' : areaPath(r.name)}
                           className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 transition-colors duration-150 hover:bg-canvas md:grid-cols-[minmax(0,1.6fr)_7rem_7rem_minmax(0,1.4fr)_9rem_1.5rem]"
@@ -95,6 +98,15 @@ export function RegionsTable() {
                     );
                   })}
             </ul>
+            {!showAll && regions.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="flex min-h-12 w-full items-center justify-center border-t border-line text-sm font-semibold text-accent hover:bg-canvas md:hidden"
+              >
+                {t.showAll(regions.length)}
+              </button>
+            )}
           </div>
         )}
 

@@ -112,6 +112,7 @@ function ContractorsContent() {
           </div>
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <SegmentedControl
+              stackOnPhone
               label={t.showWith}
               value={filterRisk}
               onChange={changeFilter}

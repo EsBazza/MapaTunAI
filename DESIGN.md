@@ -73,6 +73,12 @@ people can check, not as a product pitch.
 - `SnapSheet`: the map's results list on phones (peek / half / full).
 - `StatList`: numbers as a `<dl>`, one row, no icon circles, no count-up. `onNavy` for navy bands.
 - `EmptyState`, `ErrorState`.
+- `useGuide` / `GuideButton` (`src/components/guide/guide.tsx`): the step-by-step
+  page guides on the home page and the map. First-time visitors get a small
+  invitation (never an automatic takeover); "How to use" replays it. Each step
+  rings one control marked `data-guide="…"`; steps whose control is not on screen
+  are left out. Words live in `src/i18n/dictionaries/tour.ts`; say what to tap
+  and what happens, in plain words.
 
 ## Touch and mobile
 

@@ -8,6 +8,7 @@ import { Badge, ButtonLink } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useDict, useLang } from '@/i18n/client';
 import { SOURCE_TONE, type Source } from './source-tone';
+import { statusLabel } from '@/i18n/terms';
 
 interface FeaturedProject {
   id: string;
@@ -90,7 +91,9 @@ function LatestPhoto({ id }: { id: string }) {
 
 export function FeaturedProjectSection() {
   const { data: project, isLoading, isError } = useFeaturedProject();
-  const t = useDict().landing.featured;
+  const dict = useDict();
+  const t = dict.landing.featured;
+  const terms = dict.terms;
   const lang = useLang();
   if (isError || (!isLoading && !project)) return null;
 
@@ -136,7 +139,7 @@ export function FeaturedProjectSection() {
                     </div>
                     <div>
                       <dt className="text-ink-subtle">{t.status}</dt>
-                      <dd className="font-semibold text-ink">{project.status}</dd>
+                      <dd className="font-semibold text-ink">{statusLabel(terms, project.status)}</dd>
                     </div>
                     <div>
                       <dt className="text-ink-subtle">{t.workDone}</dt>

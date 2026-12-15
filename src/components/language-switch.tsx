@@ -40,6 +40,7 @@ export function LanguageSwitch({
         hrefLang={other}
         lang={other}
         onClick={remember}
+        data-guide="lang"
         className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold ${
           onNavy ? 'border-white/45 text-white hover:bg-white/10' : 'border-line-strong text-ink hover:bg-sunken'
         } ${className}`}
@@ -58,6 +59,7 @@ export function LanguageSwitch({
       hrefLang={other}
       lang={other}
       onClick={remember}
+      data-guide="lang"
       aria-label={t.switchToFull}
       className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-ink-muted transition-colors duration-150 hover:bg-sunken hover:text-ink ${className}`}
     >

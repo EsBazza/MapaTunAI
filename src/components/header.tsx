@@ -31,6 +31,7 @@ export function Header() {
                   <li key={href}>
                     <Link
                       href={href}
+                      data-guide={`nav${href.replace('/', '-')}`}
                       aria-current={active ? 'page' : undefined}
                       className={`flex min-h-11 min-w-14 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-semibold leading-none transition-colors duration-150 md:min-w-0 md:flex-row md:gap-2 md:px-3.5 md:text-sm ${
                         active ? 'bg-accent-50 text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink'

@@ -110,9 +110,11 @@ const SEVERITY_CLASS: Record<string, string> = {
 
 interface CommunityTabProps {
   project: ProjectDetailData;
+  /** Goes up by one each time the page's "Report what you see" button is pressed. */
+  reportRequest?: number;
 }
 
-export default function CommunityTab({ project }: CommunityTabProps) {
+export default function CommunityTab({ project, reportRequest = 0 }: CommunityTabProps) {
   const [lang, setLang] = useSummaryLang();
   const t = T[lang];
   const { reports, summary, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useProjectReports(project.id);
@@ -120,6 +122,14 @@ export default function CommunityTab({ project }: CommunityTabProps) {
   const [confirmed, setConfirmed] = useState<Record<string, number>>({});
 
   const locationConfirmed = project.location?.exactPin ?? false;
+
+  // A new request from the page header opens the report (when the site is placed; otherwise
+  // the tab shows how to help place it). Adjusting state during render, not in an effect.
+  const [handledRequest, setHandledRequest] = useState(reportRequest);
+  if (reportRequest !== handledRequest) {
+    setHandledRequest(reportRequest);
+    if (locationConfirmed) setFlow({ type: 'report' });
+  }
   const total = summary?.total ?? 0;
   const citizenProgress = summary?.avgProgress ?? null;
   const gap = citizenProgress !== null && project.progress - citizenProgress >= 25;

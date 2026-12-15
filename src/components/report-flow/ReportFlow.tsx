@@ -198,10 +198,14 @@ export default function ReportFlow({
           </div>
           {step !== 'done' && (
             <div className="mt-3 flex items-center justify-between gap-3">
-              <div className="flex flex-1 items-center gap-1.5" aria-label={t.stepOf(stepIndex + 1, steps.length)}>
-                {steps.map((s, i) => (
-                  <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? 'bg-accent' : 'bg-sunken'}`} />
-                ))}
+              <div className="min-w-0 flex-1">
+                {/* Said in words too: a bar of segments alone doesn't tell everyone where they are. */}
+                <p className="tabular text-xs font-semibold text-ink-muted">{t.stepOf(stepIndex + 1, steps.length)}</p>
+                <div className="mt-1 flex items-center gap-1.5" aria-hidden="true">
+                  {steps.map((s, i) => (
+                    <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? 'bg-accent' : 'bg-sunken'}`} />
+                  ))}
+                </div>
               </div>
               <LangToggle lang={lang} onChange={onLangChange} />
             </div>

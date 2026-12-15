@@ -36,7 +36,7 @@ export interface ClusterProps {
   redCount: number;
   /** Delayed */
   amberCount: number;
-  /** No problems found, still ongoing */
+  /** No warning signs in the record, still ongoing */
   greenCount: number;
   /** Completed, no warning */
   doneCount: number;
@@ -149,7 +149,7 @@ export const RISK_LABELS = {
   red: 'Paid but little work done',
   // Amber = stalled, past deadline, or not started 90+ days after its start date.
   amber: 'Late or not started',
-  green: 'No problems found',
+  green: 'No warning signs in the record',
   done: 'Completed',
 } as const;
 

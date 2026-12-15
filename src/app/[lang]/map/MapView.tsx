@@ -10,6 +10,7 @@ import DrillDownPanel, { type BarangayItem, type Basemap } from './components/Dr
 import ProjectSidebar from './components/ProjectSidebar';
 import MapLegend from './components/MapLegend';
 import PinPreview from './components/PinPreview';
+import { GuideButton, useGuide, type GuideStep } from '@/components/guide/guide';
 import { useMapInstance } from './hooks/useMapInstance';
 import { useLocationHierarchy } from './hooks/useLocationHierarchy';
 import { useOverview } from './hooks/useOverview';
@@ -115,6 +116,19 @@ function MapContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const t = useDict().map;
+  const guideT = useDict().tour;
+  const guideSteps = useMemo<GuideStep[]>(
+    () => [
+      { target: '[data-guide="map-near"]', ...guideT.map[1] },
+      { target: '[data-guide="map-search"]', ...guideT.map[0] },
+      { target: '[data-guide="map-area"]', ...guideT.map[2] },
+      { ...guideT.map[3] },
+      { target: '[data-guide="map-legend"]', ...guideT.map[4] },
+      { target: '[data-guide="map-style"]', ...guideT.map[5] },
+    ],
+    [guideT],
+  );
+  const guide = useGuide('map', guideSteps);
   const localize = useLocalize();
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
@@ -946,9 +960,14 @@ function MapContent() {
         onCancelNearMe={nearMe.reset}
         unpinned={unpinned ? { count: unpinned.count, label: unpinned.label } : null}
         onShowUnpinned={unpinnedQuery ? () => setUnpinnedOpen(unpinnedQuery) : undefined}
+        guideButton={<GuideButton onClick={guide.start} label={guideT.helpShort} />}
       />
 
-      <MapLegend unlocated={unlocated} />
+      <MapLegend
+        unlocated={unlocated}
+        guideButton={<GuideButton onClick={guide.start} label={guideT.helpShort} tone="floating" />}
+      />
+      {guide.ui}
 
       {pinPreview && <PinPreview pin={pinPreview} onClose={() => setPinPreview(null)} />}
 

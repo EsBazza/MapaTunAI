@@ -54,6 +54,15 @@ async function blockWrites(context: BrowserContext) {
 export const test = base.extend<{ consoleErrors: string[] }>({
   context: async ({ context }, provide) => {
     await blockWrites(context);
+    // The page guides' invitation would sit over the page in every test: mark them seen.
+    // guide.spec.ts clears this for its own tests.
+    await context.addInitScript(() => {
+      try {
+        if (sessionStorage.getItem('guide-test-reset')) return; // a guide test runs it for real
+        localStorage.setItem('mapatunai:guide:home:v1', '1');
+        localStorage.setItem('mapatunai:guide:map:v1', '1');
+      } catch {}
+    });
     await provide(context);
   },
   consoleErrors: async ({ page }, provide) => {

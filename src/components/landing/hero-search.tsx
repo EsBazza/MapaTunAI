@@ -16,6 +16,7 @@ export function HeroSearch() {
     <div className="space-y-3">
       <form
         role="search"
+        data-guide="home-search"
         onSubmit={(e) => {
           e.preventDefault();
           const query = q.trim();
@@ -45,7 +46,7 @@ export function HeroSearch() {
         </Button>
       </form>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-on-navy-muted">
-        <ButtonLink href="/map?near=1" variant="outline-inverse" size="sm">
+        <ButtonLink href="/map?near=1" variant="outline-inverse" size="sm" data-guide="home-near">
           <LocateFixed className="size-4 text-amber" aria-hidden="true" />
           {t.nearMe}
         </ButtonLink>

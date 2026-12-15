@@ -33,7 +33,7 @@ export function LiveTotals() {
   const share = data && data.totalContracts > 0 ? (flagged / data.totalContracts) * 100 : 0;
 
   return (
-    <div>
+    <div data-guide="home-totals">
       <StatList
         onNavy
         stats={[

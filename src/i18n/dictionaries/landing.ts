@@ -4,7 +4,7 @@ const en = {
   heroBody: 'Every DPWH public works contract, checked against satellite photos and reports from people who live nearby.',
   search: {
     label: 'Search projects',
-    placeholder: 'Town, project name or contract ID',
+    placeholder: 'Town or project name',
     button: 'Search',
     nearMe: 'Projects near me',
     orTry: 'or try',
@@ -87,6 +87,7 @@ const en = {
     footnote: (approximate: string, unplaced: string) =>
       `Counted from each project's saved location, including ${approximate} projects with an approximate location. ${unplaced} projects have no confirmed province and are not counted here.`,
     allAreas: 'Every province, city and town',
+    showAll: (n: number) => `Show all ${n} regions`,
   },
   countryMap: {
     errorBefore: 'The country overview could not be loaded. The',
@@ -126,7 +127,7 @@ const fil: LandingDict = {
     'Bawat kontrata ng DPWH para sa public works, sinusuri gamit ang satellite photo at ulat ng mga taong nakatira sa malapit.',
   search: {
     label: 'Maghanap ng proyekto',
-    placeholder: 'Bayan, pangalan ng proyekto o contract ID',
+    placeholder: 'Bayan o pangalan ng proyekto',
     button: 'Hanapin',
     nearMe: 'Mga proyektong malapit sa akin',
     orTry: 'o subukan ang',
@@ -209,6 +210,7 @@ const fil: LandingDict = {
     footnote: (approximate, unplaced) =>
       `Binilang mula sa naka-save na lokasyon ng bawat proyekto, kasama ang ${approximate} proyektong tantiya lang ang lokasyon. May ${unplaced} proyektong walang kumpirmadong probinsiya at hindi kasama rito.`,
     allAreas: 'Bawat probinsiya, lungsod at bayan',
+    showAll: (n) => `Ipakita ang lahat ng ${n} rehiyon`,
   },
   countryMap: {
     errorBefore: 'Hindi ma-load ang buod ng bansa. Gumagana pa rin ang',

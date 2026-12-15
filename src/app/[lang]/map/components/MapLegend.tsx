@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronDown, Info } from 'lucide-react';
 import { Sheet } from '@/components/ui';
 import { useIsDesktop } from '@/hooks/use-media-query';
@@ -23,7 +23,6 @@ function DonutExample() {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const mix = [
-    { color: PIN_COLORS.red, share: 0.08 },
     { color: PIN_COLORS.amber, share: 0.17 },
     { color: PIN_COLORS.green, share: 0.45 },
     { color: PIN_COLORS.done, share: 0.3 },
@@ -125,23 +124,36 @@ function LegendBody({ unlocated }: { unlocated: number }) {
 }
 
 /** Plain-language key for the map: a card on desktop, a button and sheet on phones. */
-export default function MapLegend({ unlocated = 0, phoneTop = '4.25rem' }: { unlocated?: number; phoneTop?: string }) {
+export default function MapLegend({
+  unlocated = 0,
+  phoneTop = '4.25rem',
+  guideButton,
+}: {
+  unlocated?: number;
+  phoneTop?: string;
+  /** Phones: the "How to use this map" button, under the legend button. */
+  guideButton?: ReactNode;
+}) {
   const isDesktop = useIsDesktop();
   const t = useDict().map.legend;
   const [open, setOpen] = useState(false);
-  const [deskOpen, setDeskOpen] = useState(false);
+  // Open at first: without it the ring colours mean nothing. One click folds it away.
+  const [deskOpen, setDeskOpen] = useState(true);
 
   if (!isDesktop) {
     return (
       <>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="absolute right-2 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface px-3.5 text-sm font-medium text-ink shadow-[var(--shadow-float)]"
-          style={{ top: phoneTop }}
-        >
-          <Info className="size-4 text-accent" aria-hidden="true" /> {t.button}
-        </button>
+        <div className="absolute right-2 z-20 flex flex-col items-end gap-2" style={{ top: phoneTop }}>
+          <button
+            type="button"
+            data-guide="map-legend"
+            onClick={() => setOpen(true)}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface px-3.5 text-sm font-medium text-ink shadow-[var(--shadow-float)]"
+          >
+            <Info className="size-4 text-accent" aria-hidden="true" /> {t.button}
+          </button>
+          {guideButton}
+        </div>
         <Sheet open={open} onClose={() => setOpen(false)} title={t.title}>
           <LegendBody unlocated={unlocated} />
         </Sheet>
@@ -150,7 +162,7 @@ export default function MapLegend({ unlocated = 0, phoneTop = '4.25rem' }: { unl
   }
 
   return (
-    <div className="absolute bottom-8 left-4 z-20 w-72 rounded-xl border border-line bg-surface shadow-[var(--shadow-float)]">
+    <div data-guide="map-legend" className="absolute bottom-8 left-4 z-20 w-72 rounded-xl border border-line bg-surface shadow-[var(--shadow-float)]">
       <button
         type="button"
         onClick={() => setDeskOpen((v) => !v)}

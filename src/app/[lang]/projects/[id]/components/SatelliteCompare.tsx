@@ -72,9 +72,9 @@ const T = {
 
 /** Colour + text together; never colour alone. Uses the shared risk tokens. */
 const MATCH_STYLE: Record<MatchesReport, string> = {
-  yes: 'bg-risk-low/10 text-risk-low',
+  yes: 'bg-ok-50 text-ok',
   partly: 'bg-risk-elevated/10 text-amber-ink',
-  no: 'bg-risk-high/10 text-risk-high',
+  no: 'bg-signal-50 text-signal',
   unclear: 'bg-sunken text-ink-muted',
 };
 

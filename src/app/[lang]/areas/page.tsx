@@ -56,10 +56,10 @@ export default async function AreasPage() {
                 {t.regionReport(share(r.flagged, r.projects))}
               </Link>
               {provinces.length > 0 && (
-                <ul className="flex flex-wrap gap-x-3 text-sm">
+                <ul className="flex flex-wrap gap-x-4 text-sm">
                   {provinces.map((p) => (
                     <li key={p.id}>
-                      <Link href={`/areas/${r.slug}/${p.slug}`} className="inline-flex min-h-10 items-center text-ink hover:text-accent">
+                      <Link href={`/areas/${r.slug}/${p.slug}`} className="inline-flex min-h-10 items-center text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent">
                         {p.name}
                       </Link>
                     </li>

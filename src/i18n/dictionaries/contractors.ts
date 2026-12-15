@@ -3,7 +3,7 @@ const en = {
   list: {
     title: 'Contractors',
     body: 'Which companies won DPWH contracts, how much they were given, and how many of their contracts were cancelled. Joint ventures count for each partner.',
-    placeholder: 'Company name, former name or PCAB licence',
+    placeholder: 'Company name or licence number',
     searchLabel: 'Search contractors',
     showWith: 'Show contractors with',
     filters: { all: 'All', clean: 'No cancelled contracts', cancelled: 'Has cancelled contracts' },
@@ -90,7 +90,7 @@ const fil: ContractorsDict = {
   list: {
     title: 'Mga kontratista',
     body: 'Aling mga kompanya ang nanalo ng kontrata sa DPWH, magkano ang naibigay sa kanila, at ilan sa mga kontrata nila ang kinansela. Ang joint venture ay binibilang para sa bawat kasosyo.',
-    placeholder: 'Pangalan ng kompanya, dating pangalan o PCAB licence',
+    placeholder: 'Pangalan ng kompanya o numero ng lisensiya',
     searchLabel: 'Maghanap ng kontratista',
     showWith: 'Ipakita ang mga kontratistang',
     filters: { all: 'Lahat', clean: 'Walang kinanselang kontrata', cancelled: 'May kinanselang kontrata' },

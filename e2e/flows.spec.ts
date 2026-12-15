@@ -127,7 +127,11 @@ test.describe('project page', () => {
   test('tabs stay under the header while scrolling', async ({ page }) => {
     await page.goto(`/projects/${EXACT_PROJECT}`);
     await settle(page);
-    await page.evaluate(() => window.scrollTo(0, 1500));
+    // Scroll past where the tabs start (the project header's height varies by screen).
+    await page.evaluate(() => {
+      const tabs = document.querySelector('[role=tablist][aria-label="Project sections"]')!;
+      window.scrollTo(0, tabs.getBoundingClientRect().top + window.scrollY + 400);
+    });
     await page.waitForTimeout(400);
     const { tabsTop, headerBottom } = await page.evaluate(() => ({
       tabsTop: document.querySelector('[role=tablist][aria-label="Project sections"]')!.getBoundingClientRect().top,
@@ -143,11 +147,11 @@ test.describe('project page', () => {
     expect(await slider.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-y');
   });
 
-  test('switching to Citizen reports updates the address', async ({ page }) => {
+  test('switching to the reports tab updates the address', async ({ page }) => {
     await page.goto(`/projects/${EXACT_PROJECT}`);
-    await page.getByRole('tab', { name: /Citizen reports/ }).click();
+    await page.getByRole('tab', { name: /Reports from people nearby/ }).click();
     await expect(page).toHaveURL(/#community$/);
-    await expect(page.getByRole('tabpanel', { name: /Citizen reports/ })).toBeVisible();
+    await expect(page.getByRole('tabpanel', { name: /Reports from people nearby/ })).toBeVisible();
   });
 });
 
@@ -284,7 +288,7 @@ test.describe('search and contractors', () => {
     await expect(page.getByRole('button', { name: 'Remove Bridges' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Remove Cebu/ })).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Search the words as typed' }).click();
+    await page.getByRole('button', { name: 'Search for your exact words instead' }).click();
     await expect(page).toHaveURL(/q=%22tulay(\+|%20)sa%22/);
     await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
   });

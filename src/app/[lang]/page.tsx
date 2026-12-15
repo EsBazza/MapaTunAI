@@ -8,6 +8,7 @@ import { ThreeLayers } from '@/components/landing/three-layers';
 import { AboutData } from '@/components/landing/about-data';
 import { SiteFooter } from '@/components/site-footer';
 import { LanguageSwitch } from '@/components/language-switch';
+import { HomeGuide } from '@/components/landing/home-guide';
 import type { Metadata } from 'next';
 import { getDict, getLang } from '@/i18n/server';
 import { alternatesFor } from '@/i18n/config';
@@ -38,9 +39,12 @@ export default async function HomePage() {
             <div className="mt-10">
               <LiveTotals />
             </div>
+            <HomeGuide className="mt-6" />
           </div>
 
-          <CountryMap onNavy className="mx-auto w-full max-w-md lg:max-w-none" />
+          <div data-guide="home-country" className="mx-auto w-full max-w-md lg:max-w-none">
+            <CountryMap onNavy />
+          </div>
         </div>
       </section>
 
