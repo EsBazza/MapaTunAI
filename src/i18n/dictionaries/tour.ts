@@ -60,7 +60,7 @@ const en = {
     },
     {
       title: 'What the colours mean',
-      body: 'Amber: late or not started. Green: no warning signs in the record. Grey: completed. Tap here any time for the full guide.',
+      body: 'Orange: late or not started. Green: no warning signs in the record. Grey: completed. Tap here any time for the full guide.',
     },
     {
       title: 'Map or satellite',
@@ -135,7 +135,7 @@ const fil: TourDict = {
     },
     {
       title: 'Ang ibig sabihin ng mga kulay',
-      body: 'Dilaw: huli o hindi nasimulan. Berde: walang babala sa record. Abo: tapos na. Pindutin ito anumang oras para sa buong gabay.',
+      body: 'Kahel: huli o hindi nasimulan. Berde: walang babala sa record. Kulay-abo: tapos na. Pindutin ito anumang oras para sa buong gabay.',
     },
     {
       title: 'Mapa o satellite',

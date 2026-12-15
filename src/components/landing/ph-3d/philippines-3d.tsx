@@ -1,13 +1,14 @@
 'use client';
 
-import { Component, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Component, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Link from '@/i18n/link';
 import { useDict, useRouter } from '@/i18n/client';
 import { useInView, useReducedMotion } from 'motion/react';
 import { Box } from 'lucide-react';
 import { FallbackMap } from './fallback-map';
-import { WARNING_LEVELS, mapHrefFor, usePh3dData } from './data';
+import { WARNING_LEVELS, mapHrefFor, usePh3dData, withLiveTotals } from './data';
+import { useHomeStats } from '../live-totals';
 
 // three.js is ~600 KB: only fetched on large screens with a mouse, or on request.
 const PhilippinesScene = dynamic(() => import('./scene'), {
@@ -93,7 +94,9 @@ export function CountryMap({ className = '', onNavy = false }: { className?: str
   const [active, setActive] = useState<number | null>(null);
 
   const { data, isError } = usePh3dData();
-  const provinces = data?.provinces ?? [];
+  // Today's figures over the saved shapes, so the popups match the region table and Areas pages.
+  const live = useHomeStats().data?.provinces;
+  const provinces = useMemo(() => withLiveTotals(data?.provinces ?? [], live), [data, live]);
 
   const show3d = webgl === true && (wants3d || (desktop3d && !reducedMotion));
   const flat = <FallbackMap provinces={provinces} active={active} onActiveChange={setActive} />;

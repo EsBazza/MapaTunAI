@@ -1,3 +1,2 @@
 export { CountryMap } from './philippines-3d';
-export { usePh3dData, summariseRegions, warningLevel, WARNING_LEVELS } from './data';
-export type { RegionSummary } from './data';
+export { usePh3dData, warningLevel, WARNING_LEVELS } from './data';

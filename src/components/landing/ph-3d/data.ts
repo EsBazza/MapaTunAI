@@ -65,23 +65,21 @@ export function mapHrefFor(p: Ph3dProvince): string {
   return `/map?${params.toString()}`;
 }
 
-/** Region totals, derived from the same saved-location counts as the 3D view. */
-export interface RegionSummary {
-  name: string;
-  count: number;
-  flagged: number;
-  budgetPHP: number;
-}
+const normName = (s: string | null) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-export function summariseRegions(data: Ph3dData): RegionSummary[] {
-  const byRegion = new Map<string, RegionSummary>();
-  for (const p of data.provinces) {
-    const key = p.region || 'Other areas';
-    const r = byRegion.get(key) ?? { name: key, count: 0, flagged: 0, budgetPHP: 0 };
-    r.count += p.count;
-    r.flagged += p.flagged;
-    r.budgetPHP += p.budgetPHP;
-    byRegion.set(key, r);
-  }
-  return [...byRegion.values()].filter((r) => r.count > 0);
+/**
+ * The saved shapes with today's figures: each province's count, warning signs
+ * and budget come from the live totals (the same as the region table and the
+ * Areas pages) when there is a row for it; otherwise the saved figures stay.
+ */
+export function withLiveTotals(
+  provinces: Ph3dProvince[],
+  live: ReadonlyArray<{ name: string; projects: number; flagged: number; budgetPHP: number }> | undefined,
+): Ph3dProvince[] {
+  if (!live?.length) return provinces;
+  const byName = new Map(live.map((r) => [normName(r.name), r]));
+  return provinces.map((p) => {
+    const r = p.mapProvince ? byName.get(normName(p.mapProvince)) : undefined;
+    return r ? { ...p, count: r.projects, flagged: r.flagged, budgetPHP: r.budgetPHP } : p;
+  });
 }

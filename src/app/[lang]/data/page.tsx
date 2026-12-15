@@ -50,7 +50,7 @@ export default async function DataPage() {
               value: lastGood?.finishedAt ? formatDate(lastGood.finishedAt, lang) : '–',
               note: lastGood?.finishedAt ? dateTime(lastGood.finishedAt, lang) : t.stats.notYetRun,
             },
-            { label: t.stats.updated, value: t.stats.nightly, note: t.stats.time },
+            { label: t.stats.updated, value: t.stats.paused, note: t.stats.pausedNote },
           ]}
         />
 
