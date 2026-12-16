@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { isValidProjectId, jsonError, readJson } from '@/lib/api';
+import { jsonError, projectIdParam, readJson } from '@/lib/api';
 import { isBotRequest } from '@/lib/bot-check';
 import { limit, tooManyRequests } from '@/lib/rate-limit';
 import { getReporterSession } from '@/lib/reporter/session';
@@ -39,8 +39,7 @@ const REFUSALS: Record<ProposalRefusal, { status: number; message: string }> = {
 const refuse = (reason: ProposalRefusal) => jsonError(REFUSALS[reason].status, REFUSALS[reason].message, { reason });
 
 async function projectIdFrom(params: Promise<{ id: string }>): Promise<string | null> {
-  const id = decodeURIComponent((await params).id).trim();
-  return isValidProjectId(id) ? id : null;
+  return projectIdParam((await params).id);
 }
 
 /** GET /api/projects/[id]/location: the public record of crowd fixes and how many visitors helped. */

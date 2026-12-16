@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { isValidProjectId, jsonError, parsePagination } from '@/lib/api';
+import { jsonError, parsePagination, projectIdParam } from '@/lib/api';
 import { PUBLIC_REPORT_SELECT, toPublicReport } from '@/lib/reports/public';
 
 /**
@@ -10,8 +10,8 @@ import { PUBLIC_REPORT_SELECT, toPublicReport } from '@/lib/reports/public';
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id: rawId } = await params;
-    const projectId = decodeURIComponent(rawId).trim();
-    if (!isValidProjectId(projectId)) return jsonError(400, 'That is not a valid project ID.');
+    const projectId = projectIdParam(rawId);
+    if (!projectId) return jsonError(400, 'That is not a valid project ID.');
 
     const { page, limit, skip } = parsePagination(new URL(request.url).searchParams, { defaultLimit: 20, maxLimit: 50 });
     const where = { projectId, status: 'PUBLISHED' as const };

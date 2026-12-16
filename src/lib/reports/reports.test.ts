@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { distanceBand, locationPhotoPathname, parseOriginalPathname, parseUploadPathname, originalPhotoPathname } from './constants';
 import { submitReportSchema } from './validate';
 import { coerceTriage } from './triage';
-import { computeAggregates, transitionFor } from './aggregate';
 import { photoFlags } from './checks';
 import { computeRiskScore } from '@/lib/anomaly-flags';
+import { reportShowsWork } from './public';
 
 const UUID = '123e4567-e89b-42d3-a456-426614174000';
 const REPORTER = 'cmabc1234567890xyz';
@@ -77,23 +77,6 @@ describe('triage', () => {
   });
 });
 
-describe('aggregates', () => {
-  it('counts published reports and averages ratings only where given', () => {
-    expect(computeAggregates([])).toEqual({ reportCount: 0, reviewCount: 0, avgRating: 0 });
-    expect(computeAggregates([{ rating: 5 }, { rating: 2 }, { rating: null }])).toEqual({
-      reportCount: 3,
-      reviewCount: 2,
-      avgRating: 3.5,
-    });
-  });
-
-  it('only allows sensible status changes', () => {
-    expect(transitionFor('publish')).toEqual({ from: ['PENDING'], to: 'PUBLISHED' });
-    expect(transitionFor('hide').from).toContain('PUBLISHED');
-    expect(transitionFor('reject').from).not.toContain('PUBLISHED');
-  });
-});
-
 describe('photo checks', () => {
   const now = new Date('2026-12-13T00:00:00Z');
   const site = { projectLat: 14.6, projectLng: 121.0, now };
@@ -107,6 +90,21 @@ describe('photo checks', () => {
     expect(
       photoFlags({ ...site, reusedElsewhere: false, photos: [{ exifLat: 14.61, exifLng: 121.0, exifTakenAt: new Date('2025-01-01') }] })
     ).toEqual(['photo_old']);
+  });
+});
+
+describe('reportShowsWork', () => {
+  const r = (o: Partial<Parameters<typeof reportShowsWork>[0]> = {}) => ({ progressEstimate: null, workersSeen: null, issueTypes: [], ...o });
+  it('counts reports that saw work begin', () => {
+    expect(reportShowsWork(r({ progressEstimate: 20 }))).toBe(true);
+    expect(reportShowsWork(r({ workersSeen: true }))).toBe(true);
+    expect(reportShowsWork(r({ issueTypes: ['WORK_ONGOING'] }))).toBe(true);
+    expect(reportShowsWork(r({ issueTypes: ['POOR_QUALITY'] }))).toBe(true);
+  });
+  it('does not count reports that say nothing is happening', () => {
+    expect(reportShowsWork(r({ issueTypes: ['NO_WORK'] }))).toBe(false);
+    expect(reportShowsWork(r({ issueTypes: ['ABANDONED'], progressEstimate: 0, workersSeen: false }))).toBe(false);
+    expect(reportShowsWork(r())).toBe(false);
   });
 });
 

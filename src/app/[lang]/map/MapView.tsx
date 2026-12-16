@@ -6,7 +6,7 @@ import { useDict, useLocalize, useRouter } from '@/i18n/client';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import './map.css';
-import DrillDownPanel, { type BarangayItem, type Basemap } from './components/DrillDownPanel';
+import DrillDownPanel, { type Basemap } from './components/DrillDownPanel';
 import ProjectSidebar from './components/ProjectSidebar';
 import MapLegend from './components/MapLegend';
 import PinPreview from './components/PinPreview';
@@ -17,100 +17,22 @@ import { useOverview } from './hooks/useOverview';
 import { overviewClusters } from './lib/cluster-index';
 import { useSupercluster } from './hooks/useSupercluster';
 import { useDrillDown } from './hooks/useDrillDown';
-import { useNearMe, isInPhilippines } from './hooks/useNearMe';
-import { ClusterMarkerLayer } from './lib/cluster-markers';
-import {
-  BoundaryIndex,
-  normName,
-  provinceKeys,
-  regionKey,
-  geometriesOf,
-  type BoundaryCollection,
-} from './lib/boundaries';
+import { useNearMe } from './hooks/useNearMe';
+import { useBoundaries } from './hooks/useBoundaries';
+import { useBarangays } from './hooks/useBarangays';
+import { useNearMeList, NEAR_ME_RADII_KM } from './hooks/useNearMeList';
+import { useUnpinned } from './hooks/useUnpinned';
+import { usePinInteractions } from './hooks/usePinInteractions';
+import type { ClusterMarkerLayer } from './lib/cluster-markers';
+import { normName, provinceKeys, regionKey, geometriesOf, type BoundaryCollection } from './lib/boundaries';
+import { selectArea } from './lib/area-selection';
 import { SRC, upsertSource, ensureLayers, emptyCollection, circlePolygon } from './lib/map-layers';
-import { pinPopupHtml, clusterPopupHtml, type PinPopupData } from './lib/popups';
+import { fetchJson, styleReady, type PointList } from './lib/map-utils';
+import type { PinPopupData } from './lib/popups';
 import type { ClusterOrPoint, SidebarPoint, WorkerFilters } from './lib/map-types';
-import {
-  getBBox,
-  createInvertedMask,
-  toPolygons,
-  type AreaFeature,
-  type LngLatBounds,
-} from '@/lib/geo-bounds';
-
-type SelectionLevel = 'none' | 'region' | 'province' | 'city' | 'barangay';
-
-interface Selection {
-  /** Level the user asked for */
-  requested: SelectionLevel;
-  /** Deepest level we could draw a border for */
-  level: SelectionLevel;
-  features: AreaFeature[];
-  key: string;
-}
-
-interface PointList {
-  /** What this list answers (selection key or near-me coordinates) */
-  key: string;
-  items: SidebarPoint[];
-  total: number;
-}
+import { getBBox, createInvertedMask, toPolygons, type LngLatBounds } from '@/lib/geo-bounds';
 
 const NATIONAL_VIEW: { center: [number, number]; zoom: number } = { center: [122.0, 12.8], zoom: 5.8 };
-/** Try the smallest circle first; widen until something is found. */
-const NEAR_ME_RADII_KM = [5, 10, 25, 50];
-/** Beyond 50 km we just list the closest projects, at any distance. */
-const NEAREST_FALLBACK_KM = 3000;
-const ZOOM_FOR_RADIUS: Record<number, number> = { 5: 12.3, 10: 11.3, 25: 10, 50: 9 };
-const PIN_LAYERS = ['pins', 'pin-icons'];
-const MUNIS_MIN_ZOOM = 7;
-
-/**
- * `map.isStyleLoaded()` is false while *any* source or tile is loading, which
- * used to make border layers silently skip. Sources and layers can be added
- * as soon as the style JSON itself is parsed.
- */
-function styleReady(map: mapboxgl.Map): boolean {
-  return Boolean((map as unknown as { style?: { _loaded?: boolean } }).style?._loaded);
-}
-
-async function fetchJson<T>(url: string): Promise<T | null> {
-  try {
-    const res = await fetch(url);
-    return res.ok ? ((await res.json()) as T) : null;
-  } catch (err) {
-    console.error(`Failed to load ${url}:`, err);
-    return null;
-  }
-}
-
-/** The fields of /api/projects that the side list needs. */
-interface UnpinnedProject {
-  id: string;
-  name: string;
-  budgetPHP: number;
-  progress: number;
-  status: string;
-  category: string;
-  flagOverpaid?: boolean;
-  flagStalled?: boolean;
-  flagNeverStarted?: boolean;
-  flagOverdue?: boolean;
-}
-
-/** Same risk rule as the pins (cluster.worker riskFromFlags). */
-function toSidebarPoint(p: UnpinnedProject): SidebarPoint {
-  const risk = p.flagOverpaid ? 2 : p.flagStalled || p.flagNeverStarted || p.flagOverdue ? 1 : 0;
-  return {
-    id: p.id,
-    name: p.name,
-    budget: p.budgetPHP,
-    progress: p.progress,
-    category: p.category,
-    risk,
-    done: p.status === 'Completed',
-  };
-}
 
 function MapContent() {
   const searchParams = useSearchParams();
@@ -171,30 +93,17 @@ function MapContent() {
   }, [drill.region, drill.province, drill.municipality, warningsOnly]);
 
   // --- Boundary data -------------------------------------------------------
-  const [regionsFc, setRegionsFc] = useState<BoundaryCollection | null>(null);
-  const [provincesFc, setProvincesFc] = useState<BoundaryCollection | null>(null);
-  const [munisFc, setMunisFc] = useState<BoundaryCollection | null>(null);
-  const munisRequestedRef = useRef(false);
-  const [barangayData, setBarangayData] = useState<{
-    key: string;
-    list: BarangayItem[];
-    fc: BoundaryCollection | null;
-  } | null>(null);
-
-  const boundaryIndex = useMemo(() => {
-    if (!regionsFc || !provincesFc) return null;
-    const index = new BoundaryIndex(regionsFc, provincesFc);
-    if (munisFc) index.setMunicities(munisFc);
-    return index;
-  }, [regionsFc, provincesFc, munisFc]);
+  const { regionsFc, provincesFc, munisFc, boundaryIndex } = useBoundaries({
+    currentZoom,
+    province: drill.province,
+    municipality: drill.municipality,
+  });
 
   // --- Other UI state ------------------------------------------------------
   const selectedProjectId = searchParams.get('project') || searchParams.get('projectId');
   const nearMe = useNearMe();
   const nearMeCoords = nearMe.coords;
   const [areaList, setAreaList] = useState<PointList | null>(null);
-  /** radiusKm: the circle that found projects; null = closest projects at any distance */
-  const [nearList, setNearList] = useState<(PointList & { radiusKm: number | null }) | null>(null);
   const markersRef = useRef<ClusterMarkerLayer | null>(null);
   const pulseMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const youMarkerRef = useRef<mapboxgl.Marker | null>(null);
@@ -213,7 +122,6 @@ function MapContent() {
     hoverListId: null as string | null,
   });
   const renderSeqRef = useRef(0);
-  const renderTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastFitRef = useRef('');
 
   // --- Draw clusters/pins for the current viewport -------------------------
@@ -316,20 +224,6 @@ function MapContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, sortedRegions]);
 
-  // --- Load region + province borders once ----------------------------------
-  useEffect(() => {
-    void fetchJson<BoundaryCollection>('/geo/regions.json').then((d) => d && setRegionsFc(d));
-    void fetchJson<BoundaryCollection>('/geo/provinces.json').then((d) => d && setProvincesFc(d));
-  }, []);
-
-  // City/town borders are big: load them only when they become useful
-  useEffect(() => {
-    if (munisRequestedRef.current) return;
-    if (currentZoom < MUNIS_MIN_ZOOM && !drill.province && !drill.municipality) return;
-    munisRequestedRef.current = true;
-    void fetchJson<BoundaryCollection>('/geo/municities.json').then((d) => d && setMunisFc(d));
-  }, [currentZoom, drill.province, drill.municipality]);
-
   useEffect(() => {
     const d = mapDataRef.current;
     d.regions = regionsFc;
@@ -352,49 +246,8 @@ function MapContent() {
     if (isMapLoaded) syncMapSoon();
   }, [boundaryIndex, metadata, provinceCounts, isMapLoaded, syncMapSoon]);
 
-  // --- Resolve the selected city's PSGC code (for barangays) ---------------
-  const cityCodes = useMemo(() => {
-    if (!boundaryIndex || !drill.municipality || !munisFc) return [];
-    const provinceCodes = drill.province ? boundaryIndex.provinceCodes(drill.province, drill.region) : [];
-    const hint = getCentroid({
-      region: drill.region,
-      province: drill.province,
-      municipality: drill.municipality,
-      cityFile: drill.cityFile,
-    })?.center;
-    return boundaryIndex.cityCodes(drill.municipality, provinceCodes, hint);
-  }, [boundaryIndex, munisFc, drill.region, drill.province, drill.municipality, drill.cityFile, getCentroid]);
-
-  // --- Barangay list + borders for the selected city -----------------------
-  const barangayKey = drill.municipality
-    ? `${drill.province}|${drill.municipality}|${drill.cityFile}|${cityCodes[0] ?? ''}`
-    : '';
-  const barangayFc = barangayKey && barangayData?.key === barangayKey ? barangayData.fc : null;
-  const barangays = barangayKey && barangayData?.key === barangayKey ? barangayData.list : [];
-  const loadingBarangays = Boolean(barangayKey) && barangayData?.key !== barangayKey;
-
-  useEffect(() => {
-    if (!barangayKey) return;
-    let cancelled = false;
-    const params = new URLSearchParams({ municipality: drill.municipality });
-    if (cityCodes[0]) params.set('cityPsgc', String(cityCodes[0]));
-    if (drill.cityFile) params.set('cityFile', drill.cityFile);
-    if (drill.province) params.set('province', drill.province);
-
-    void fetchJson<{ barangays?: BarangayItem[]; geojson?: BoundaryCollection }>(
-      `/api/locations/barangays?${params.toString()}`,
-    ).then((data) => {
-      if (cancelled) return;
-      setBarangayData({
-        key: barangayKey,
-        list: Array.isArray(data?.barangays) ? data.barangays : [],
-        fc: data?.geojson?.features ? data.geojson : null,
-      });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [barangayKey, drill.municipality, drill.province, drill.cityFile, cityCodes]);
+  // --- The selected city's PSGC codes, barangay list and borders -----------
+  const { cityCodes, barangayFc, barangays, loadingBarangays } = useBarangays({ boundaryIndex, munisFc, drill, getCentroid });
 
   useEffect(() => {
     mapDataRef.current.barangays = barangayFc;
@@ -402,51 +255,16 @@ function MapContent() {
   }, [barangayFc, isMapLoaded, syncMapSoon]);
 
   // --- What area is selected, and which border do we draw? -----------------
-  const selection = useMemo<Selection>(() => {
-    const requested: SelectionLevel = drill.barangay
-      ? 'barangay'
-      : drill.municipality
-        ? 'city'
-        : drill.province
-          ? 'province'
-          : drill.region
-            ? 'region'
-            : 'none';
-    const make = (level: SelectionLevel, features: AreaFeature[]): Selection => ({
-      requested,
-      level,
-      features,
-      key: `${level}:${features.map((f) => (f.properties as { psgcCode?: number }).psgcCode ?? '').join(',')}`,
-    });
-
-    if (!boundaryIndex || requested === 'none') return make('none', []);
-
-    if (drill.barangay && barangayFc) {
-      const target = normName(drill.barangay);
-      const hit = barangayFc.features.find((f) => {
-        const props = f.properties as Record<string, unknown>;
-        return normName(String(props.adm4_en ?? props.name ?? props.barangay_name ?? '')) === target;
-      });
-      if (hit) return { ...make('barangay', [hit]), key: `barangay:${drill.municipality}:${target}` };
-    }
-
-    if (drill.municipality && cityCodes.length) {
-      const features = boundaryIndex.features('city', cityCodes);
-      if (features.length) return make('city', features);
-    }
-
-    if (drill.province) {
-      const features = boundaryIndex.features('province', boundaryIndex.provinceCodes(drill.province, drill.region));
-      if (features.length) return make('province', features);
-    }
-
-    if (drill.region) {
-      const features = boundaryIndex.features('region', boundaryIndex.regionCodes(drill.region));
-      if (features.length) return make('region', features);
-    }
-
-    return make('none', []);
-  }, [boundaryIndex, barangayFc, cityCodes, drill.region, drill.province, drill.municipality, drill.barangay]);
+  const selection = useMemo(
+    () =>
+      selectArea(boundaryIndex, barangayFc, cityCodes, {
+        region: drill.region,
+        province: drill.province,
+        municipality: drill.municipality,
+        barangay: drill.barangay,
+      }),
+    [boundaryIndex, barangayFc, cityCodes, drill.region, drill.province, drill.municipality, drill.barangay],
+  );
 
   // Draw the outline + dark mask, and fit the camera to it
   useEffect(() => {
@@ -560,31 +378,14 @@ function MapContent() {
   }, [selectedProjectId, isMapLoaded, isReady, mapRef, findProject, flyTo, syncMapSoon]);
 
   // --- Near me ---------------------------------------------------------------
-  const nearKey = nearMeCoords ? `${nearMeCoords.join(',')}|${namesReady}|${warningsOnly}` : '';
-  const nearAnswer = nearKey && nearList?.key === nearKey ? nearList : null;
-  const nearRadius = nearAnswer ? nearAnswer.radiusKm : null;
-  const outsidePh = nearMeCoords ? !isInPhilippines(nearMeCoords) : false;
-
-  // Find projects: 5 km first, then wider, then simply the closest ones
-  useEffect(() => {
-    if (!nearMeCoords || !isReady) return;
-    let cancelled = false;
-    void (async () => {
-      for (const radiusKm of NEAR_ME_RADII_KM) {
-        const list = await listNear(nearMeCoords, radiusKm, 40, warningsOnly);
-        if (cancelled) return;
-        if (list.total > 0) {
-          setNearList({ key: nearKey, items: list.items, total: list.total, radiusKm });
-          return;
-        }
-      }
-      const nearest = await listNear(nearMeCoords, NEAREST_FALLBACK_KM, 20, warningsOnly);
-      if (!cancelled) setNearList({ key: nearKey, items: nearest.items, total: nearest.items.length, radiusKm: null });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [nearMeCoords, nearKey, isReady, listNear, warningsOnly]);
+  const { nearAnswer, nearRadius, outsidePh } = useNearMeList({
+    coords: nearMeCoords,
+    isReady,
+    namesReady,
+    warningsOnly,
+    listNear,
+    flyTo,
+  });
 
   // Draw the circle that was actually used, plus a "you are here" dot
   useEffect(() => {
@@ -601,19 +402,6 @@ function MapContent() {
     el.setAttribute('aria-hidden', 'true');
     youMarkerRef.current = new mapboxgl.Marker({ element: el }).setLngLat(nearMeCoords).addTo(map);
   }, [nearMeCoords, nearRadius, outsidePh, isMapLoaded, syncMapSoon, mapRef]);
-
-  // Move the camera once per answer
-  const nearFlyKey = nearAnswer ? nearKey : '';
-  useEffect(() => {
-    if (!nearFlyKey || !nearAnswer || !nearMeCoords) return;
-    if (!outsidePh) {
-      flyTo(nearMeCoords, nearAnswer.radiusKm ? ZOOM_FOR_RADIUS[nearAnswer.radiusKm] ?? 11 : 9);
-    } else if (nearAnswer.items[0]?.coordinates) {
-      flyTo(nearAnswer.items[0].coordinates, 10);
-    }
-    // Only when a new answer arrives (nearFlyKey changes)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nearFlyKey]);
 
   // "Projects near me" on the landing page links here with ?near=1
   const { locate } = nearMe;
@@ -652,52 +440,15 @@ function MapContent() {
   } else if (nearAnswer && !nearRadius) {
     nearSubtitle = t.sidebar.nothingWithin(lastRadius);
   }
-  // --- Projects in the picked area that have no exact pin ---------------------
-  // They are counted in the province from DPWH records, not GPS, so they are listed here instead of pinned.
-  const unpinned = useMemo(() => {
-    const totals = metadata?.provinceTotals;
-    if (!metadata || !totals || !provinceCounts.length || drawnArea) return null;
-    let idx: number[];
-    let query: string | null = null;
-    let label: string;
-    if (drill.province) {
-      const keys = new Set(provinceKeys(drill.province));
-      idx = metadata.provinces.flatMap((name, i) => (keys.has(normName(name)) ? [i] : []));
-      if (idx.length === 1) query = `province=${encodeURIComponent(metadata.provinces[idx[0]])}`;
-      label = drill.province;
-    } else if (drill.region) {
-      const key = regionKey(drill.region);
-      const r = metadata.regions.findIndex((name) => regionKey(name) === key);
-      if (r === -1) return null;
-      idx = metadata.provinceToRegion.flatMap((ri, i) => (ri === r ? [i] : []));
-      query = `region=${encodeURIComponent(metadata.regions[r])}`;
-      label = drill.region.replace(/\s*\(.*\)/, '');
-    } else {
-      return null;
-    }
-    const count = idx.reduce((s, i) => s + Math.max(0, (totals[i]?.count ?? 0) - (provinceCounts[i] ?? 0)), 0);
-    return count > 0 ? { count, label, query } : null;
-  }, [metadata, provinceCounts, drawnArea, drill.province, drill.region]);
-
-  const unpinnedQuery = unpinned?.query ?? null;
-  const [unpinnedOpen, setUnpinnedOpen] = useState<string | null>(null);
-  const [unpinnedList, setUnpinnedList] = useState<(Omit<PointList, 'key'> & { query: string }) | null>(null);
-  const showUnpinned = Boolean(unpinnedQuery) && unpinnedOpen === unpinnedQuery && !nearMeCoords;
-
-  useEffect(() => {
-    if (!showUnpinned || !unpinnedQuery || unpinnedList?.query === unpinnedQuery) return;
-    let cancelled = false;
-    void fetchJson<{ projects?: UnpinnedProject[]; pagination?: { total?: number } }>(
-      `/api/projects?${unpinnedQuery}&location=approximate&limit=40&sort=budgetPHP&order=desc`,
-    ).then((data) => {
-      if (cancelled) return;
-      const items = (data?.projects ?? []).map(toSidebarPoint);
-      setUnpinnedList({ query: unpinnedQuery, items, total: data?.pagination?.total ?? items.length });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [showUnpinned, unpinnedQuery, unpinnedList?.query]);
+  // --- Projects in the picked area that have no exact pin --------------------
+  const { unpinned, unpinnedQuery, showUnpinned, list: unpinnedList, open: setUnpinnedOpen } = useUnpinned({
+    metadata,
+    provinceCounts,
+    drawnArea,
+    province: drill.province,
+    region: drill.region,
+    nearMeActive: Boolean(nearMeCoords),
+  });
 
   const sidebar = nearMeCoords
     ? {
@@ -726,9 +477,9 @@ function MapContent() {
             mode: 'unpinned' as const,
             title: t.sidebar.unpinnedTitle(unpinned.label),
             subtitle: t.sidebar.unpinnedSubtitle as string | undefined,
-            items: unpinnedList?.query === unpinnedQuery ? unpinnedList.items : [],
-            total: unpinnedList?.query === unpinnedQuery ? unpinnedList.total : 0,
-            loading: unpinnedList?.query !== unpinnedQuery,
+            items: unpinnedList?.items ?? [],
+            total: unpinnedList?.total ?? 0,
+            loading: !unpinnedList,
           }
         : null;
 
@@ -749,139 +500,17 @@ function MapContent() {
     [router, searchParams],
   );
 
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !isMapLoaded) return;
-
-    const isTouch = window.matchMedia('(hover: none)').matches;
-    let hoveredId: string | number | null = null;
-
-    // 'mtn-popup' strips Mapbox's white frame (see map.css)
-    const pinPopup = new mapboxgl.Popup({
-      closeButton: isTouch,
-      closeOnClick: isTouch,
-      offset: 14,
-      maxWidth: '300px',
-      className: 'mtn-popup',
-    });
-    const clusterPopup = new mapboxgl.Popup({
-      closeButton: false,
-      closeOnClick: false,
-      offset: 22,
-      maxWidth: '280px',
-      className: 'mtn-popup',
-    });
-
-    const setHover = (id: string | number | null) => {
-      if (hoveredId !== null && map.getSource(SRC.projects)) {
-        map.setFeatureState({ source: SRC.projects, id: hoveredId }, { hover: false });
-      }
-      hoveredId = id;
-      if (id !== null) map.setFeatureState({ source: SRC.projects, id }, { hover: true });
-    };
-
-    const pinData = (feature: mapboxgl.GeoJSONFeature): PinPopupData => {
-      const p = (feature.properties ?? {}) as Record<string, unknown>;
-      return {
-        id: String(p.i ?? ''),
-        name: typeof p.n === 'string' ? p.n : undefined,
-        category: String(p.c ?? 'Other'),
-        budget: Number(p.b ?? 0),
-        progress: Number(p.g ?? 0),
-        risk: Number(p.risk ?? 0) as 0 | 1 | 2,
-        done: Number(p.done ?? 0) === 1,
-      };
-    };
-
-    const showPinPopup = (feature: mapboxgl.GeoJSONFeature, withLink: boolean) => {
-      const p = (feature.properties ?? {}) as Record<string, unknown>;
-      const coords = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
-      pinPopup.setLngLat(coords).setHTML(pinPopupHtml(pinData(feature), withLink, t, localize(`/projects/${encodeURIComponent(String(p.i ?? ''))}`))).addTo(map);
-
-      // Keep navigation inside the app (no full page reload)
-      const link = pinPopup.getElement()?.querySelector<HTMLAnchorElement>('[data-project-link]');
-      link?.addEventListener('click', (e) => {
-        e.preventDefault();
-        openProject(String(p.i ?? ''));
-      });
-    };
-
-    // Donut clusters (HTML markers)
-    const markers = new ClusterMarkerLayer(map, {
-      onClick: async (clusterId, coords) => {
-        const zoom = map.getZoom();
-        const expansion = await getExpansionZoom(clusterId);
-        map.easeTo({
-          center: coords,
-          zoom: Math.min(Math.max(expansion + 0.5, zoom + 2), 16),
-          duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600,
-        });
-      },
-      onEnter: (_el, mix, coords) => {
-        if (isTouch) return;
-        clusterPopup.setLngLat(coords).setHTML(clusterPopupHtml(mix, t)).addTo(map);
-      },
-      onLeave: () => clusterPopup.remove(),
-      words: t,
-    });
-    markersRef.current = markers;
-
-    const onMoveEnd = () => {
-      if (renderTimeoutRef.current) clearTimeout(renderTimeoutRef.current);
-      renderTimeoutRef.current = setTimeout(() => void renderClusters(), 40);
-    };
-
-    const onPinClick = (e: mapboxgl.MapMouseEvent) => {
-      // While choosing a spot for "near me", a tap sets the spot, it doesn't open a project
-      if (map.getContainer().closest('.mtn-picking')) return;
-      const feature = map.queryRenderedFeatures(e.point, { layers: PIN_LAYERS.filter((l) => map.getLayer(l)) })[0];
-      const id = feature?.properties?.i as string | undefined;
-      if (!feature || !id) return;
-      // On touch screens a tap shows the project card at the bottom; its button opens the project
-      if (isTouch) {
-        setPinPreview(pinData(feature));
-        return;
-      }
-      openProject(id);
-    };
-
-    const onPinMove = (e: mapboxgl.MapMouseEvent & { features?: mapboxgl.GeoJSONFeature[] }) => {
-      const feature = e.features?.[0];
-      if (!feature) return;
-      map.getCanvas().style.cursor = 'pointer';
-      if (feature.id !== undefined && feature.id !== hoveredId) {
-        setHover(feature.id);
-        if (!isTouch) showPinPopup(feature, false);
-      }
-    };
-
-    const onPinLeave = () => {
-      map.getCanvas().style.cursor = '';
-      setHover(null);
-      if (!isTouch) pinPopup.remove();
-    };
-
-
-    map.on('moveend', onMoveEnd);
-    map.on('click', PIN_LAYERS, onPinClick);
-    map.on('mousemove', PIN_LAYERS, onPinMove);
-    map.on('mouseleave', PIN_LAYERS, onPinLeave);
-
-    // Draw the donuts for the current view now that the layer exists
-    void renderClusters();
-
-    return () => {
-      map.off('moveend', onMoveEnd);
-      map.off('click', PIN_LAYERS, onPinClick);
-      map.off('mousemove', PIN_LAYERS, onPinMove);
-      map.off('mouseleave', PIN_LAYERS, onPinLeave);
-      markers.clear();
-      if (markersRef.current === markers) markersRef.current = null;
-      pinPopup.remove();
-      clusterPopup.remove();
-      if (renderTimeoutRef.current) clearTimeout(renderTimeoutRef.current);
-    };
-  }, [isMapLoaded, mapRef, renderClusters, getExpansionZoom, openProject, t, localize]);
+  usePinInteractions({
+    mapRef,
+    isMapLoaded,
+    markersRef,
+    renderClusters,
+    getExpansionZoom,
+    openProject,
+    onPinPreview: setPinPreview,
+    t,
+    localize,
+  });
 
   // Remove one-off markers when leaving the page
   useEffect(
@@ -912,7 +541,7 @@ function MapContent() {
     if (sidebarMode === 'near') resetNearMe();
     else if (sidebarMode === 'unpinned') setUnpinnedOpen(null);
     else setMunicipality('');
-  }, [sidebarMode, setMunicipality, resetNearMe]);
+  }, [sidebarMode, setMunicipality, resetNearMe, setUnpinnedOpen]);
 
   const hasToken = Boolean(process.env.NEXT_PUBLIC_MAPBOX_TOKEN);
 

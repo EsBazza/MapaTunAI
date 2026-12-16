@@ -113,6 +113,74 @@ function ShareButton({ title }: { title: string }) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Documents: every file DPWH published, one tap from the top.        */
+/* ------------------------------------------------------------------ */
+
+function DocumentsButton({ project }: { project: ProjectDetailData }) {
+  const t = useDict().project.docs;
+  const [open, setOpen] = useState(false);
+  const documents = projectDocuments(project.contractDocument);
+  const onDpwh = documents.some((d) => /^https:\/\/www\.dpwh\.gov\.ph\//.test(d.url));
+
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)} aria-haspopup="dialog">
+        <FileText className="size-4" aria-hidden="true" /> {t.button}
+        {documents.length > 0 && (
+          <span className="tabular rounded-full bg-sunken px-1.5 text-xs font-semibold text-ink-muted">
+            <span aria-hidden="true">{documents.length}</span>
+            <span className="sr-only">, {t.count(documents.length)}</span>
+          </span>
+        )}
+      </Button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t.heading} description={readableCase(project.name)}>
+        <div className="space-y-4">
+          {documents.length > 0 ? (
+            <>
+              <p className="text-sm text-ink-muted">{t.sheetBody}</p>
+              <ul className="space-y-2">
+                {documents.map((d) => (
+                  <li key={d.url}>
+                    <a
+                      href={d.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="press flex min-h-14 items-start gap-3 rounded-lg border border-line-strong bg-surface px-3 py-3 transition-colors hover:bg-sunken"
+                    >
+                      <FileText className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-semibold text-ink">{t.labels[d.kind]}</span>
+                        <span className="block text-sm leading-snug text-ink-muted">{t.about[d.kind]}</span>
+                      </span>
+                      {d.fileType && <span className="mt-0.5 shrink-0 text-xs font-semibold text-ink-muted">{d.fileType}</span>}
+                      <ExternalLink className="mt-1 size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                      <span className="sr-only">{t.opensNewTab}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              {onDpwh && <p className="text-xs leading-relaxed text-ink-subtle">{t.dpwhNote}</p>}
+            </>
+          ) : (
+            <p className="rounded-lg bg-canvas p-4 text-[15px] leading-relaxed text-ink-muted">{t.none}</p>
+          )}
+          <a
+            href={dpwhRecordUrl(project.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+            title={t.dpwhRecordTitle}
+          >
+            {t.dpwhRecord} <ExternalLink className="size-3.5" aria-hidden="true" />
+            <span className="sr-only">{t.opensNewTab}</span>
+          </a>
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
 /** A titled block of the page. One look for every section, so the page reads as one story. */
 function PageSection({ id, title, intro, children, action }: { id: string; title: string; intro?: string; children: ReactNode; action?: ReactNode }) {
   return (
@@ -169,9 +237,7 @@ function Details({ project }: { project: ProjectDetailData }) {
   const dict = useDict();
   const t = dict.project;
   const lang = useLang();
-  const documents = projectDocuments(project.contractDocument);
-  const documentsOnDpwh = documents.some((d) => /^https:\/\/www\.dpwh\.gov\.ph\//.test(d.url));
-  const office = (project as { implementingOffice?: string | null }).implementingOffice;
+  const office = project.implementingOffice;
   const rows: Array<[string, ReactNode]> = [
     [t.page.contractNumber, <span key="id" className="font-mono">{project.id}</span>],
     [
@@ -204,39 +270,6 @@ function Details({ project }: { project: ProjectDetailData }) {
             </div>
           ))}
         </dl>
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-ink">{t.docs.heading}</h3>
-          {documents.length > 0 ? (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {documents.map((d) => (
-                <li key={d.url}>
-                  <a
-                    href={d.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="press flex min-h-11 items-center gap-3 rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-sunken"
-                  >
-                    <FileText className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-                    <span className="min-w-0 flex-1">{t.docs.labels[d.kind]}</span>
-                    {d.fileType && <span className="shrink-0 text-xs font-semibold text-ink-muted">{d.fileType}</span>}
-                    <ExternalLink className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-                    <span className="sr-only">{t.docs.opensNewTab}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {documentsOnDpwh && <p className="text-sm text-ink-muted">{t.docs.dpwhNote}</p>}
-          <a
-            href={dpwhRecordUrl(project.id)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
-            title={t.docs.dpwhRecordTitle}
-          >
-            {t.docs.dpwhRecord} <ExternalLink className="size-3.5" aria-hidden="true" />
-          </a>
-        </div>
       </div>
     </details>
   );
@@ -348,6 +381,7 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
                 <MapPin className="size-4" aria-hidden="true" /> {t.showOnMap}
               </ButtonLink>
             )}
+            <DocumentsButton project={project} />
             <ShareButton title={project.name} />
           </div>
         </div>

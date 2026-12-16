@@ -116,4 +116,5 @@ const fil: SearchDict = {
   pageOf: (n, total) => `Pahina ${n} sa ${total}`,
 };
 
-export default { en, fil };
+const dictionary = { en, fil };
+export default dictionary;

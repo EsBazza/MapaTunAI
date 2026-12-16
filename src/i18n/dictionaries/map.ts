@@ -201,4 +201,5 @@ const fil: MapDict = {
   pin: { selected: 'Napiling proyekto', close: 'Isara' },
 };
 
-export default { en, fil };
+const dictionary = { en, fil };
+export default dictionary;

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { jsonError } from '@/lib/api';
+import { getClientIp, isValidProjectId, jsonError } from '@/lib/api';
+import { limit, tooManyRequests } from '@/lib/rate-limit';
 import { isExactPinQuality } from '@/lib/location';
 import { getSiteImage, SatelliteUnavailableError } from '@/lib/satellite';
 import { releaseFor, releaseForYear, type SatelliteWhen } from '@/lib/satellite-releases';
@@ -12,10 +13,13 @@ import { releaseFor, releaseForYear, type SatelliteWhen } from '@/lib/satellite-
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!isValidProjectId(id)) return jsonError(404, 'Project not found.');
   const when: SatelliteWhen = request.nextUrl.searchParams.get('when') === 'start' ? 'start' : 'latest';
   const yearParam = request.nextUrl.searchParams.get('year');
   const yearRelease = yearParam && /^\d{4}$/.test(yearParam) ? releaseForYear(Number(yearParam)) : null;
   if (yearParam && !yearRelease) return jsonError(404, 'No satellite photo for that year.');
+  const rl = await limit('satellite', getClientIp(request));
+  if (!rl.success) return tooManyRequests(rl.retryAfter);
 
   try {
     const project = await prisma.project.findUnique({

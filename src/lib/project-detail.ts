@@ -6,7 +6,7 @@ import { legacyProvince, projectLocation, LOCATION_SELECT } from '@/lib/location
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { computeRiskScore, withCurrentFlags } from '@/lib/anomaly-flags';
 import { directDocumentUrl } from '@/lib/documents';
-import { RISK_REPORT_QUERY } from '@/lib/reports/public';
+import { RISK_REPORT_QUERY, reportShowsWork } from '@/lib/reports/public';
 
 const PROJECT_INCLUDE = {
   resolvedProvince: LOCATION_SELECT.resolvedProvince,
@@ -30,7 +30,7 @@ export const loadProjectDetail = cache(async (id: string) => {
   const stored = await prisma.project.findUnique({ where: { id }, include: PROJECT_INCLUDE });
   if (!stored) return null;
   // Flags from the current rules, not whatever an older import stored.
-  const project = withCurrentFlags(stored, stored.citizenReports.length);
+  const project = withCurrentFlags(stored, stored.citizenReports.filter(reportShowsWork).length);
 
   const location = projectLocation(project);
   const riskScore = computeRiskScore(project);

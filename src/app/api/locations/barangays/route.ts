@@ -22,6 +22,14 @@ interface FeatureCollection {
   features?: GeoFeature[];
 }
 
+/**
+ * Barangay borders per city/town (faeldon/philippines-json-maps), pinned to one commit:
+ * the repo moved its 2023/ folder to latest/, and every lookup on master/2023 has
+ * answered 404 since, so the map showed no barangays.
+ */
+const BARANGAY_SOURCE =
+  'https://raw.githubusercontent.com/faeldon/philippines-json-maps/c723de5be61a2445cb1494d4f8c00ec211a30601/latest/geojson/municities/medres';
+
 /** PSGC codes are 9 or 10 digits; anything else must never reach a file path. */
 const PSGC_RE = /^\d{9,10}$/;
 
@@ -69,10 +77,14 @@ export async function GET(req: Request) {
       try {
         const provData = JSON.parse(fs.readFileSync(provPath, 'utf8')) as FeatureCollection;
         const normProv = normLocation(province);
-        const pFeat = (provData.features ?? []).find((f) => {
-          const pName = normLocation(String(f.properties?.province_name || f.properties?.name || ''));
-          return pName === normProv || pName.includes(normProv) || normProv.includes(pName);
-        });
+        const provName = (f: GeoFeature) => normLocation(String(f.properties?.province_name || f.properties?.name || ''));
+        // An exact name wins: "Samar" must not stop at "Eastern Samar" or "Northern Samar".
+        const pFeat =
+          (provData.features ?? []).find((f) => provName(f) === normProv) ??
+          (provData.features ?? []).find((f) => {
+            const pName = provName(f);
+            return pName !== '' && (pName.includes(normProv) || normProv.includes(pName));
+          });
 
         if (pFeat) {
           const targetProvPsgc = pFeat.properties?.adm2_psgc;
@@ -132,7 +144,7 @@ export async function GET(req: Request) {
         bgyData = JSON.parse(fs.readFileSync(bgyCache, 'utf8'));
       } else {
         try {
-          const res = await fetch(`https://raw.githubusercontent.com/faeldon/philippines-json-maps/master/2023/geojson/municities/medres/bgysubmuns-municity-${muniPsgc}.0.01.json`);
+          const res = await fetch(`${BARANGAY_SOURCE}/bgysubmuns-municity-${muniPsgc}.0.01.json`);
           if (res.ok) {
             bgyData = (await res.json()) as FeatureCollection;
             // Best-effort local cache; the deployed file system is read-only.

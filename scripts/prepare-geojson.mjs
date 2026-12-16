@@ -8,7 +8,6 @@ const __dirname = path.dirname(__filename);
 const geoDir = path.join(__dirname, '..', 'public', 'geo');
 const rawRegionDir = path.join(geoDir, 'raw_region');
 const rawProvinceDir = path.join(geoDir, 'raw_province');
-const rawCityDir = path.join(geoDir, 'raw_city');
 
 console.log('Combining GeoJSON regions...');
 const regionFiles = fs.readdirSync(rawRegionDir).filter(f => f.endsWith('.json'));

@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { projectLocation, shortRegion, LOCATION_SELECT } from '@/lib/location';
 import { computeRiskScore, paymentRecorded, withCurrentFlags } from '@/lib/anomaly-flags';
-import { RISK_REPORT_QUERY } from '@/lib/reports/public';
+import { RISK_REPORT_QUERY, reportShowsWork } from '@/lib/reports/public';
 import { getWarningLevel, WARNING_LABELS, type WarningLevel } from '@/lib/ai-summary';
 
 export interface ShareSummary {
@@ -46,7 +46,7 @@ export const getShareSummary = cache(async (id: string): Promise<ShareSummary | 
       },
     });
     if (!stored) return null;
-    const p = withCurrentFlags(stored, stored.citizenReports.length);
+    const p = withCurrentFlags(stored, stored.citizenReports.filter(reportShowsWork).length);
 
     const loc = projectLocation(p);
     const riskScore = computeRiskScore(p);

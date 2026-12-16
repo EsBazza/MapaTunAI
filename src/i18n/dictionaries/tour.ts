@@ -148,4 +148,5 @@ const fil: TourDict = {
   ],
 };
 
-export default { en, fil };
+const dictionary = { en, fil };
+export default dictionary;

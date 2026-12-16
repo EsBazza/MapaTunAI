@@ -42,7 +42,7 @@ describe('hasn’t started', () => {
       expect(flags(project({ status, progress: 0, startDate: daysAgo(400) })).flagNeverStarted, status).toBe(false);
     }
   });
-  it('a published citizen report clears it', () => {
+  it('a citizen report that saw work clears it (callers count only reportShowsWork)', () => {
     expect(flags(project({ progress: 0, startDate: daysAgo(400) }), 1).flagNeverStarted).toBe(false);
   });
   it('any reported progress clears it', () => {

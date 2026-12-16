@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { escapeHtml } from '@/lib/html';
-import { isValidProjectId, jsonError } from '@/lib/api';
+import { jsonError, projectIdParam } from '@/lib/api';
 import { directDocumentUrl } from '@/lib/documents';
 
 /**
@@ -16,8 +16,8 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const contractId = decodeURIComponent(id).trim();
-    if (!isValidProjectId(contractId)) {
+    const contractId = projectIdParam(id);
+    if (!contractId) {
       return jsonError(400, 'That is not a valid contract ID.');
     }
 
