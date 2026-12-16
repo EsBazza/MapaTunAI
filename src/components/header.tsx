@@ -5,6 +5,7 @@ import { Building2, Map, Search } from 'lucide-react';
 import Link from '@/i18n/link';
 import { useDict, usePathname } from '@/i18n/client';
 import { LanguageSwitch } from './language-switch';
+import { ThemeToggle } from './theme-toggle';
 
 export function Header() {
   const pathname = usePathname();
@@ -19,7 +20,9 @@ export function Header() {
     <header className="sticky top-0 z-50 border-b border-line bg-surface pt-safe">
       <div className="mx-auto flex h-[var(--header-h)] w-full max-w-[96rem] items-center justify-between gap-3 px-safe md:px-8">
         <Link href="/" className="-ml-1 flex shrink-0 items-center rounded-md p-1" aria-label={t.home}>
-          <Image src="/MAPATUNAI.png" alt="MapaTunAI" width={1080} height={424} className="h-8 w-auto md:h-9" priority />
+          {/* Dark mode: the logo with white "map", made for navy bands. */}
+          <Image src="/MAPATUNAI.png" alt="MapaTunAI" width={1080} height={424} className="h-8 w-auto md:h-9 dark:hidden" priority />
+          <Image src="/MAPATUNAI-light.png" alt="MapaTunAI" width={1080} height={424} className="hidden h-8 w-auto md:h-9 dark:block" />
         </Link>
 
         <div className="flex items-center gap-1">
@@ -45,8 +48,9 @@ export function Header() {
               })}
             </ul>
           </nav>
-          {/* Phones have no room here: the switch is in the footer and on the home page. */}
+          {/* Phones have no room here: both switches are in the footer (language also on the home page). */}
           <LanguageSwitch className="hidden sm:flex" />
+          <ThemeToggle className="hidden sm:flex" />
         </div>
       </div>
     </header>

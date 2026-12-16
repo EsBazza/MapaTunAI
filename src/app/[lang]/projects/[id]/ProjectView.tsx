@@ -344,7 +344,7 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
             <p className="text-sm font-medium text-ink-muted">
               {categoryLabel(dict.terms, project.category)} · {statusLabel(dict.terms, project.status)}
             </p>
-            <h1 className="text-balance break-words font-display text-2xl font-semibold leading-tight tracking-tight text-navy sm:text-3xl lg:text-4xl">
+            <h1 className="text-balance break-words font-display text-2xl font-semibold leading-tight tracking-tight text-heading sm:text-3xl lg:text-4xl">
               {readableCase(project.name)}
             </h1>
             <p className="flex flex-wrap items-center gap-x-1.5 pt-1 text-sm text-ink-muted">

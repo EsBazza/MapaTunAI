@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from '@/i18n/link';
 import { useDict } from '@/i18n/client';
 import { LanguageSwitch } from './language-switch';
+import { ThemeToggle } from './theme-toggle';
 
 export function SiteFooter({ className = '' }: { className?: string }) {
   const t = useDict().common.footer;
@@ -30,11 +31,15 @@ export function SiteFooter({ className = '' }: { className?: string }) {
           </ul>
         </nav>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-5">
-          <Image src="/MAPATUNAI.png" alt="MapaTunAI" width={1080} height={424} className="h-7 w-auto" />
+          <Image src="/MAPATUNAI.png" alt="MapaTunAI" width={1080} height={424} className="h-7 w-auto dark:hidden" />
+          <Image src="/MAPATUNAI-light.png" alt="MapaTunAI" width={1080} height={424} className="hidden h-7 w-auto dark:block" />
           <p className="min-w-0 max-w-xl flex-1 basis-64 text-xs leading-relaxed text-ink-subtle">
             {t.about} <strong className="font-semibold text-ink-muted">UA HOW 2</strong>. {t.notAffiliated} {t.fineprint(new Date().getFullYear())}
           </p>
-          <LanguageSwitch variant="footer" />
+          <div className="flex flex-wrap gap-2">
+            <LanguageSwitch variant="footer" />
+            <ThemeToggle variant="footer" />
+          </div>
         </div>
       </div>
     </footer>

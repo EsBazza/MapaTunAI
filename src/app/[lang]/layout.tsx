@@ -8,6 +8,7 @@ import { MainLayoutWrapper } from '@/components/main-layout-wrapper';
 import { LangProvider } from '@/i18n/client';
 import { LANGS, hasLang, htmlLang } from '@/i18n/config';
 import { DICTIONARIES } from '@/i18n/dictionaries';
+import { THEME_SCRIPT } from '@/lib/theme-script';
 
 const publicSans = Public_Sans({
   subsets: ['latin'],
@@ -35,7 +36,11 @@ export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Prom
 }
 
 export const viewport: Viewport = {
-  themeColor: '#ffffff',
+  // The browser bar follows the device setting (a theme picked on the site can't reach this tag before paint).
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#121b2c' },
+  ],
   viewportFit: 'cover',
 };
 
@@ -44,11 +49,15 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
   if (!hasLang(lang)) notFound();
   const t = DICTIONARIES[lang].common;
   return (
-    <html lang={htmlLang(lang)} className={`${publicSans.variable} ${sourceSerif.variable}`}>
+    // data-theme is set before paint by THEME_SCRIPT, so React must accept the DOM's value.
+    <html lang={htmlLang(lang)} data-theme="light" className={`${publicSans.variable} ${sourceSerif.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-dvh bg-canvas text-ink antialiased overflow-x-hidden">
         <a
           href="#main-content"
-          className="fixed left-4 top-4 z-[100] -translate-y-[200%] rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-white transition-transform focus:translate-y-0"
+          className="fixed left-4 top-4 z-[100] -translate-y-[200%] rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-on-fill transition-transform focus:translate-y-0"
         >
           {t.skipToContent}
         </a>

@@ -92,8 +92,8 @@ const T = {
 
 const SEVERITY_CLASS: Record<string, string> = {
   low: 'bg-sunken text-ink-muted border-line',
-  medium: 'bg-amber-50 text-amber-ink border-amber-200',
-  high: 'bg-orange-50 text-orange-800 border-orange-200',
+  medium: 'bg-amber-50 text-amber-ink border-amber/40',
+  high: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/50 dark:text-orange-200 dark:border-orange-900',
   critical: 'bg-signal-50 text-signal border-signal/30',
 };
 
@@ -128,7 +128,7 @@ export default function CommunityTab({ project, reportRequest = 0 }: CommunityTa
       type="button"
       onClick={() => setFlow({ type: 'report' })}
       disabled={!locationConfirmed}
-      className="press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
+      className="press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
     >
       <Camera className="h-4 w-4" aria-hidden="true" />
       {label}
@@ -176,7 +176,7 @@ export default function CommunityTab({ project, reportRequest = 0 }: CommunityTa
         </p>
       )}
       {gap && (
-        <p className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-ink">
+        <p className="flex items-center gap-2 rounded-lg border border-amber/40 bg-amber-50 p-3 text-sm font-medium text-amber-ink">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           {t.gapWarning}
         </p>
@@ -310,7 +310,7 @@ function ReportCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="inline-flex items-center gap-1 font-semibold text-emerald-800">
+        <span className="inline-flex items-center gap-1 font-semibold text-ok">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> {r.verified ? t.verified : t.legacy}
         </span>
         {r.distance && (
@@ -319,7 +319,7 @@ function ReportCard({
           </span>
         )}
         {r.workersSeen !== null && (
-          <span className={r.workersSeen ? 'text-emerald-800' : 'text-signal'}>{r.workersSeen ? t.workersYes : t.workersNo}</span>
+          <span className={r.workersSeen ? 'text-ok' : 'text-signal'}>{r.workersSeen ? t.workersYes : t.workersNo}</span>
         )}
         {r.progressEstimate !== null && <span className="tabular text-ink-muted">{t.looksDone(r.progressEstimate)}</span>}
       </div>

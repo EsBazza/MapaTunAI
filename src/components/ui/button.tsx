@@ -12,12 +12,12 @@ const BASE =
   'press inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-white hover:bg-accent-hover',
+  primary: 'bg-accent text-on-fill hover:bg-accent-hover',
   secondary: 'border border-line-strong bg-surface text-ink hover:bg-sunken',
   ghost: 'text-ink-muted hover:bg-sunken hover:text-ink',
-  danger: 'bg-signal text-white hover:bg-signal/90',
-  inverse: 'bg-white text-ink hover:bg-white/90',
-  amber: 'bg-amber text-ink hover:bg-amber-hover',
+  danger: 'bg-signal text-on-fill hover:bg-signal/90',
+  inverse: 'bg-white text-navy-950 hover:bg-white/90',
+  amber: 'bg-amber text-navy-950 hover:bg-amber-hover',
   'outline-inverse': 'border border-white/45 text-white hover:border-white/70 hover:bg-white/10',
 };
 

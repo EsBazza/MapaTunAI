@@ -27,6 +27,8 @@ import type { ClusterMarkerLayer } from './lib/cluster-markers';
 import { normName, provinceKeys, regionKey, geometriesOf, type BoundaryCollection } from './lib/boundaries';
 import { selectArea } from './lib/area-selection';
 import { SRC, upsertSource, ensureLayers, emptyCollection, circlePolygon } from './lib/map-layers';
+import { isDarkMap } from './lib/basemaps';
+import { useTheme } from '@/lib/theme';
 import { fetchJson, styleReady, type PointList } from './lib/map-utils';
 import type { PinPopupData } from './lib/popups';
 import type { ClusterOrPoint, SidebarPoint, WorkerFilters } from './lib/map-types';
@@ -60,10 +62,17 @@ function MapContent() {
   const [warningsOnly, setWarningsOnly] = useState(false);
   /** Touch devices: the tapped pin, shown as a card at the bottom. */
   const [pinPreview, setPinPreview] = useState<PinPopupData | null>(null);
+  const dark = useTheme() === 'dark';
   const { mapRef, isMapLoaded, styleLoadCount, currentZoom, flyTo, fitBounds } = useMapInstance(
     mapContainerRef,
     basemap,
+    dark,
   );
+  // Overlays take their dark colours on the dark street map (read by syncMap after each style load).
+  const darkMapRef = useRef(isDarkMap(basemap, dark));
+  useEffect(() => {
+    darkMapRef.current = isDarkMap(basemap, dark);
+  }, [basemap, dark]);
   const {
     isReady,
     namesReady,
@@ -173,7 +182,7 @@ function MapContent() {
     upsertSource(map, SRC.nearMe, d.nearMe);
     if (!map.getSource(SRC.projects)) upsertSource(map, SRC.projects, emptyCollection(), 'i');
 
-    ensureLayers(map);
+    ensureLayers(map, darkMapRef.current);
 
     if (map.getSource(SRC.provinces)) {
       d.provinceCounts.forEach((count, code) => {

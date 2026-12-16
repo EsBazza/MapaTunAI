@@ -47,6 +47,8 @@ const PIN_COLOR: mapboxgl.ExpressionSpecification = [
   PIN_COLORS.green,
 ];
 
+const SELECTED: mapboxgl.ExpressionSpecification = ['boolean', ['feature-state', 'selected'], false];
+
 const IS_ACTIVE: mapboxgl.ExpressionSpecification = [
   'any',
   ['boolean', ['feature-state', 'hover'], false],
@@ -187,11 +189,7 @@ const LAYERS: Record<LayerId, mapboxgl.LayerSpecification> = {
         8, pinRadius([3.5, 4.5, 6, 8.5], 2),
         16, pinRadius([6, 7.5, 10, 14], 3),
       ],
-      'circle-stroke-color': [
-        'case',
-        ['boolean', ['feature-state', 'selected'], false], '#1556b5',
-        '#ffffff',
-      ],
+      'circle-stroke-color': ['case', SELECTED, '#1556b5', '#ffffff'],
       'circle-stroke-width': [
         'case',
         ['boolean', ['feature-state', 'selected'], false], 3,
@@ -222,6 +220,42 @@ const LAYERS: Record<LayerId, mapboxgl.LayerSpecification> = {
   },
 };
 
+/**
+ * Dark street map (dark mode): the paint values that change. Light lines on a
+ * near-black map, the light accent for selection, and an area shading that
+ * brightens with more projects instead of darkening. Satellite keeps LAYERS'
+ * values: they were chosen to read on photos.
+ */
+const DARK_PAINT: Partial<Record<LayerId, Record<string, unknown>>> = {
+  'province-fill': {
+    'fill-color': [
+      'interpolate', ['linear'], ['coalesce', ['feature-state', 'count'], 0],
+      0, '#13284a',
+      200, '#1f4a8a',
+      1500, '#3f7be0',
+      6000, '#8db8f5',
+    ],
+  },
+  'selection-mask': { 'fill-color': '#000000', 'fill-opacity': 0.45 },
+  'muni-lines': { 'line-color': '#6b7a93' },
+  'barangay-lines': { 'line-color': '#5d86c4' },
+  'province-lines': { 'line-color': '#8593ab' },
+  'region-lines': { 'line-color': '#a9b6cc' },
+  'selection-glow': { 'line-color': '#0b1220' },
+  'selection-line': { 'line-color': '#7cb0ff' },
+  'near-me-fill': { 'fill-color': '#7cb0ff', 'fill-opacity': 0.12 },
+  'near-me-line': { 'line-color': '#7cb0ff' },
+  pins: { 'circle-stroke-color': ['case', SELECTED, '#7cb0ff', '#0b1220'] },
+};
+
+function paintFor(id: LayerId, dark: boolean): Record<string, unknown> {
+  const base = (LAYERS[id] as { paint?: Record<string, unknown> }).paint ?? {};
+  return dark ? { ...base, ...DARK_PAINT[id] } : base;
+}
+
+/** Which tone each map's layers were last painted in. */
+const paintedDark = new WeakMap<mapboxgl.Map, boolean>();
+
 /** Which source each layer needs before it can be added. */
 const LAYER_SOURCE: Record<LayerId, string> = Object.fromEntries(
   LAYER_ORDER.map((id) => [id, (LAYERS[id] as { source: string }).source]),
@@ -243,13 +277,28 @@ export function upsertSource(
   map.addSource(id, { type: 'geojson', data: value, ...(promoteId ? { promoteId } : {}) });
 }
 
-/** Adds every layer whose source exists, each in its fixed slot. Safe to call repeatedly. */
-export function ensureLayers(map: mapboxgl.Map) {
+/**
+ * Adds every layer whose source exists, each in its fixed slot, painted for a
+ * dark street map or not. Safe to call repeatedly; repaints layers already on
+ * the map when the tone changed.
+ */
+export function ensureLayers(map: mapboxgl.Map, darkMap = false) {
+  const repaint = paintedDark.has(map) && paintedDark.get(map) !== darkMap;
+  paintedDark.set(map, darkMap);
   for (let i = 0; i < LAYER_ORDER.length; i++) {
     const id = LAYER_ORDER[i];
-    if (map.getLayer(id) || !map.getSource(LAYER_SOURCE[id])) continue;
+    if (map.getLayer(id)) {
+      if (repaint) {
+        const paint = paintFor(id, darkMap);
+        for (const key of Object.keys(DARK_PAINT[id] ?? {})) {
+          map.setPaintProperty(id, key as never, paint[key] as never);
+        }
+      }
+      continue;
+    }
+    if (!map.getSource(LAYER_SOURCE[id])) continue;
     const beforeId = LAYER_ORDER.slice(i + 1).find((next) => map.getLayer(next));
-    map.addLayer(LAYERS[id], beforeId);
+    map.addLayer({ ...LAYERS[id], paint: paintFor(id, darkMap) } as mapboxgl.LayerSpecification, beforeId);
   }
 }
 

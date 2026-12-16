@@ -30,7 +30,7 @@ interface DetailsStepProps {
 
 const chip = (active: boolean) =>
   `min-h-11 rounded-lg border px-4 text-sm font-medium transition-colors ${
-    active ? 'border-accent bg-accent text-white' : 'border-line-strong bg-surface text-ink hover:border-accent'
+    active ? 'border-accent bg-accent text-on-fill' : 'border-line-strong bg-surface text-ink hover:border-accent'
   }`;
 
 export default function DetailsStep({ t, lang, value, onChange }: DetailsStepProps) {

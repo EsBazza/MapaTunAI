@@ -7,6 +7,13 @@
 @source not "../../.claude";
 
 /*
+ * Dark mode: <html data-theme="dark">, set before first paint by the script in
+ * the root layout (src/lib/theme.ts). Most components need nothing: the tokens
+ * below change underneath them. `dark:` is for the few places that do.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
  * MapaTunAI design tokens. See DESIGN.md.
  *
  * The look is the category standard for public data, carried in the logo's
@@ -89,6 +96,16 @@
   --color-ink-muted: #44526a;
   --color-ink-subtle: #5d6b82;
 
+  /*
+   * Roles that change meaning in dark mode (see :root[data-theme="dark"] below).
+   * heading: page titles (navy on light, pale blue on dark).
+   * on-fill: text on accent, signal and ok fills (white on light, ink on dark).
+   * scrim: dims what is behind a dialog or over a photo (always a dark navy).
+   */
+  --color-heading: #01367d;
+  --color-on-fill: #ffffff;
+  --color-scrim: #011438;
+
   /* Typography: Source Serif 4 for page and section titles, Public Sans for everything people read and tap. */
   --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-source-serif), ui-serif, Georgia, serif;
@@ -128,6 +145,60 @@
     :root {
       --header-h: 4rem;
     }
+  }
+
+  /*
+   * Dark palette. Same roles as @theme: neutrals tinted toward the navy,
+   * accents lifted so they read as text on dark surfaces (AA), tints dimmed.
+   * The navy brand bands, amber, risk marks and on-navy text keep their values.
+   */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-canvas: #0b1220;
+    --color-surface: #121b2c;
+    --color-sunken: #1b2639;
+    --color-line: #26324a;
+    --color-line-strong: #4b5b79;
+    --color-ink: #e7ecf4;
+    --color-ink-muted: #b0bbcd;
+    --color-ink-subtle: #95a1b5;
+
+    --color-heading: #cfe0fa;
+    --color-on-fill: #0b1b33;
+
+    --color-accent: #7cb0ff;
+    --color-accent-hover: #a3c8ff;
+    --color-accent-50: #132a4d;
+    --color-accent-100: #1b3a69;
+    --color-accent-200: #275091;
+
+    /* Light navy tints are panel backgrounds: dim them. */
+    --color-navy-50: #101d33;
+    --color-navy-100: #1e3354;
+    --color-navy-200: #2a4775;
+
+    --color-amber-50: #2a2112;
+    --color-amber-ink: #ffc56b;
+
+    --color-signal: #ff8a80;
+    --color-signal-50: #2e1517;
+    --color-signal-100: #4a1d1f;
+
+    --color-ok: #5ad19a;
+    --color-ok-50: #0f2a1f;
+
+    --color-record: #6f9fe6;
+    --color-record-ink: #a9c7f5;
+    --color-record-50: #13233d;
+    --color-people-ink: #ffc56b;
+    --color-people-50: #2a2112;
+    --color-satellite: #2fb5b3;
+    --color-satellite-ink: #6fd6d3;
+    --color-satellite-50: #0e2828;
+
+    --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -6px rgb(0 0 0 / 0.55);
+    --shadow-sheet: 0 -2px 6px rgb(0 0 0 / 0.25), 0 -12px 32px -8px rgb(0 0 0 / 0.6);
   }
 
   html {
@@ -267,6 +338,9 @@
   transform: translateX(-100%);
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent);
   animation: shimmer-sweep 1.4s linear infinite;
+}
+[data-theme="dark"] .shimmer::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
 }
 .shimmer-dark {
   background: rgb(255 255 255 / 0.08);

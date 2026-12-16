@@ -6,6 +6,8 @@ const en = {
   skipToContent: 'Skip to content',
   home: 'MapaTunAI home',
   nav: { primary: 'Primary', map: 'Map', search: 'Search', contractors: 'Contractors' },
+  /** The theme button names what it switches to. */
+  theme: { toDark: 'Dark mode', toLight: 'Light mode' },
   language: {
     label: 'Language',
     /** Shown on the switch: the language you would go to. */
@@ -71,6 +73,7 @@ const fil: CommonDict = {
   skipToContent: 'Lumaktaw sa nilalaman',
   home: 'Home ng MapaTunAI',
   nav: { primary: 'Pangunahin', map: 'Mapa', search: 'Hanapin', contractors: 'Kontratista' },
+  theme: { toDark: 'Madilim na tema', toLight: 'Maliwanag na tema' },
   language: {
     label: 'Wika',
     switchTo: 'English',

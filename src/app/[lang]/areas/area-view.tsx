@@ -89,7 +89,7 @@ export async function AreaView({ chain, tree, detail }: { chain: AreaChain; tree
 
           <div className="space-y-1">
             <p className="text-sm text-ink-muted">{areaLevelLine(t, chain)}</p>
-            <h1 className="text-balance break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl text-navy">{node.name}</h1>
+            <h1 className="text-balance break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl text-heading">{node.name}</h1>
           </div>
 
           <StatList

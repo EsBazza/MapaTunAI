@@ -101,7 +101,7 @@ export default function MoneyVsWork({ budgetPHP, amountPaid, progress, citizenPr
             delay={0}
           />
         )}
-        <Bar label={t.workBar} value={workPct} color="bg-navy" delay={0.08} />
+        <Bar label={t.workBar} value={workPct} color="bg-record" delay={0.08} />
         {typeof citizenProgress === 'number' && (
           <Bar label={t.citizenBar} value={citizenProgress} color="bg-navy-300" delay={0.16} />
         )}

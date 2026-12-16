@@ -83,7 +83,7 @@ export default function SatelliteYears({ projectId }: { projectId: string }) {
         {loaded[photo.year] === 'failed' && (
           <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white/80">{t.photoFailed}</p>
         )}
-        <span className="tabular absolute left-3 top-3 rounded-md bg-ink/75 px-2.5 py-1 text-base font-bold text-white">{photo.year}</span>
+        <span className="tabular absolute left-3 top-3 rounded-md bg-scrim/75 px-2.5 py-1 text-base font-bold text-white">{photo.year}</span>
       </div>
 
       <p className="text-sm text-ink-muted" aria-live="polite">
@@ -115,7 +115,7 @@ export default function SatelliteYears({ projectId }: { projectId: string }) {
                   setIndex(i);
                 }}
                 className={`tabular min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium transition-colors duration-150 ${
-                  i === current ? 'bg-ink text-white' : 'text-ink-muted hover:bg-sunken hover:text-ink'
+                  i === current ? 'bg-ink text-surface' : 'text-ink-muted hover:bg-sunken hover:text-ink'
                 }`}
               >
                 {y.year}

@@ -179,7 +179,7 @@ function GuideOverlay({ steps, onClose }: { steps: GuideStep[]; onClose: () => v
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
-        <h2 id={titleId} className="-mt-1 text-lg font-bold text-navy">
+        <h2 id={titleId} className="-mt-1 text-lg font-bold text-heading">
           {step.title}
         </h2>
         <p id={bodyId} className="mt-1.5 text-base leading-relaxed text-ink-muted">
@@ -289,7 +289,7 @@ function GuideInvite({
           <CircleHelp className="size-5" />
         </span>
         <div className="min-w-0">
-          <h2 id={titleId} className="text-base font-bold text-navy">
+          <h2 id={titleId} className="text-base font-bold text-heading">
             {title}
           </h2>
           <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">{body}</p>

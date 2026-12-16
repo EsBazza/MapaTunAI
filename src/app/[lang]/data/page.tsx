@@ -36,7 +36,7 @@ export default async function DataPage() {
     <div className="bg-canvas">
       <header className="border-b border-navy-100 bg-navy-50">
         <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-navy">{t.title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-heading">{t.title}</h1>
           <p className="mt-1 text-base text-ink-muted">{t.body}</p>
         </div>
       </header>

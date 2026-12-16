@@ -154,7 +154,7 @@ export default function PhotosStep({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p.previewUrl} alt="" className="h-full w-full object-cover" />
             {p.status === 'uploading' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/60 text-xs font-semibold text-white">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-scrim/60 text-xs font-semibold text-white">
                 <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                 <span>{t.uploading(p.progress)}</span>
                 <div className="h-1 w-3/4 overflow-hidden rounded-full bg-white/30">
@@ -163,12 +163,12 @@ export default function PhotosStep({
               </div>
             )}
             {p.status === 'error' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-signal/75 text-xs font-semibold text-white">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-signal/75 text-xs font-semibold text-on-fill">
                 <span>{t.uploadFailed}</span>
                 <button
                   type="button"
                   onClick={() => void startUpload(p)}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3 text-signal"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-full bg-surface px-3 text-signal"
                 >
                   <RotateCw className="h-3.5 w-3.5" aria-hidden="true" /> {t.retry}
                 </button>
