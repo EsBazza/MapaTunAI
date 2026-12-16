@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { distanceBand, locationPhotoPathname, parseOriginalPathname, parseUploadPathname, originalPhotoPathname } from './constants';
 import { submitReportSchema } from './validate';
 import { coerceTriage } from './triage';
-import { computeAggregates, transitionFor } from './aggregate';
 import { photoFlags } from './checks';
 import { computeRiskScore } from '@/lib/anomaly-flags';
 
@@ -74,23 +73,6 @@ describe('triage', () => {
     });
     expect(coerceTriage(null)).toEqual({ severity: 'medium', rationale: 'No explanation given.', flags: [] });
     expect(coerceTriage({ severity: 'apocalyptic', flags: 'spam', photoShowsSite: 'no' }).flags).toEqual(['photo_unrelated']);
-  });
-});
-
-describe('aggregates', () => {
-  it('counts published reports and averages ratings only where given', () => {
-    expect(computeAggregates([])).toEqual({ reportCount: 0, reviewCount: 0, avgRating: 0 });
-    expect(computeAggregates([{ rating: 5 }, { rating: 2 }, { rating: null }])).toEqual({
-      reportCount: 3,
-      reviewCount: 2,
-      avgRating: 3.5,
-    });
-  });
-
-  it('only allows sensible status changes', () => {
-    expect(transitionFor('publish')).toEqual({ from: ['PENDING'], to: 'PUBLISHED' });
-    expect(transitionFor('hide').from).toContain('PUBLISHED');
-    expect(transitionFor('reject').from).not.toContain('PUBLISHED');
   });
 });
 

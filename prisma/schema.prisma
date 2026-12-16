@@ -89,8 +89,6 @@ model Project {
   infraYear          String?
   hasSatelliteImage  Boolean             @default(false)
   reportCount        Int                 @default(0)
-  avgRating          Float               @default(0)
-  reviewCount        Int                 @default(0)
   flagStalled        Boolean             @default(false)
   flagNeverStarted   Boolean             @default(false)
   flagOverdue        Boolean             @default(false)
@@ -182,29 +180,6 @@ model EngineerSignature {
   @@index([engineerName])
 }
 
-// ─── Contractor Intelligence Models ─────────────────────────
-
-model UnitPriceBenchmark {
-  id             String   @id @default(cuid())
-  itemCode       String
-  description    String
-  nationalAvgPhp Float
-  regionalAvgPhp Float?
-  regionId       String?
-  sampleCount    Int
-  lastComputedAt DateTime
-
-  @@unique([itemCode, regionId])
-  @@index([itemCode])
-}
-
-model Politician {
-  name     String  @id
-  position String
-  district String
-  term     String?
-}
-
 // ─── Citizen Report v2: verified reporters ─────────────────
 // Phone numbers are never stored: only an HMAC keyed with PHONE_HASH_SECRET.
 
@@ -239,11 +214,14 @@ enum ReportKind {
   CHECK // "I checked on this project" (rating + progress)
 }
 
+/// Reports from SMS-verified reporters are saved as PUBLISHED; there is no moderation
+/// queue. HIDDEN is a takedown done by hand in the database (e.g. personal information).
+/// PENDING and REJECTED are kept only because Postgres cannot drop enum values cheaply.
 enum ReportStatus {
-  PENDING // waiting for AI triage or a moderator
+  PENDING
   PUBLISHED
-  HIDDEN // taken down after publishing
-  REJECTED // never published
+  HIDDEN // taken down by hand after publishing
+  REJECTED
 }
 
 enum ReportVerification {
@@ -279,15 +257,12 @@ model CitizenReport {
   followUps            CitizenReport[]    @relation("FollowUps")
   corroborationCount   Int                @default(0)
   legacyCorroborations Int                @default(0)
-  moderationNote       String?
-  moderatedById        String?
   publishedAt          DateTime?
   legacySource         String? // "review" | "comment"
   legacyId             String?
   createdAt            DateTime           @default(now())
   photos               ReportPhoto[]
   corroborations       Corroboration[]
-  moderationLogs       ModerationLog[]
 
   @@unique([legacySource, legacyId])
   @@index([projectId, status, createdAt])
@@ -323,18 +298,6 @@ model Corroboration {
   createdAt  DateTime      @default(now())
 
   @@unique([reportId, reporterId])
-}
-
-model ModerationLog {
-  id          String        @id @default(cuid())
-  reportId    String
-  report      CitizenReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  moderatorId String // AgencyAccount.id, or "system" for AI auto-publish
-  action      String // publish | hide | reject | restore | block_reporter
-  note        String?
-  createdAt   DateTime      @default(now())
-
-  @@index([reportId, createdAt])
 }
 
 // ─── Crowd-fixed locations (src/lib/location/crowd.ts) ─────
@@ -549,24 +512,6 @@ model MapDataset {
   generatedAt DateTime @default(now())
 
   @@index([generatedAt])
-}
-
-model SyncLog {
-  id        String   @id @default(cuid())
-  source    String
-  count     Int
-  success   Boolean
-  error     String?
-  createdAt DateTime @default(now())
-}
-
-model AgencyAccount {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  agencyName   String   @default("DPWH")
-  role         String   @default("OFFICIAL")
-  createdAt    DateTime @default(now())
 }
 
 model NewsArticle {
