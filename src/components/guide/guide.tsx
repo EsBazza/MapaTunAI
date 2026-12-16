@@ -12,6 +12,8 @@ import { useDict } from '@/i18n/client';
  * what it does, with Back / Next and a way out on every step. First-time
  * visitors get a small invitation (never an automatic takeover); the
  * "How to use this page" button replays it. Nothing on the page is blocked.
+ * A tour can carry on on another page: a step's action hands it over
+ * (handOffGuide), and that page's guide starts by itself, numbered on.
  */
 
 export interface GuideStep {
@@ -21,10 +23,44 @@ export interface GuideStep {
   body: string;
   /** Different words on phones, where the control is a different one. */
   bodyPhone?: string;
+  /** Replaces Next / Done on this step: closes the guide, then runs. Gets the step's number in the whole tour. */
+  action?: { label: string; run: (stepNumber: number) => void };
 }
 
-const storageKey = (id: string) => `mapatunai:guide:${id}:v1`;
+/** Each tour's id, with its version: a new version of a tour is offered again. */
+export const GUIDE_IDS = { home: 'home:v2', map: 'map:v1', project: 'project:v1' } as const;
+
+const storageKey = (id: string) => `mapatunai:guide:${id}`;
 const SEEN_EVENT = 'mapatunai:guide-seen';
+const RESUME_KEY = 'mapatunai:guide:resume';
+/** A hand-over older than this is stale (the visitor wandered off). */
+const RESUME_MAX_AGE = 60_000;
+
+/** Carry the open tour on to another page: its guide `to` starts by itself there, numbered after `done` steps. */
+export function handOffGuide(to: string, done: number) {
+  try {
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ to, done, at: Date.now() }));
+  } catch {
+    // Storage blocked: the visitor can still open the map; the tour just stops here.
+  }
+}
+
+/** The number of steps already shown, if a tour was handed to `id`. Read-only: it is cleared when the tour starts. */
+function pendingHandOff(id: string): number | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(RESUME_KEY) ?? 'null') as { to?: string; done?: number; at?: number } | null;
+    if (!v || v.to !== id || !v.at || Date.now() - v.at > RESUME_MAX_AGE) return null;
+    return Math.max(0, Math.floor(Number(v.done) || 0));
+  } catch {
+    return null;
+  }
+}
+
+function clearHandOff() {
+  try {
+    sessionStorage.removeItem(RESUME_KEY);
+  } catch {}
+}
 const GAP = 12;
 const PAD = 6;
 
@@ -69,7 +105,7 @@ const sameBox = (a: Box | null, b: Box | null) =>
   (!!a && !!b && Math.abs(a.top - b.top) < 0.5 && Math.abs(a.left - b.left) < 0.5 && Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5);
 
 /** The ring and the card for one open tour. */
-function GuideOverlay({ steps, onClose }: { steps: GuideStep[]; onClose: () => void }) {
+function GuideOverlay({ steps, offset = 0, onClose }: { steps: GuideStep[]; offset?: number; onClose: () => void }) {
   const t = useDict().tour;
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
@@ -168,7 +204,7 @@ function GuideOverlay({ steps, onClose }: { steps: GuideStep[]; onClose: () => v
       >
         <div className="flex items-start justify-between gap-3">
           <p className="tabular text-xs font-semibold text-ink-muted" aria-live="polite">
-            {t.stepOf(index + 1, steps.length)}
+            {t.stepOf(index + 1 + offset, steps.length + offset)}
           </p>
           <button
             type="button"
@@ -193,9 +229,19 @@ function GuideOverlay({ steps, onClose }: { steps: GuideStep[]; onClose: () => v
           ) : (
             <span />
           )}
-          <Button ref={primaryRef} size="md" onClick={() => (last ? onClose() : setIndex(index + 1))}>
-            {last ? t.done : t.next}
-            {!last && <ArrowRight className="size-4" aria-hidden="true" />}
+          <Button
+            ref={primaryRef}
+            size="md"
+            onClick={() => {
+              if (step.action) {
+                onClose();
+                step.action.run(index + 1 + offset);
+              } else if (last) onClose();
+              else setIndex(index + 1);
+            }}
+          >
+            {step.action?.label ?? (last ? t.done : t.next)}
+            {(step.action || !last) && <ArrowRight className="size-4" aria-hidden="true" />}
           </Button>
         </div>
       </div>
@@ -207,17 +253,23 @@ function noopSubscribe() {
   return () => {};
 }
 
+const presentSteps = (steps: GuideStep[]) => steps.filter((s) => !s.target || visibleTarget(s.target));
+
 /**
  * One page's guide. Call start() from any button; render `ui` once on the page.
  * Steps whose control is not on screen (a phone-only or desktop-only control) are left out.
+ * `alsoSeen`: other guides this one covers, so they are not offered again after it.
  */
-export function useGuide(id: string, steps: GuideStep[], { invite = true }: { invite?: boolean } = {}) {
+export function useGuide(id: string, steps: GuideStep[], { invite = true, alsoSeen = [] }: { invite?: boolean; alsoSeen?: string[] } = {}) {
   const t = useDict().tour;
   const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const seen = useSyncExternalStore(subscribeSeen, () => readSeen(id), () => true);
-  const [active, setActive] = useState<GuideStep[] | null>(null);
+  const [active, setActive] = useState<{ steps: GuideStep[]; offset: number } | null>(null);
   const [inviteReady, setInviteReady] = useState(false);
+  // A tour handed over from another page starts by itself: no invitation meanwhile.
+  const handedOver = useSyncExternalStore(noopSubscribe, () => pendingHandOff(id) !== null, () => false);
   const opener = useRef<HTMLElement | null>(null);
+  const alsoSeenKey = alsoSeen.join('|');
 
   // Let the page settle before offering the guide.
   useEffect(() => {
@@ -226,25 +278,54 @@ export function useGuide(id: string, steps: GuideStep[], { invite = true }: { in
     return () => window.clearTimeout(timer);
   }, [seen, invite]);
 
-  const start = useCallback(() => {
-    markSeen(id);
-    opener.current = document.activeElement as HTMLElement | null;
-    const present = steps.filter((s) => !s.target || visibleTarget(s.target));
-    if (present.length) setActive(present);
-  }, [id, steps]);
+  const begin = useCallback(
+    (offset: number) => {
+      markSeen(id);
+      for (const other of alsoSeenKey ? alsoSeenKey.split('|') : []) markSeen(other);
+      opener.current = document.activeElement as HTMLElement | null;
+      const present = presentSteps(steps);
+      if (present.length) setActive({ steps: present, offset });
+    },
+    [id, steps, alsoSeenKey],
+  );
+  const start = useCallback(() => begin(0), [begin]);
+
+  // A tour handed over from another page: start once this page's controls have appeared
+  // (the count of steps on screen holds still for a moment), or after a few seconds anyway.
+  useEffect(() => {
+    const done = pendingHandOff(id);
+    if (done === null) return;
+    let last = -1;
+    let stable = 0;
+    let tries = 0;
+    let timer = 0;
+    const poll = () => {
+      const n = presentSteps(steps).length;
+      stable = n === last ? stable + 1 : 0;
+      last = n;
+      if ((n > 0 && stable >= 3) || ++tries > 40) {
+        clearHandOff();
+        begin(done);
+      } else timer = window.setTimeout(poll, 200);
+    };
+    timer = window.setTimeout(poll, 400);
+    return () => window.clearTimeout(timer);
+    // Once per page visit: a later change of steps (a language switch) must not restart it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   const close = useCallback(() => {
     setActive(null);
     opener.current?.focus({ preventScroll: true });
   }, []);
 
-  const showInvite = isClient && invite && inviteReady && !seen && !active;
-  const inviteCount = isClient ? steps.filter((s) => !s.target || visibleTarget(s.target)).length || steps.length : steps.length;
+  const showInvite = isClient && invite && inviteReady && !seen && !active && !handedOver;
+  const inviteCount = isClient ? presentSteps(steps).length || steps.length : steps.length;
 
   const ui = isClient
     ? createPortal(
         <>
-          {active && <GuideOverlay steps={active} onClose={close} />}
+          {active && <GuideOverlay steps={active.steps} offset={active.offset} onClose={close} />}
           {showInvite && (
             <GuideInvite
               title={t.invite.title}

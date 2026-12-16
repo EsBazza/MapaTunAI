@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { ChevronDown, Info } from 'lucide-react';
 import { Sheet } from '@/components/ui';
 import { useIsDesktop } from '@/hooks/use-media-query';
@@ -129,12 +129,9 @@ function LegendBody({ unlocated }: { unlocated: number }) {
 export default function MapLegend({
   unlocated = 0,
   phoneTop = '4.25rem',
-  guideButton,
 }: {
   unlocated?: number;
   phoneTop?: string;
-  /** Phones: the "How to use this map" button, under the legend button. */
-  guideButton?: ReactNode;
 }) {
   const isDesktop = useIsDesktop();
   const t = useDict().map.legend;
@@ -154,7 +151,6 @@ export default function MapLegend({
           >
             <Info className="size-4 text-accent" aria-hidden="true" /> {t.button}
           </button>
-          {guideButton}
         </div>
         <Sheet open={open} onClose={() => setOpen(false)} title={t.title}>
           <LegendBody unlocated={unlocated} />

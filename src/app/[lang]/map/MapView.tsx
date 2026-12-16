@@ -10,7 +10,7 @@ import DrillDownPanel, { type Basemap } from './components/DrillDownPanel';
 import ProjectSidebar from './components/ProjectSidebar';
 import MapLegend from './components/MapLegend';
 import PinPreview from './components/PinPreview';
-import { GuideButton, useGuide, type GuideStep } from '@/components/guide/guide';
+import { GUIDE_IDS, useGuide, type GuideStep } from '@/components/guide/guide';
 import { useMapInstance } from './hooks/useMapInstance';
 import { useLocationHierarchy } from './hooks/useLocationHierarchy';
 import { useOverview } from './hooks/useOverview';
@@ -53,7 +53,9 @@ function MapContent() {
     ],
     [guideT],
   );
-  const guide = useGuide('map', guideSteps);
+  // The map's part of the site tour: it starts here when the home page's tour hands over
+  // (src/components/landing/home-guide.tsx). Visitors who come straight here are offered it once.
+  const guide = useGuide(GUIDE_IDS.map, guideSteps);
   const localize = useLocalize();
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
@@ -603,14 +605,12 @@ function MapContent() {
         onCancelNearMe={nearMe.reset}
         unpinned={unpinned ? { count: unpinned.count, label: unpinned.label } : null}
         onShowUnpinned={unpinnedQuery ? () => setUnpinnedOpen(unpinnedQuery) : undefined}
-        guideButton={<GuideButton onClick={guide.start} label={guideT.helpShort} />}
       />
 
       <MapLegend
         unlocated={unlocated}
         // Phones: under the search bar and the All / Only warning signs switch.
         phoneTop="7.75rem"
-        guideButton={<GuideButton onClick={guide.start} label={guideT.helpShort} tone="floating" />}
       />
       {guide.ui}
 
