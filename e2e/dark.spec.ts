@@ -8,7 +8,8 @@ import { test, expect, settle, ROUTES } from './fixtures';
  */
 
 test.describe('dark mode', () => {
-  test.use({ colorScheme: 'dark' });
+  // Reduced motion: check the page as it finally looks, not mid-reveal (see pages.spec.ts).
+  test.use({ colorScheme: 'dark', reducedMotion: 'reduce' });
   test.beforeEach(({}, info) => {
     test.skip(info.project.name !== 'desktop', 'colours are the same on every device');
   });

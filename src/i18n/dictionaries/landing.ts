@@ -19,6 +19,25 @@ const en = {
     updated: (date: string) => `, last updated ${date}`,
     about: 'About the data',
   },
+  why: {
+    eyebrow: 'Why this exists',
+    title: 'Public money should leave something you can see',
+    body: [
+      'Billions of pesos go into roads, bridges and flood control every year. In 2025, Senate and House hearings and news reports looked into flood-control projects that were paid for and recorded as finished, but that residents said they could not find.',
+      'MapaTunAI puts DPWH’s own records on one map and points out the warning signs in them. People who live nearby can add photos, and satellite pictures show each spot before and after. A warning sign is a reason to look closer, not proof of wrongdoing.',
+    ],
+    questions: [
+      { title: 'Was it built?', body: 'Compare satellite photos of the site from before the work and from today.', href: '/map', link: 'Open the map' },
+      { title: 'Is the work moving?', body: 'See which projects haven’t started, or are far behind for how long they’ve run.', href: '/search?q=warning+signs', link: 'See those projects' },
+      { title: 'Who built it?', body: 'Every contractor: how much they won, where, and how many contracts were cancelled.', href: '/contractors', link: 'Browse contractors' },
+    ],
+  },
+  where: {
+    title: 'Where the projects are',
+    body: 'Each column is a province: taller means more projects, and the colour shows the share with warning signs. Pick one to open it on the map.',
+    areas: 'Compare every region',
+    map: 'Open the national map',
+  },
   how: {
     title: 'How it works',
     body: 'Every project page puts three sources side by side, so you can judge for yourself.',
@@ -28,24 +47,6 @@ const en = {
       { title: 'From above', body: 'Satellite photos of the spot from before work started and from today.' },
     ],
     note: 'No single source is proof. A warning sign is a question for the record, not proof of wrongdoing.',
-  },
-  regions: {
-    title: 'Warning signs by region',
-    body: 'Regions ranked by the share of projects with at least one warning sign. Open one for its report card.',
-    errorBefore: 'Regional figures could not be loaded right now. The',
-    errorMap: 'map',
-    errorAfter: 'still works.',
-    colRegion: 'Region',
-    colProjects: 'Projects',
-    colFlagged: 'With warnings',
-    colShare: 'Share with warnings',
-    colAmounts: 'Contract amounts',
-    otherAreas: 'Other areas',
-    ofProjects: (flagged: string, count: string) => `${flagged} of ${count} projects`,
-    footnote: (unplaced: string) =>
-      `Counted from each project's saved location, which is approximate for some projects. ${unplaced} projects have no confirmed region and are not counted here. These are the same figures as the Areas pages.`,
-    allAreas: 'Every province, city and town',
-    showAll: (n: number) => `Show all ${n} regions`,
   },
   countryMap: {
     errorBefore: 'The country overview could not be loaded. The',
@@ -100,6 +101,25 @@ const fil: LandingDict = {
     updated: (date) => `, huling na-update noong ${date}`,
     about: 'Tungkol sa datos',
   },
+  why: {
+    eyebrow: 'Bakit ito ginawa',
+    title: 'Dapat may makikita ang perang pampubliko',
+    body: [
+      'Bilyon-bilyong piso ang napupunta sa mga kalsada, tulay at flood control taon-taon. Noong 2025, sinuri ng mga pagdinig sa Senado at Kamara at ng mga balita ang mga proyektong flood control na bayad na at nakatalang tapos, pero sinabi ng mga residente na hindi nila ito makita.',
+      'Inilalagay ng MapaTunAI sa iisang mapa ang mismong record ng DPWH at itinuturo ang mga babala rito. Puwedeng magdagdag ng litrato ang mga nakatira malapit, at ipinapakita ng satellite photo ang bawat lugar bago at pagkatapos. Ang babala ay dahilan para tumingin nang mas mabuti, hindi patunay ng katiwalian.',
+    ],
+    questions: [
+      { title: 'Naitayo ba?', body: 'Ikumpara ang satellite photo ng lugar bago ang trabaho at ngayon.', href: '/map', link: 'Buksan ang mapa' },
+      { title: 'Umuusad ba ang trabaho?', body: 'Tingnan kung aling mga proyekto ang hindi pa nasisimulan, o mabagal ang usad para sa tagal na nitong ginagawa.', href: '/search?q=babala', link: 'Tingnan ang mga ito' },
+      { title: 'Sino ang gumawa?', body: 'Bawat kontratista: magkano ang napanalunan, saan, at ilang kontrata ang kinansela.', href: '/contractors', link: 'Tingnan ang mga kontratista' },
+    ],
+  },
+  where: {
+    title: 'Nasaan ang mga proyekto',
+    body: 'Bawat haligi ay isang probinsiya: mas mataas, mas maraming proyekto, at ipinapakita ng kulay ang bahaging may babala. Pumili ng isa para buksan ito sa mapa.',
+    areas: 'Ikumpara ang bawat rehiyon',
+    map: 'Buksan ang pambansang mapa',
+  },
   how: {
     title: 'Paano ito gumagana',
     body: 'Sa bawat pahina ng proyekto, magkakatabi ang tatlong pinagmulan para ikaw mismo ang humusga.',
@@ -109,24 +129,6 @@ const fil: LandingDict = {
       { title: 'Mula sa itaas', body: 'Mga satellite photo ng lugar bago nagsimula ang trabaho at ngayon.' },
     ],
     note: 'Walang iisang pinagmulan na patunay na. Ang babala ay tanong sa record, hindi patunay ng katiwalian.',
-  },
-  regions: {
-    title: 'Mga babala ayon sa rehiyon',
-    body: 'Nakaayos ang mga rehiyon ayon sa bahagi ng mga proyektong may kahit isang babala. Buksan ang isa para sa report card nito.',
-    errorBefore: 'Hindi ma-load ang mga numero ng rehiyon sa ngayon. Gumagana pa rin ang',
-    errorMap: 'mapa',
-    errorAfter: '.',
-    colRegion: 'Rehiyon',
-    colProjects: 'Proyekto',
-    colFlagged: 'May babala',
-    colShare: 'Bahaging may babala',
-    colAmounts: 'Halaga ng kontrata',
-    otherAreas: 'Iba pang lugar',
-    ofProjects: (flagged, count) => `${flagged} sa ${count} proyekto`,
-    footnote: (unplaced) =>
-      `Binilang ayon sa naka-save na lokasyon ng bawat proyekto, na tantiya lang para sa ilan. ${unplaced} proyekto ang walang tiyak na rehiyon at hindi kasama rito. Pareho ito ng mga numero sa mga pahina ng Mga Lugar.`,
-    allAreas: 'Bawat probinsiya, lungsod at bayan',
-    showAll: (n) => `Ipakita ang lahat ng ${n} rehiyon`,
   },
   countryMap: {
     errorBefore: 'Hindi ma-load ang buod ng bansa. Gumagana pa rin ang',

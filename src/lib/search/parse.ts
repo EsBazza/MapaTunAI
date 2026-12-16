@@ -89,7 +89,7 @@ const INTENT_WORDS: Array<[string[], Intent]> = [
     ],
     { kind: 'flag', flag: 'neverStarted', label: 'Hasn’t started' },
   ],
-  [['flagged', 'red flag', 'red flags', 'warning', 'warnings', 'warning sign', 'warning signs', 'kahina hinala'], { kind: 'flag', flag: 'flagged', label: 'Any warning sign' }],
+  [['flagged', 'red flag', 'red flags', 'warning', 'warnings', 'warning sign', 'warning signs', 'kahina hinala', 'babala', 'may babala', 'mga babala'], { kind: 'flag', flag: 'flagged', label: 'Any warning sign' }],
   // "Late" needs a deadline DPWH doesn't publish; "delayed" and "stalled" mean slow progress, which the record shows.
   [['late', 'overdue', 'past deadline', 'huli', 'lampas sa deadline'], { kind: 'notice', text: LATE }],
   [

@@ -1,4 +1,4 @@
-import { test, expect, EXACT_PROJECT, CONTRACTOR, UNCONFIRMED_PROJECT } from './fixtures';
+import { test, expect, settle, EXACT_PROJECT, CONTRACTOR, UNCONFIRMED_PROJECT } from './fixtures';
 
 /**
  * The main things people do, on phones and desktop. Every write is blocked or
@@ -112,6 +112,34 @@ test.describe('map', () => {
     await page.goto('/map?near=1');
     await expect(page.getByText(/project/i).first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('button', { name: 'Near me', pressed: true })).toBeVisible({ timeout: 20_000 });
+  });
+});
+
+test.describe('home page', () => {
+  test('scroll reveal: blocks below the fold fade in and end fully visible', async ({ page }) => {
+    await page.goto('/');
+    await settle(page);
+    const why = page.locator('#why-title').locator('xpath=ancestor::*[contains(@class,"reveal")][1]');
+    await why.scrollIntoViewIfNeeded();
+    // Either it was on screen at load (never hidden) or it has been revealed.
+    await expect(why).not.toHaveAttribute('data-reveal', 'hidden');
+    await expect.poll(() => why.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+  });
+
+  test('with reduced motion nothing is hidden', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await settle(page);
+    expect(await page.locator('[data-reveal="hidden"]').count()).toBe(0);
+  });
+
+  test('the region ranking lives on Areas; the footer language switch only on phones', async ({ page }, info) => {
+    await page.goto('/areas');
+    await settle(page);
+    await expect(page.getByRole('heading', { name: 'Warning signs by region' })).toBeVisible();
+    const footerSwitch = page.locator('footer a[hreflang]');
+    if (info.project.name === 'desktop') await expect(footerSwitch).toBeHidden();
+    else if (/pixel|iphone/.test(info.project.name)) await expect(footerSwitch).toBeVisible();
   });
 });
 
@@ -451,9 +479,9 @@ test.describe('search and contractors', () => {
 });
 
 test.describe('area report cards', () => {
-  test('the home page opens a region, then a province, then a city', async ({ page }) => {
-    await page.goto('/');
-    await page.locator('a[href="/areas/central-luzon"]').first().click();
+  test('the region ranking opens a region, then a province, then a city', async ({ page }) => {
+    await page.goto('/areas');
+    await page.getByRole('region', { name: 'Warning signs by region' }).locator('a[href="/areas/central-luzon"]').click();
     await expect(page).toHaveURL(/\/areas\/central-luzon$/, { timeout: 15_000 });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Region III (Central Luzon)');
 

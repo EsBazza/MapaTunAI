@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from '@/i18n/link';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
+import { RegionRanking } from './region-ranking';
 import { formatCurrency } from '@/lib/format';
 import { shortRegion } from '@/lib/location/display';
 import { getAreaTree } from '@/lib/areas';
@@ -42,8 +43,14 @@ export default async function AreasPage() {
         </div>
       </header>
 
+      <RegionRanking
+        regions={tree.regions}
+        unplaced={(tree.country?.projects ?? 0) - tree.regions.reduce((sum, r) => sum + r.projects, 0)}
+      />
+
       {/* One row per region; provinces fold away so the page stays short. */}
-      <ul className="mx-auto max-w-4xl divide-y divide-line px-4 py-6 sm:px-8">
+      <h2 className="mx-auto mt-10 max-w-4xl px-4 text-xl font-semibold tracking-tight text-ink sm:px-8 sm:text-2xl">{t.browseTitle}</h2>
+      <ul className="mx-auto max-w-4xl divide-y divide-line px-4 py-4 sm:px-8">
         {tree.regions.map((r) => {
           const provinces = provincesOf(r.id);
           return (

@@ -6,40 +6,72 @@ import { useDict } from '@/i18n/client';
 import { LanguageSwitch } from './language-switch';
 import { ThemeToggle } from './theme-toggle';
 
+const linkClass = 'inline-flex min-h-11 items-center text-sm text-ink-muted transition-colors duration-150 hover:text-ink pointer-fine:min-h-9';
+
 export function SiteFooter({ className = '' }: { className?: string }) {
   const t = useDict().common.footer;
-  const links = [
-    { href: '/map', label: t.links.map },
-    { href: '/search', label: t.links.search },
-    { href: '/areas', label: t.links.areas },
-    { href: '/contractors', label: t.links.contractors },
-    { href: '/data', label: t.links.data },
+  const columns = [
+    {
+      title: t.explore,
+      links: [
+        { href: '/map', label: t.links.map },
+        { href: '/search', label: t.links.search },
+        { href: '/areas', label: t.links.areas },
+        { href: '/contractors', label: t.links.contractors },
+      ],
+    },
+    {
+      title: t.aboutTitle,
+      links: [
+        { href: '/data', label: t.links.data },
+        { href: '/data#gaps', label: t.links.gaps },
+        { href: '/#how-title', label: t.links.how },
+      ],
+    },
   ];
+
   return (
     <footer className={`w-full border-t border-line bg-surface ${className}`}>
-      <div className="mx-auto max-w-6xl space-y-5 px-5 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8">
-        <nav aria-label={t.label}>
-          <h2 className="sr-only">{t.explore}</h2>
-          <ul className="flex flex-wrap gap-x-5">
-            {links.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className="inline-flex min-h-11 items-center text-sm font-medium text-ink hover:text-accent md:min-h-10">
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-5">
-          <Image src="/MAPATUNAI.png" alt="MapaTunAI" width={1080} height={424} className="h-7 w-auto dark:hidden" />
-          <Image src="/MAPATUNAI-light.png" alt="MapaTunAI" width={1080} height={424} className="hidden h-7 w-auto dark:block" />
-          <p className="min-w-0 max-w-xl flex-1 basis-64 text-xs leading-relaxed text-ink-subtle">
-            {t.about} <strong className="font-semibold text-ink-muted">UA HOW 2</strong>. {t.notAffiliated} {t.fineprint(new Date().getFullYear())}
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-8 pt-10 sm:px-8 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:gap-14 md:pt-12">
+        <div className="min-w-0">
+          <Link href="/" className="inline-block rounded-lg" aria-label={t.home}>
+            <Image src="/MAPATUNAI.png" alt="MapaTunAI" width={1080} height={424} className="h-11 w-auto dark:hidden sm:h-12" />
+            <Image src="/MAPATUNAI-light.png" alt="MapaTunAI" width={1080} height={424} className="hidden h-11 w-auto dark:block sm:h-12" />
+          </Link>
+          <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-muted">{t.mission}</p>
+          <p className="mt-3 text-sm text-ink-subtle">
+            {t.about} <strong className="font-semibold text-ink">UA HOW 2</strong>.
           </p>
-          <div className="flex flex-wrap gap-2">
+        </div>
+
+        <nav aria-label={t.label} className="grid grid-cols-2 gap-8">
+          {columns.map((col) => (
+            <div key={col.title} className="min-w-0">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">{col.title}</h2>
+              <ul className="mt-2">
+                {col.links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className={linkClass}>
+                      <span className="link-draw">{link.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+
+      <div className="border-t border-line">
+        <div className="mx-auto max-w-6xl space-y-4 px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-8">
+          {/* The header carries both from the sm breakpoint up; phones get them here. */}
+          <div className="flex flex-wrap gap-2 sm:hidden">
             <LanguageSwitch variant="footer" />
             <ThemeToggle variant="footer" />
           </div>
+          <p className="text-xs leading-relaxed text-ink-subtle">
+            {t.notAffiliated} {t.fineprint(new Date().getFullYear())}
+          </p>
         </div>
       </div>
     </footer>
