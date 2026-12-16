@@ -51,7 +51,7 @@ export function ProjectRow({ project }: { project: ProjectWithRelations }) {
             <span className="tabular font-semibold text-ink">{formatCurrency(project.budgetPHP)}</span>
             <span className="inline-flex items-center gap-2 text-ink-muted">
               <span className="h-1.5 w-16 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
-                <span className="block h-full rounded-full bg-navy" style={{ width: `${progress}%` }} />
+                <span className="block h-full rounded-full bg-record" style={{ width: `${progress}%` }} />
               </span>
               <span className="tabular">{t.done(Math.round(progress))}</span>
             </span>

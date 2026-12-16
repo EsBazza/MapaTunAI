@@ -20,6 +20,28 @@ export default function MapPage() {
   ReactDOM.preconnect('https://api.mapbox.com', { crossOrigin: 'anonymous' });
   ReactDOM.preload('/geo/overview.json', { as: 'fetch', crossOrigin: 'anonymous' });
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
-  if (token) ReactDOM.preload(defaultStylePreloadUrl(token), { as: 'fetch', crossOrigin: 'anonymous' });
-  return <MapView />;
+  if (!token) return <MapView />;
+  const light = defaultStylePreloadUrl(token);
+  const dark = defaultStylePreloadUrl(token, true);
+  // The style depends on the theme, which only the browser knows. Client navigations
+  // preload here; a full page load preloads from the inline script below, which runs as
+  // the HTML is read (React leaves it as text/plain on the client).
+  if (typeof document !== 'undefined') {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    ReactDOM.preload(isDark ? dark : light, { as: 'fetch', crossOrigin: 'anonymous' });
+  }
+  const preload =
+    `(function(){var l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";` +
+    `l.href=document.documentElement.getAttribute("data-theme")==="dark"?${JSON.stringify(dark)}:${JSON.stringify(light)};` +
+    `document.head.appendChild(l)})()`;
+  return (
+    <>
+      <script
+        type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: preload }}
+      />
+      <MapView />
+    </>
+  );
 }

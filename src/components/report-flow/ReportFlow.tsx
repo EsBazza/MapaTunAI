@@ -240,7 +240,7 @@ export default function ReportFlow({
     step === 'details' ? 'location' : step === 'photos' && !sendWhenReady ? 'details' : step === 'verify' ? (isReport ? 'photos' : 'location') : null;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-scrim/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -288,7 +288,7 @@ export default function ReportFlow({
         <div data-scroll className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
           {step === 'location' &&
             (placeholder ? (
-              <div className="space-y-2 rounded-xl border border-amber/40 bg-[#fffaeb] p-4">
+              <div className="space-y-2 rounded-xl border border-amber/40 bg-amber-50 p-4">
                 <MapPinOff className="h-6 w-6 text-amber-ink" aria-hidden="true" />
                 <h3 className="font-bold text-ink">{t.locUnconfirmedTitle}</h3>
                 <p className="text-sm text-ink-muted">{t.locUnconfirmedBody}</p>
@@ -303,7 +303,7 @@ export default function ReportFlow({
                   <button
                     type="button"
                     onClick={geo.request}
-                    className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover"
+                    className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill hover:bg-accent-hover"
                   >
                     <MapPin className="h-4 w-4" aria-hidden="true" /> {t.locButton}
                   </button>
@@ -324,7 +324,7 @@ export default function ReportFlow({
                   </div>
                 )}
                 {(geo.state.status === 'denied' || geo.state.status === 'unavailable') && (
-                  <p role="alert" className="rounded-xl border border-amber/40 bg-[#fffaeb] p-3 text-sm text-ink">
+                  <p role="alert" className="rounded-xl border border-amber/40 bg-amber-50 p-3 text-sm text-ink">
                     {geo.state.status === 'denied' ? t.locDenied : t.locUnavailable}
                   </p>
                 )}
@@ -389,7 +389,7 @@ export default function ReportFlow({
             <button
               type="button"
               onClick={onClose}
-              className="press ml-auto inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover"
+              className="press ml-auto inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill hover:bg-accent-hover"
             >
               {t.doneButton}
             </button>
@@ -407,7 +407,7 @@ export default function ReportFlow({
                   type="button"
                   onClick={onPrimary}
                   disabled={primaryDisabled}
-                  className="press inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  className="press inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                   {primaryLabel}

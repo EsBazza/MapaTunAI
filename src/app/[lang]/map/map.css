@@ -2,7 +2,7 @@
 
 :root {
   --mtn-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --mtn-navy: #ffffff; /* popup tip colour: matches the white card */
+  --mtn-navy: var(--color-surface); /* popup tip colour: matches the card */
 }
 
 /* --- Popups: our cards bring their own surface and padding --------------- */
@@ -13,7 +13,7 @@
   border-radius: 14px;
 }
 .mtn-popup .mapboxgl-popup-close-button {
-  color: #5d6b82;
+  color: var(--color-ink-subtle);
   font-size: 20px;
   width: 36px;
   height: 36px;
@@ -22,8 +22,8 @@
   border-radius: 8px;
 }
 .mtn-popup .mapboxgl-popup-close-button:hover {
-  background: #eef0f4;
-  color: #0b1b33;
+  background: var(--color-sunken);
+  color: var(--color-ink);
 }
 .mtn-popup.mapboxgl-popup-anchor-top .mapboxgl-popup-tip,
 .mtn-popup.mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip,
@@ -93,7 +93,7 @@
   line-height: 1;
 }
 .mtn-cluster:focus-visible .mtn-cluster__body {
-  box-shadow: 0 0 0 3px #1556b5;
+  box-shadow: 0 0 0 3px var(--color-accent);
 }
 .mtn-cluster:active .mtn-cluster__body {
   transform: scale(0.96);
@@ -126,7 +126,7 @@
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  border: 2px solid #1556b5;
+  border: 2px solid var(--color-accent);
 }
 .mtn-pulse::after {
   animation: mtn-pulse 1.2s var(--mtn-ease-out) 2 both;
@@ -141,7 +141,7 @@
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: #1556b5; /* accent */
+  background: var(--color-accent);
   border: 3px solid #fff;
   box-shadow: 0 0 0 5px rgba(21, 86, 181, 0.22);
   pointer-events: none;
@@ -199,4 +199,29 @@
   .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group {
     display: none;
   }
+}
+
+/* --- Dark mode: Mapbox's own controls --------------------------------------
+   Zoom/compass buttons and the credits are white boxes by default. */
+[data-theme="dark"] .mapboxgl-ctrl-group {
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-line);
+}
+[data-theme="dark"] .mapboxgl-ctrl-group button + button {
+  border-top-color: var(--color-line);
+}
+[data-theme="dark"] .mapboxgl-ctrl-group button .mapboxgl-ctrl-icon {
+  filter: invert(1) hue-rotate(180deg);
+}
+[data-theme="dark"] .mapboxgl-ctrl-group button:not(:disabled):hover {
+  background-color: var(--color-sunken);
+}
+[data-theme="dark"] .mapboxgl-ctrl.mapboxgl-ctrl-attrib {
+  background-color: rgb(11 18 32 / 0.7);
+}
+[data-theme="dark"] .mapboxgl-ctrl-attrib a {
+  color: var(--color-ink-muted);
+}
+[data-theme="dark"] .mapboxgl-ctrl-attrib-button {
+  filter: invert(1);
 }

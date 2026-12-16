@@ -105,7 +105,7 @@ export default function DrillDownPanel({
       title={nearActive ? t.stopNear : t.showNear}
       className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition-colors duration-150 ${
         isLocating || nearActive
-          ? 'border-accent bg-accent text-white'
+          ? 'border-accent bg-accent text-on-fill'
           : 'border-line-strong bg-surface text-ink hover:bg-sunken'
       }`}
     >
@@ -200,7 +200,7 @@ export default function DrillDownPanel({
       role="status"
       aria-live="polite"
       className={`flex flex-col gap-2 rounded-lg border p-3 text-sm shadow-[var(--shadow-float)] sm:flex-row sm:items-center ${
-        nearMe.kind === 'error' ? 'border-amber/50 bg-[#fffaeb] text-amber-ink' : 'border-line bg-surface text-ink'
+        nearMe.kind === 'error' ? 'border-amber/50 bg-amber-50 text-amber-ink' : 'border-line bg-surface text-ink'
       }`}
     >
       <span className="min-w-0 flex-1">
@@ -243,7 +243,7 @@ export default function DrillDownPanel({
             <SlidersHorizontal className="size-4 text-accent" aria-hidden="true" />
             <span aria-hidden="true" className="max-[359px]:hidden">{t.area}</span>
             {areaDepth > 0 && (
-              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">
+              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-on-fill">
                 {areaDepth}
               </span>
             )}

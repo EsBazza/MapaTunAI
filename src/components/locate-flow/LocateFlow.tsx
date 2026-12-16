@@ -112,7 +112,7 @@ export default function LocateFlow({ projectId, projectName, moving, lang, onLan
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/40 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-scrim/40 sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -163,7 +163,7 @@ export default function LocateFlow({ projectId, projectName, moving, lang, onLan
                 <button
                   type="button"
                   onClick={geo.request}
-                  className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover"
+                  className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill hover:bg-accent-hover"
                 >
                   <MapPin className="h-4 w-4" aria-hidden="true" /> {t.spotButton}
                 </button>
@@ -184,7 +184,7 @@ export default function LocateFlow({ projectId, projectName, moving, lang, onLan
                 </div>
               )}
               {(geo.state.status === 'denied' || geo.state.status === 'unavailable') && (
-                <p role="alert" className="rounded-xl border border-amber/40 bg-[#fffaeb] p-3 text-sm text-ink">
+                <p role="alert" className="rounded-xl border border-amber/40 bg-amber-50 p-3 text-sm text-ink">
                   {geo.state.status === 'denied' ? t.spotDenied : t.spotUnavailable}
                 </p>
               )}
@@ -256,7 +256,7 @@ export default function LocateFlow({ projectId, projectName, moving, lang, onLan
             <button
               type="button"
               onClick={onClose}
-              className="press ml-auto inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover"
+              className="press ml-auto inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill hover:bg-accent-hover"
             >
               {t.done}
             </button>
@@ -274,7 +274,7 @@ export default function LocateFlow({ projectId, projectName, moving, lang, onLan
                   type="button"
                   onClick={onPrimary}
                   disabled={primaryDisabled}
-                  className="press inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  className="press inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                   {primaryLabel}

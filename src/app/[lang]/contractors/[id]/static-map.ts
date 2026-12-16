@@ -5,6 +5,8 @@
  */
 export interface StaticMap {
   url: string;
+  /** The same view on Mapbox's dark map, for dark mode. */
+  darkUrl: string;
   width: number;
   height: number;
   dots: Array<[number, number]>;
@@ -35,8 +37,9 @@ export function staticMap(points: Array<[number, number]>, token: string, width 
     Math.round(((toY(lat) - cy) * scale + height / 2) * 10) / 10,
   ]);
   const center = `${toLng(cx).toFixed(4)},${toLat(cy).toFixed(4)},${zoom}`;
-  const url =
-    `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/${center}/${width}x${height}@2x` +
+  const image = (style: string) =>
+    `https://api.mapbox.com/styles/v1/mapbox/${style}/static/${center}/${width}x${height}@2x` +
     `?attribution=false&logo=false&access_token=${encodeURIComponent(token)}`;
-  return { url, width, height, dots };
+  // darkUrl: shown in dark mode (the page hides one image; a hidden lazy image is never fetched).
+  return { url: image('light-v11'), darkUrl: image('dark-v11'), width, height, dots };
 }

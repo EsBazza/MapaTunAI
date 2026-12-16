@@ -3,7 +3,7 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { registerPinIcons, handleMissingPinIcon } from '../lib/pin-icons';
-import { BASEMAP_STYLES } from '../lib/basemaps';
+import { basemapStyle, isDarkMap } from '../lib/basemaps';
 
 const PHILIPPINES_BOUNDS: [[number, number], [number, number]] = [
   [114.0, 4.0],
@@ -81,17 +81,22 @@ function prefersReducedMotion(): boolean {
 export function useMapInstance(
   containerRef: React.RefObject<HTMLDivElement | null>,
   basemap: string,
+  /** Dark mode: the street map turns dark (see basemaps.ts). */
+  dark = false,
 ) {
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [styleLoadCount, setStyleLoadCount] = useState(0);
   const [currentZoom, setCurrentZoom] = useState(5.8);
-  const prevBasemapRef = useRef(basemap);
+  const styleUrl = basemapStyle(basemap, dark);
+  const prevStyleRef = useRef(styleUrl);
   // Read inside map event handlers without re-creating the map
   const basemapRef = useRef(basemap);
+  const darkRef = useRef(dark);
   useEffect(() => {
     basemapRef.current = basemap;
-  }, [basemap]);
+    darkRef.current = dark;
+  }, [basemap, dark]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -103,7 +108,7 @@ export function useMapInstance(
 
     const map = new mapboxgl.Map({
       container,
-      style: BASEMAP_STYLES[basemapRef.current] || BASEMAP_STYLES.streets,
+      style: basemapStyle(basemapRef.current, darkRef.current),
       center: [122.0, 12.8],
       zoom: 5.8,
       minZoom: 4.8,
@@ -134,7 +139,9 @@ export function useMapInstance(
       setIsMapLoaded(true);
       registerPinIcons(map);
       try {
-        map.setFog(FOG[basemapRef.current] ?? FOG.satellite);
+        // A dark street map takes the satellite map's navy haze.
+        const fogKey = isDarkMap(basemapRef.current, darkRef.current) ? 'satellite' : basemapRef.current;
+        map.setFog(FOG[fogKey] ?? FOG.satellite);
       } catch {
         // Fog is decoration; never let it break the map
       }
@@ -171,13 +178,13 @@ export function useMapInstance(
     };
   }, [containerRef]);
 
-  // Switch basemap without destroying the map instance
+  // Switch basemap (or theme) without destroying the map instance
   useEffect(() => {
-    if (mapRef.current && isMapLoaded && prevBasemapRef.current !== basemap) {
-      prevBasemapRef.current = basemap;
-      mapRef.current.setStyle(BASEMAP_STYLES[basemap] || BASEMAP_STYLES.satellite);
+    if (mapRef.current && isMapLoaded && prevStyleRef.current !== styleUrl) {
+      prevStyleRef.current = styleUrl;
+      mapRef.current.setStyle(styleUrl);
     }
-  }, [basemap, isMapLoaded]);
+  }, [styleUrl, isMapLoaded]);
 
   const flyTo = useCallback(
     (center: [number, number], zoom: number, padding?: mapboxgl.PaddingOptions) => {

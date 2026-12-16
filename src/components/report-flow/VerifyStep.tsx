@@ -94,7 +94,7 @@ export default function VerifyStep({ t, onVerified, last = false }: VerifyStepPr
           <button
             type="submit"
             disabled={!validPhone || busy}
-            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {busy ? t.sending : t.sendCode}
@@ -124,12 +124,12 @@ export default function VerifyStep({ t, onVerified, last = false }: VerifyStepPr
           />
           <p className="text-xs text-ink-subtle">{t.codeExpires(ttl)}</p>
           {demoCode && (
-            <p className="rounded-lg bg-[#fffaeb] px-3 py-2 text-xs font-semibold text-amber-ink">{t.demoCode(demoCode)}</p>
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-ink">{t.demoCode(demoCode)}</p>
           )}
           <button
             type="submit"
             disabled={code.length !== 6 || busy}
-            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {busy ? t.confirming : t.confirmCode}

@@ -118,7 +118,7 @@ export default function LocateCard({ projectId, projectName, quality, crowdFix, 
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover"
+          className="press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill hover:bg-accent-hover"
         >
           {t.cardButton}
         </button>

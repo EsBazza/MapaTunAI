@@ -44,7 +44,7 @@ export default async function ContractorPage({ params }: Props) {
           </nav>
 
           <div className="space-y-2">
-            <h1 className="text-balance break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl text-navy">{readableCase(c.name)}</h1>
+            <h1 className="text-balance break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl text-heading">{readableCase(c.name)}</h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-muted">
               {c.pcabId && (
                 <span>
@@ -117,7 +117,16 @@ export default async function ContractorPage({ params }: Props) {
                   width={map.width}
                   height={map.height}
                   loading="lazy"
-                  className="absolute inset-0 size-full"
+                  className="absolute inset-0 size-full dark:hidden"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element -- the same map, dark */}
+                <img
+                  src={map.darkUrl}
+                  alt=""
+                  width={map.width}
+                  height={map.height}
+                  loading="lazy"
+                  className="absolute inset-0 hidden size-full dark:block"
                 />
                 <svg viewBox={`0 0 ${map.width} ${map.height}`} className="absolute inset-0 size-full" aria-hidden="true">
                   {map.dots.map(([x, y], i) => (

@@ -50,7 +50,7 @@ function DonutExample() {
           />
         ))}
       </svg>
-      <span className="relative grid h-[22px] w-[22px] place-items-center rounded-full bg-white text-[9px] font-semibold text-ink">
+      <span className="relative grid h-[22px] w-[22px] place-items-center rounded-full bg-white text-[9px] font-semibold text-navy-950">
         48
       </span>
     </span>

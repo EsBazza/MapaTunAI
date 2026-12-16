@@ -128,7 +128,7 @@ test.describe('project page', () => {
     await page.goto(`/projects/${EXACT_PROJECT}`);
     await expect(page.getByRole('tab')).toHaveCount(0);
     const titles = await page.locator('main h2, h2').evaluateAll((hs) => hs.map((h) => h.textContent?.trim() ?? ''));
-    const order = ['At a glance', 'Ask about this project', 'From above', 'Reports from people nearby'].map((t) => titles.findIndex((x) => x.includes(t)));
+    const order = ['At a glance', 'From above', 'Reports from people nearby'].map((t) => titles.findIndex((x) => x.includes(t)));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
     // The rest of the record is folded away at the end.
@@ -171,12 +171,18 @@ test.describe('project page', () => {
       });
     });
     await page.goto(`/projects/${EXACT_PROJECT}`);
-    await page.getByRole('button', { name: 'Is it on time?' }).click();
-    await expect(page.getByText('The record marks it as completed.')).toBeVisible();
-    await page.getByLabel('Your question about this project').fill('Who built this?');
-    await page.getByRole('button', { name: 'Ask', exact: true }).click();
-    await expect(page.getByText('The contractor is Newbig Four J Construction.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'How much is the contract?' })).toBeVisible();
+    // The chat sits beside the page: a button in the corner opens it.
+    await page.getByRole('button', { name: 'Ask about this project' }).click();
+    const chat = page.getByRole('dialog', { name: 'Ask about this project' });
+    await expect(chat).toBeVisible();
+    await chat.getByRole('button', { name: 'Is it on time?' }).click();
+    await expect(chat.getByText('The record marks it as completed.')).toBeVisible();
+    await chat.getByLabel('Your question about this project').fill('Who built this?');
+    await chat.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(chat.getByText('The contractor is Newbig Four J Construction.')).toBeVisible();
+    await expect(chat.getByRole('button', { name: 'How much is the contract?' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(chat).toBeHidden();
   });
 
   test('every year shows one photo per year with a new picture', async ({ page }) => {
