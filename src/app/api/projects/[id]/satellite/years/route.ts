@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
-import { jsonError } from '@/lib/api';
+import { getClientIp, isValidProjectId, jsonError } from '@/lib/api';
+import { limit, tooManyRequests } from '@/lib/rate-limit';
 import { isExactPinQuality } from '@/lib/location';
 import { photoIdAt } from '@/lib/satellite';
 import { ALL_RELEASES, pickReleases, type YearPhoto } from '@/lib/satellite-releases';
@@ -11,8 +12,13 @@ import { ALL_RELEASES, pickReleases, type YearPhoto } from '@/lib/satellite-rele
  *   often repeat an older photo; those years are left out, so every step in the
  *   year-by-year view shows something new.
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!isValidProjectId(id)) return jsonError(404, 'Project not found.');
+  // A cold call asks Esri once per yearly release; the CDN keeps the answer for a week.
+  const rl = await limit('satellite', getClientIp(request));
+  if (!rl.success) return tooManyRequests(rl.retryAfter);
+
   const project = await prisma.project.findUnique({
     where: { id },
     select: { gpsLat: true, gpsLng: true, startDate: true, locationQuality: true },

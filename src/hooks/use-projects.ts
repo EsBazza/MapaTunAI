@@ -58,6 +58,8 @@ interface ProjectWithRelations {
   status: string;
   category: string;
   contractorRaw: string;
+  /** DPWH implementing office from the record, e.g. "Quezon City DEO". */
+  implementingOffice: string | null;
   sourceOfFunds: string | null;
   programName: string | null;
   infraYear: string | null;
@@ -108,8 +110,6 @@ export interface ProjectDetailData extends ProjectWithRelations {
   /** Set when verified visitors placed the pin (locationQuality CROWD). */
   crowdFix?: { people: number; createdAt: string } | null;
   rawName?: string;
-  avgRating?: number;
-  reviewCount?: number;
   contractDocument?: {
     id: string;
     sourcePdfUrl: string;

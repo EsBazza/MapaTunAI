@@ -237,7 +237,7 @@ function Details({ project }: { project: ProjectDetailData }) {
   const dict = useDict();
   const t = dict.project;
   const lang = useLang();
-  const office = (project as { implementingOffice?: string | null }).implementingOffice;
+  const office = project.implementingOffice;
   const rows: Array<[string, ReactNode]> = [
     [t.page.contractNumber, <span key="id" className="font-mono">{project.id}</span>],
     [
