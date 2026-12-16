@@ -115,6 +115,38 @@ test.describe('map', () => {
   });
 });
 
+test.describe('news', () => {
+  // A project an article names by its contract ID (src/data/news.ts); it is in the dev database too.
+  const NEWS_PROJECT = '25CC0148';
+
+  test('a project named in an article shows it, labelled, with the caveat, linking out', async ({ page }) => {
+    await page.goto(`/projects/${NEWS_PROJECT}`);
+    const news = page.getByRole('region', { name: 'In the news' });
+    await expect(news).toBeVisible();
+    await expect(news.getByText('About this project')).toBeVisible();
+    await expect(news.getByText(/MapaTunAI hasn’t checked them/)).toBeVisible();
+    const link = news.getByRole('link', { name: /Topnotch/ });
+    await expect(link).toHaveAttribute('href', /^https:\/\/www\.philstar\.com\//);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', /noopener/);
+  });
+
+  test('home: featured reports list the projects they name, and a project opens its page', async ({ page }) => {
+    await page.goto('/');
+    const section = page.getByRole('region', { name: /In the news/ });
+    const cards = section.getByRole('article');
+    await expect(cards).toHaveCount(3);
+    // The rest wait behind a native disclosure.
+    await section.getByText(/^Show \d+ more reports?$/).click();
+    expect(await cards.count()).toBeGreaterThan(3);
+    // Each card lists its projects; the newest report names contract 25CC0155.
+    const project = cards.first().getByRole('link', { name: /25CC0155/ });
+    await expect(project).toBeVisible();
+    await project.click();
+    await expect(page).toHaveURL(/\/projects\/25CC0155$/);
+  });
+});
+
 test.describe('home page', () => {
   test('scroll reveal: blocks below the fold fade in and end fully visible', async ({ page }) => {
     await page.goto('/');

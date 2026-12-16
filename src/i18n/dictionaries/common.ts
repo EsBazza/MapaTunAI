@@ -61,6 +61,23 @@ const en = {
     revoked: 'Licence marked revoked',
     cancelled: (n: string) => `${n} cancelled`,
   },
+  news: {
+    title: 'In the news',
+    intro:
+      'What news outlets have reported. These are their claims, not ours: MapaTunAI hasn’t checked them, and the record on this page comes from DPWH.',
+    aboutProject: 'About this project',
+    aboutContractor: 'About its contractor',
+    aboutArea: (place: string) => `About similar projects in ${place}`,
+    aboutPlace: (place: string) => `About projects in ${place}`,
+    inEnglish: 'In English',
+    projectsIn: 'Projects in this report',
+    homeEyebrow: 'Look closer',
+    homeTitle: 'In the news: projects you can check',
+    more: (n: number) => `Show ${n} more ${n === 1 ? 'report' : 'reports'}`,
+    opens: '(opens the news site)',
+    homeIntro:
+      'Flood-control projects under investigation, as reported in the news. Each report lists the projects it names: open one to see DPWH’s record, satellite photos of the site and what residents report. The claims are the outlets’; MapaTunAI hasn’t checked them.',
+  },
   notFound: {
     title: "We couldn't find that page",
     body: 'The link may be old, or the address may have a typo.',
@@ -130,6 +147,23 @@ const fil: CommonDict = {
     avgDone: (pct) => `${pct}% karaniwang natapos`,
     revoked: 'Minarkahang revoked ang lisensiya',
     cancelled: (n) => `${n} kinansela`,
+  },
+  news: {
+    title: 'Sa balita',
+    intro:
+      'Ang iniulat ng mga news outlet. Sila ang may sabi nito, hindi kami: hindi ito sinuri ng MapaTunAI, at galing sa DPWH ang record sa pahinang ito.',
+    aboutProject: 'Tungkol sa proyektong ito',
+    aboutContractor: 'Tungkol sa kontratista nito',
+    aboutArea: (place) => `Tungkol sa mga katulad na proyekto sa ${place}`,
+    aboutPlace: (place) => `Tungkol sa mga proyekto sa ${place}`,
+    inEnglish: 'Nasa Ingles',
+    projectsIn: 'Mga proyekto sa ulat na ito',
+    homeEyebrow: 'Suriin',
+    homeTitle: 'Sa balita: mga proyektong masusuri mo',
+    more: (n) => `Ipakita ang ${n} pang ulat`,
+    opens: '(bubuksan ang news site)',
+    homeIntro:
+      'Mga proyektong flood control na iniimbestigahan, ayon sa mga balita. Nakalista sa bawat ulat ang mga proyektong binanggit nito: buksan ang isa para makita ang record ng DPWH, mga satellite photo ng lugar at ang iniulat ng mga residente. Sa mga outlet ang mga paratang; hindi ito sinuri ng MapaTunAI.',
   },
   notFound: {
     title: 'Hindi namin mahanap ang pahinang iyan',

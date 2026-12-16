@@ -16,6 +16,8 @@ import { areaPath } from '@/lib/areas/slug';
 import LocateCard from '@/components/locate-flow/LocateCard';
 import CommunityTab from './components/CommunityTab';
 import WarningSigns from './components/WarningSigns';
+import { NewsGroups } from '@/components/news/in-news';
+import type { ProjectNews } from '@/lib/news';
 import ProjectTimeline from './components/ProjectTimeline';
 import MoneyVsWork from './components/MoneyVsWork';
 import AskProject from './components/AskProject';
@@ -280,7 +282,7 @@ function Details({ project }: { project: ProjectDetailData }) {
  * going (money, warnings, time), ask anything, see it from above, what people
  * nearby say, and the full record last.
  */
-export default function ProjectView({ id, initialProject }: { id: string; initialProject: ProjectDetailData }) {
+export default function ProjectView({ id, initialProject, news }: { id: string; initialProject: ProjectDetailData; news?: ProjectNews }) {
   const { data } = useProject(id, initialProject);
   const project = data ?? initialProject;
   const dict = useDict();
@@ -406,6 +408,20 @@ export default function ProjectView({ id, initialProject }: { id: string; initia
             reports={citizenReports.map((r) => ({ id: r.id, createdAt: r.createdAt }))}
           />
         </PageSection>
+
+        {news && news.project.length + news.contractor.length + news.area.length > 0 && (
+          <PageSection id="news" title={dict.common.news.title} intro={dict.common.news.intro}>
+            <NewsGroups
+              lang={lang}
+              t={dict.common.news}
+              groups={[
+                { label: dict.common.news.aboutProject, items: news.project },
+                { label: dict.common.news.aboutContractor, items: news.contractor },
+                { label: dict.common.news.aboutArea(loc?.province ?? ''), items: news.area },
+              ]}
+            />
+          </PageSection>
+        )}
 
         <AskProject projectId={project.id} lang={aiLang} onLangChange={chooseAiLang} />
 
