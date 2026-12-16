@@ -37,8 +37,6 @@ export interface NewsItem {
     provinces?: string[];
     /** On a project page, province news shows only for these DPWH categories. */
     categories?: string[];
-    /** Shown on the home page. */
-    home?: boolean;
   };
 }
 
@@ -56,7 +54,7 @@ export const NEWS: NewsItem[] = [
       en: 'The Ombudsman filed graft and malversation charges at the Sandiganbayan over a riverbank-protection project on the Balagtas River in Barangay San Juan, Balagtas (contract 25CC0155). It says the project was declared complete, but an inspection found it did not exist.',
       fil: 'Nagsampa ang Ombudsman ng kasong graft at malversation sa Sandiganbayan kaugnay ng isang proyektong riverbank protection sa Balagtas River sa Barangay San Juan, Balagtas (kontrata 25CC0155). Idineklara raw itong tapos, pero lumabas sa inspeksiyon na wala ito.',
     },
-    about: { projects: ['25CC0155'], contractors: ['pcab-48517'], provinces: ['Bulacan'], categories: FLOOD, home: true },
+    about: { projects: ['25CC0155'], contractors: ['pcab-48517'], provinces: ['Bulacan'], categories: FLOOD },
   },
   {
     id: 'mb-2026-01-16-ombudsman-revilla-pandi',
@@ -121,7 +119,7 @@ export const NEWS: NewsItem[] = [
       en: 'In its fourth interim report to the Ombudsman, the Independent Commission for Infrastructure said a slope-protection project in Barangay Bambang, Bocaue, was paid ₱98,998,749.59 and certified complete, but no work was found at the approved site. The commission called its findings preliminary.',
       fil: 'Sa ikaapat na interim report nito sa Ombudsman, sinabi ng Independent Commission for Infrastructure na binayaran ng ₱98,998,749.59 at sinertipikahang tapos ang isang proyektong slope protection sa Barangay Bambang, Bocaue, pero walang nakitang trabaho sa aprubadong lugar. Paunang resulta pa lang daw ito, ayon sa komisyon.',
     },
-    about: { projects: ['24CC0149'], contractors: ['pcab-34061', 'pcab-55228'], provinces: ['Bulacan'], categories: FLOOD, home: true },
+    about: { projects: ['24CC0149'], contractors: ['pcab-34061', 'pcab-55228'], provinces: ['Bulacan'], categories: FLOOD },
   },
   {
     id: 'philstar-2025-11-04-ici-topnotch-bulacan',
@@ -134,7 +132,7 @@ export const NEWS: NewsItem[] = [
       en: 'The Independent Commission for Infrastructure told the Ombudsman that a riverbank-protection project in Plaridel (contract 25CC0148) was paid in full but not built at its approved site. The commission called its findings preliminary.',
       fil: 'Iniulat ng Independent Commission for Infrastructure sa Ombudsman na bayad nang buo ang isang proyektong riverbank protection sa Plaridel (kontrata 25CC0148) pero hindi itinayo sa aprubadong lugar nito. Paunang resulta pa lang daw ito, ayon sa komisyon.',
     },
-    about: { projects: ['25CC0148'], contractors: ['pcab-34061'], provinces: ['Bulacan'], categories: FLOOD, home: true },
+    about: { projects: ['25CC0148'], contractors: ['pcab-34061'], provinces: ['Bulacan'], categories: FLOOD },
   },
   {
     id: 'tribune-2025-10-24-coa-p309m-bulacan',

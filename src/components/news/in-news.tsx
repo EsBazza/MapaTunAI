@@ -1,5 +1,5 @@
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import Link from '@/i18n/link';
+import type { ReactNode } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import type { NewsItem } from '@/data/news';
 import type { CommonDict } from '@/i18n/dictionaries/common';
 
@@ -24,16 +24,15 @@ export function NewsCard({
   lang,
   t,
   level = 3,
-  showRecord = false,
+  children,
 }: {
   item: NewsItem;
   lang: Lang;
   t: CommonDict['news'];
   level?: 3 | 4;
-  /** Away from the project's own page: link to it when the article is about one project. */
-  showRecord?: boolean;
+  /** Below the summary: e.g. the projects the article is about. */
+  children?: ReactNode;
 }) {
-  const record = showRecord && item.about.projects?.length === 1 ? item.about.projects[0] : null;
   const Heading = level === 3 ? 'h3' : 'h4';
   return (
     <article className="flex h-full flex-col rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
@@ -61,15 +60,7 @@ export function NewsCard({
         </a>
       </Heading>
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">{item.note[lang]}</p>
-      {record && (
-        <Link
-          href={`/projects/${encodeURIComponent(record)}`}
-          className="group mt-auto inline-flex min-h-10 items-center gap-1 pt-2 text-sm font-semibold text-accent"
-        >
-          {t.record}
-          <ArrowRight className="nudge size-4" aria-hidden="true" />
-        </Link>
-      )}
+      {children}
     </article>
   );
 }

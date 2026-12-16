@@ -70,10 +70,13 @@ const en = {
     aboutArea: (place: string) => `About similar projects in ${place}`,
     aboutPlace: (place: string) => `About projects in ${place}`,
     inEnglish: 'In English',
-    record: 'See the DPWH record',
+    projectsIn: 'Projects in this report',
+    homeEyebrow: 'Look closer',
+    homeTitle: 'In the news: projects you can check',
+    more: (n: number) => `Show ${n} more ${n === 1 ? 'report' : 'reports'}`,
     opens: '(opens the news site)',
     homeIntro:
-      'Flood-control projects under investigation, as reported in the news. We link to the reports so you can read them at the source; MapaTunAI hasn’t checked the claims.',
+      'Flood-control projects under investigation, as reported in the news. Each report lists the projects it names: open one to see DPWH’s record, satellite photos of the site and what residents report. The claims are the outlets’; MapaTunAI hasn’t checked them.',
   },
   notFound: {
     title: "We couldn't find that page",
@@ -154,10 +157,13 @@ const fil: CommonDict = {
     aboutArea: (place) => `Tungkol sa mga katulad na proyekto sa ${place}`,
     aboutPlace: (place) => `Tungkol sa mga proyekto sa ${place}`,
     inEnglish: 'Nasa Ingles',
-    record: 'Tingnan ang record ng DPWH',
+    projectsIn: 'Mga proyekto sa ulat na ito',
+    homeEyebrow: 'Suriin',
+    homeTitle: 'Sa balita: mga proyektong masusuri mo',
+    more: (n) => `Ipakita ang ${n} pang ulat`,
     opens: '(bubuksan ang news site)',
     homeIntro:
-      'Mga proyektong flood control na iniimbestigahan, ayon sa mga balita. Naglagay kami ng link para mabasa ninyo ang mismong ulat; hindi sinuri ng MapaTunAI ang mga paratang.',
+      'Mga proyektong flood control na iniimbestigahan, ayon sa mga balita. Nakalista sa bawat ulat ang mga proyektong binanggit nito: buksan ang isa para makita ang record ng DPWH, mga satellite photo ng lugar at ang iniulat ng mga residente. Sa mga outlet ang mga paratang; hindi ito sinuri ng MapaTunAI.',
   },
   notFound: {
     title: 'Hindi namin mahanap ang pahinang iyan',

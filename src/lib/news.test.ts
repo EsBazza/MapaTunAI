@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { NEWS, type NewsItem } from '@/data/news';
-import { homeNews, newsForContractor, newsForProject, newsForProvince } from './news';
+import { featuredNews, newsForContractor, newsForProject, newsForProvince } from './news';
 
 describe('the reviewed news list', () => {
   it('has unique ids and urls', () => {
@@ -18,7 +18,7 @@ describe('the reviewed news list', () => {
     expect(n.note.fil.trim()).not.toBe('');
     // Linked to something, or it shows nowhere.
     const a = n.about;
-    expect(Boolean(a.projects?.length || a.contractors?.length || a.provinces?.length || a.home)).toBe(true);
+    expect(Boolean(a.projects?.length || a.contractors?.length || a.provinces?.length)).toBe(true);
     for (const id of a.projects ?? []) expect(id).toMatch(/^\d{2}[A-Z][A-Z0-9]\d{4}$/);
     for (const id of a.contractors ?? []) expect(id).toMatch(/^(pcab-\d+|[a-z0-9]{20,})$/);
   });
@@ -39,7 +39,7 @@ describe('picking news for a page', () => {
   const list = [
     item('proj', '2025-11-01', { projects: ['25CC0148'], contractors: ['pcab-1'], provinces: ['Bulacan'], categories: ['Flood Control and Drainage'] }),
     item('firm', '2025-10-01', { contractors: ['pcab-1'], provinces: ['Bulacan'], categories: ['Flood Control and Drainage'] }),
-    item('area', '2025-09-01', { provinces: ['Bulacan'], categories: ['Flood Control and Drainage'], home: true }),
+    item('area', '2025-09-01', { provinces: ['Bulacan'], categories: ['Flood Control and Drainage'] }),
     item('anywhere', '2025-12-01', { provinces: ['Bulacan'] }),
   ];
   const flood = { id: '25CC0148', contractorIds: ['pcab-1'], province: 'Bulacan', category: 'Flood Control and Drainage' };
@@ -60,9 +60,22 @@ describe('picking news for a page', () => {
     expect(newsForProject({ id: '1', contractorIds: [], province: 'Cebu', category: 'Roads' }, list)).toEqual({ project: [], contractor: [], area: [] });
   });
 
-  it('contractor, province and home lists, newest first', () => {
+  it('featured: reports that name projects, newest first; the first ones about different projects', () => {
+    const reports = [
+      item('a', '2026-08-01', { projects: ['25CC0001'] }),
+      item('b', '2026-07-01', { projects: ['25CC0001'] }), // same project as a: moves behind "show more"
+      item('c', '2026-06-01', { projects: ['25CC0002', '25CC0003'] }),
+      item('d', '2026-05-01', { contractors: ['pcab-1'] }), // names no project: not featured
+      item('e', '2026-04-01', { projects: ['25CC0004'] }),
+      item('f', '2026-03-01', { projects: ['25CC0005'] }),
+    ];
+    const f = featuredNews(reports, 3);
+    expect(f.shown.map((x) => x.id)).toEqual(['a', 'c', 'e']);
+    expect(f.more.map((x) => x.id)).toEqual(['b', 'f']);
+  });
+
+  it('contractor and province lists, newest first', () => {
     expect(newsForContractor('pcab-1', list).map((x) => x.id)).toEqual(['proj', 'firm']);
     expect(newsForProvince('Bulacan', list).map((x) => x.id)).toEqual(['anywhere', 'proj', 'firm', 'area']);
-    expect(homeNews(list).map((x) => x.id)).toEqual(['area']);
   });
 });

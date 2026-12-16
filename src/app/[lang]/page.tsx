@@ -2,6 +2,7 @@ import { HeroSearch } from '@/components/landing/hero-search';
 import { LiveTotals } from '@/components/landing/live-totals';
 import { HeroDots } from '@/components/landing/hero-dots';
 import { WhySection } from '@/components/landing/why-section';
+import { NewsSection } from '@/components/landing/news-section';
 import { WhereSection } from '@/components/landing/where-section';
 import { BridgeBand } from '@/components/landing/bridge-band';
 import { HowItWorks } from '@/components/landing/how-it-works';
@@ -52,6 +53,7 @@ export default async function HomePage() {
       </section>
 
       <WhySection />
+      <NewsSection />
       <HowItWorks />
       <WhereSection />
       <AboutData />

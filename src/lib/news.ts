@@ -44,6 +44,25 @@ export function newsForProvince(name: string, list: NewsItem[] = NEWS): NewsItem
   return list.filter((n) => n.about.provinces?.includes(name)).sort(newestFirst);
 }
 
-export function homeNews(list: NewsItem[] = NEWS, limit = 3): NewsItem[] {
-  return list.filter((n) => n.about.home).sort(newestFirst).slice(0, limit);
+/**
+ * The home page's featured reports: every article that names a project, newest first.
+ * The first `shown` are about different projects, so the row doesn't repeat one; the rest
+ * follow behind "Show more".
+ */
+export function featuredNews(list: NewsItem[] = NEWS, shown = 3): { shown: NewsItem[]; more: NewsItem[] } {
+  const all = list.filter((n) => (n.about.projects?.length ?? 0) > 0).sort(newestFirst);
+  const first: NewsItem[] = [];
+  const seen = new Set<string>();
+  for (const n of all) {
+    if (first.length === shown) break;
+    if (n.about.projects!.some((id) => seen.has(id))) continue;
+    first.push(n);
+    n.about.projects!.forEach((id) => seen.add(id));
+  }
+  return { shown: first, more: all.filter((n) => !first.includes(n)) };
+}
+
+/** Every project id the featured reports name. */
+export function featuredProjectIds(list: NewsItem[] = NEWS): string[] {
+  return [...new Set(list.flatMap((n) => n.about.projects ?? []))].sort();
 }

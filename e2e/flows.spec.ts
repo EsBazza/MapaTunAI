@@ -131,14 +131,19 @@ test.describe('news', () => {
     await expect(link).toHaveAttribute('rel', /noopener/);
   });
 
-  test('the home page shows three articles, each leading to the project it is about', async ({ page }) => {
+  test('home: featured reports list the projects they name, and a project opens its page', async ({ page }) => {
     await page.goto('/');
-    const cards = page.locator('#why-title').locator('xpath=ancestor::section').getByRole('article');
+    const section = page.getByRole('region', { name: /In the news/ });
+    const cards = section.getByRole('article');
     await expect(cards).toHaveCount(3);
-    const records = cards.getByRole('link', { name: 'See the DPWH record' });
-    await expect(records).toHaveCount(3);
-    await cards.filter({ hasText: NEWS_PROJECT }).getByRole('link', { name: 'See the DPWH record' }).click();
-    await expect(page).toHaveURL(new RegExp(`/projects/${NEWS_PROJECT}$`));
+    // The rest wait behind a native disclosure.
+    await section.getByText(/^Show \d+ more reports?$/).click();
+    expect(await cards.count()).toBeGreaterThan(3);
+    // Each card lists its projects; the newest report names contract 25CC0155.
+    const project = cards.first().getByRole('link', { name: /25CC0155/ });
+    await expect(project).toBeVisible();
+    await project.click();
+    await expect(page).toHaveURL(/\/projects\/25CC0155$/);
   });
 });
 
