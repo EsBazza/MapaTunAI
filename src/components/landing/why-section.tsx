@@ -1,11 +1,16 @@
 import type { CSSProperties } from 'react';
 import Link from '@/i18n/link';
 import { ArrowRight } from 'lucide-react';
-import { getDict } from '@/i18n/server';
+import { getDict, getLang } from '@/i18n/server';
+import { NewsCard } from '@/components/news/in-news';
+import { homeNews } from '@/lib/news';
 
 /** What the site is for, in plain words, and the three questions it helps answer. */
 export async function WhySection() {
-  const t = (await getDict()).landing.why;
+  const dict = await getDict();
+  const lang = await getLang();
+  const t = dict.landing.why;
+  const news = homeNews();
   return (
     <section aria-labelledby="why-title" className="border-b border-line bg-canvas">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
@@ -38,6 +43,20 @@ export async function WhySection() {
             </li>
           ))}
         </ul>
+
+        {news.length > 0 && (
+          <div className="min-w-0 lg:col-span-2">
+            <h3 className="reveal text-xl font-semibold tracking-tight text-ink">{dict.common.news.title}</h3>
+            <p className="reveal mt-1 max-w-[70ch] text-sm leading-relaxed text-ink-muted">{dict.common.news.homeIntro}</p>
+            <ul className="mt-5 grid gap-3 md:grid-cols-3">
+              {news.map((item, i) => (
+                <li key={item.id} className="reveal" style={{ '--reveal-delay': `${i * 70}ms` } as CSSProperties}>
+                  <NewsCard item={item} lang={lang} t={dict.common.news} level={4} showRecord />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </section>
   );

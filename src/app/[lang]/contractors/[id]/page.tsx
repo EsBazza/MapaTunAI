@@ -9,7 +9,9 @@ import { REPEATED_GROUP_MIN } from '@/lib/procurement-flags';
 import { ContractorProjects } from './components/ContractorProjects';
 import { YearColumns } from '@/components/charts/year-columns';
 import { staticMap } from './static-map';
-import { getDict } from '@/i18n/server';
+import { getDict, getLang } from '@/i18n/server';
+import { NewsGroups } from '@/components/news/in-news';
+import { newsForContractor } from '@/lib/news';
 import { statusLabel } from '@/i18n/terms';
 import type { ContractorsDict } from '@/i18n/dictionaries/contractors';
 
@@ -25,7 +27,9 @@ export default async function ContractorPage({ params }: Props) {
   const c = await loadContractor(decodeURIComponent(rawId));
   if (!c) notFound();
   const dict = await getDict();
+  const lang = await getLang();
   const t = dict.contractors.detail;
+  const news = newsForContractor(c.id);
 
   const map = staticMap(c.pins, process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '');
   const years = c.byYear;
@@ -107,6 +111,12 @@ export default async function ContractorPage({ params }: Props) {
         )}
 
         <aside className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {news.length > 0 && (
+            <Section title={dict.common.news.title} id="news">
+              <p className="text-xs leading-relaxed text-ink-subtle">{dict.common.news.intro}</p>
+              <NewsGroups groups={[{ items: news }]} lang={lang} t={dict.common.news} narrow />
+            </Section>
+          )}
           {map && (
             <Section title={t.where} id="where">
               <div className="relative overflow-hidden rounded-lg bg-sunken" style={{ aspectRatio: `${map.width} / ${map.height}` }}>

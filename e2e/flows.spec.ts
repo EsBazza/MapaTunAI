@@ -115,6 +115,31 @@ test.describe('map', () => {
   });
 });
 
+test.describe('news', () => {
+  // A project an article names by its contract ID (src/data/news.ts); it is in the dev database too.
+  const NEWS_PROJECT = '25CC0148';
+
+  test('a project named in an article shows it, labelled, with the caveat, linking out', async ({ page }) => {
+    await page.goto(`/projects/${NEWS_PROJECT}`);
+    const news = page.getByRole('region', { name: 'In the news' });
+    await expect(news).toBeVisible();
+    await expect(news.getByText('About this project')).toBeVisible();
+    await expect(news.getByText(/MapaTunAI hasn’t checked them/)).toBeVisible();
+    const link = news.getByRole('link', { name: /Topnotch/ });
+    await expect(link).toHaveAttribute('href', /^https:\/\/www\.philstar\.com\//);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', /noopener/);
+  });
+
+  test('the home page shows three articles, and one leads to its project', async ({ page }) => {
+    await page.goto('/');
+    const cards = page.locator('#why-title').locator('xpath=ancestor::section').getByRole('article');
+    await expect(cards).toHaveCount(3);
+    await cards.getByRole('link', { name: 'See the DPWH record' }).click();
+    await expect(page).toHaveURL(new RegExp(`/projects/${NEWS_PROJECT}$`));
+  });
+});
+
 test.describe('home page', () => {
   test('scroll reveal: blocks below the fold fade in and end fully visible', async ({ page }) => {
     await page.goto('/');

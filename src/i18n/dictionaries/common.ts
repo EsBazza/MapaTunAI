@@ -61,6 +61,20 @@ const en = {
     revoked: 'Licence marked revoked',
     cancelled: (n: string) => `${n} cancelled`,
   },
+  news: {
+    title: 'In the news',
+    intro:
+      'What news outlets have reported. These are their claims, not ours: MapaTunAI hasn’t checked them, and the record on this page comes from DPWH.',
+    aboutProject: 'About this project',
+    aboutContractor: 'About its contractor',
+    aboutArea: (place: string) => `About similar projects in ${place}`,
+    aboutPlace: (place: string) => `About projects in ${place}`,
+    inEnglish: 'In English',
+    record: 'See the DPWH record',
+    opens: '(opens the news site)',
+    homeIntro:
+      'Flood-control projects under investigation, as reported in the news. We link to the reports so you can read them at the source; MapaTunAI hasn’t checked the claims.',
+  },
   notFound: {
     title: "We couldn't find that page",
     body: 'The link may be old, or the address may have a typo.',
@@ -130,6 +144,20 @@ const fil: CommonDict = {
     avgDone: (pct) => `${pct}% karaniwang natapos`,
     revoked: 'Minarkahang revoked ang lisensiya',
     cancelled: (n) => `${n} kinansela`,
+  },
+  news: {
+    title: 'Sa balita',
+    intro:
+      'Ang iniulat ng mga news outlet. Sila ang may sabi nito, hindi kami: hindi ito sinuri ng MapaTunAI, at galing sa DPWH ang record sa pahinang ito.',
+    aboutProject: 'Tungkol sa proyektong ito',
+    aboutContractor: 'Tungkol sa kontratista nito',
+    aboutArea: (place) => `Tungkol sa mga katulad na proyekto sa ${place}`,
+    aboutPlace: (place) => `Tungkol sa mga proyekto sa ${place}`,
+    inEnglish: 'Nasa Ingles',
+    record: 'Tingnan ang record ng DPWH',
+    opens: '(bubuksan ang news site)',
+    homeIntro:
+      'Mga proyektong flood control na iniimbestigahan, ayon sa mga balita. Naglagay kami ng link para mabasa ninyo ang mismong ulat; hindi sinuri ng MapaTunAI ang mga paratang.',
   },
   notFound: {
     title: 'Hindi namin mahanap ang pahinang iyan',

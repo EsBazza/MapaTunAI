@@ -2,12 +2,14 @@ import Link from '@/i18n/link';
 import { ChevronRight, Map as MapIcon, Search } from 'lucide-react';
 import { ButtonLink, Section, StatList } from '@/components/ui';
 import { SiteFooter } from '@/components/site-footer';
+import { NewsGroups } from '@/components/news/in-news';
+import { newsForProvince } from '@/lib/news';
 import { YearColumns } from '@/components/charts/year-columns';
 import { formatCurrency, readableCase } from '@/lib/format';
 import { shortRegion } from '@/lib/location/display';
 import { childrenOf, type AreaChain, type AreaDetail, type AreaNode, type AreaTree, type FlaggedProject } from '@/lib/areas';
 import { areaPath } from '@/lib/areas/slug';
-import { getDict } from '@/i18n/server';
+import { getDict, getLang } from '@/i18n/server';
 import { statusLabel } from '@/i18n/terms';
 import type { AreasDict } from '@/i18n/dictionaries/areas';
 import type { Dictionary } from '@/i18n/dictionaries';
@@ -57,6 +59,10 @@ export async function AreaView({ chain, tree, detail }: { chain: AreaChain; tree
   const dict = await getDict();
   const t = dict.areas;
   const node = chain[chain.length - 1];
+  const lang = await getLang();
+  // News is filed by province: shown on the province and on its cities and towns.
+  const province = chain[1]?.name ?? null;
+  const news = province ? newsForProvince(province) : [];
   const places = childrenOf(tree, node).filter((c) => c.projects > 0);
   const inPlaces = places.reduce((s, c) => s + c.projects, 0);
   const outside = Math.max(0, detail.projects - inPlaces);
@@ -145,6 +151,12 @@ export async function AreaView({ chain, tree, detail }: { chain: AreaChain; tree
             </Section>
           )}
           <Flagged detail={detail} node={node} dict={dict} />
+          {province && news.length > 0 && (
+            <Section title={dict.common.news.title} id="news">
+              <p className="text-xs leading-relaxed text-ink-subtle">{dict.common.news.intro}</p>
+              <NewsGroups groups={[{ label: dict.common.news.aboutPlace(province), items: news }]} lang={lang} t={dict.common.news} />
+            </Section>
+          )}
         </div>
 
         <aside className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
