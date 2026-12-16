@@ -1,6 +1,7 @@
 // Server-only helpers shared by the AI routes (imports prisma).
 import { prisma } from '@/lib/prisma';
 import { computeRiskScore, withCurrentFlags } from '@/lib/anomaly-flags';
+import { getRecordDate } from '@/lib/record-date';
 import { RISK_REPORT_QUERY, reportShowsWork } from '@/lib/reports/public';
 import { projectLocation, LOCATION_SELECT } from '@/lib/location';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
@@ -16,7 +17,7 @@ export async function loadProjectForAi(projectId: string) {
     },
   });
   if (!stored) return null;
-  const project = withCurrentFlags(stored, stored.citizenReports.filter(reportShowsWork).length);
+  const project = withCurrentFlags(stored, stored.citizenReports.filter(reportShowsWork).length, await getRecordDate());
   const reports = await prisma.citizenReport.findMany({
     where: { projectId, status: 'PUBLISHED' },
     orderBy: { createdAt: 'desc' },

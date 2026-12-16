@@ -149,8 +149,8 @@ export type WorkerResponse =
 /** Plain-language labels shared by the popup, sidebar and legend. */
 export const RISK_LABELS = {
   red: 'Paid but little work done',
-  // Amber = stalled, past deadline, or not started 90+ days after its start date.
-  amber: 'Late or not started',
+  // Amber = slow progress, past deadline, or not started 90+ days after its start date.
+  amber: 'Slow or not started',
   green: 'No warning signs in the record',
   done: 'Completed',
 } as const;

@@ -9,9 +9,15 @@ export interface AnomalyFlags {
   flagPaymentPending: boolean;
 }
 
-const STALLED_DAYS = 180;
 /** A project gets this long after its start date before "hasn't started" counts. */
 const NOT_STARTED_GRACE_DAYS = 90;
+/**
+ * "Slow progress": under way for 18 months with under a quarter of the work done.
+ * 99 in 100 finished DPWH projects took less than 18 months in total (the
+ * 2026-12-14 import), so a project this far behind is worth a look.
+ */
+export const SLOW_PROGRESS_DAYS = 548;
+export const SLOW_PROGRESS_BELOW = 25;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -30,7 +36,15 @@ export interface FlagOptions {
    * "payment not yet released" stays off.
    */
   paymentsPublished?: boolean;
+  /**
+   * The date the record describes: the last finished import (getRecordDate).
+   * Time is counted up to it, not to today, so a frozen record doesn't make a
+   * project look slower every day. Defaults to now.
+   */
+  asOf?: Date | string | null;
 }
+
+type FlagFields = Pick<Project, 'status' | 'progress' | 'startDate' | 'completionDate' | 'amountPaid' | 'budgetPHP'>;
 
 /**
  * The one set of rules for the warning signs. The ingest scripts, the recompute
@@ -39,29 +53,16 @@ export interface FlagOptions {
  * a missing date or payment never turns a flag on.
  */
 export function computeAnomalyFlags(
-  project: Pick<Project, 'status' | 'progress' | 'startDate' | 'completionDate' | 'amountPaid' | 'budgetPHP'> & {
-    lastActivityAt?: Date | string | null;
-  },
-  latestUpdate: { createdAt: Date } | null,
+  project: FlagFields,
   /** Published citizen reports that say work has begun (reportShowsWork in src/lib/reports/public.ts). */
   citizenReportCount: number,
   options: FlagOptions = {}
 ): AnomalyFlags {
-  const now = Date.now();
+  const asOf = options.asOf ? new Date(options.asOf).getTime() : NaN;
+  const now = Number.isFinite(asOf) ? asOf : Date.now();
   const status = normalizeStatus(project.status);
   const start = project.startDate ? new Date(project.startDate).getTime() : NaN;
   const end = project.completionDate ? new Date(project.completionDate).getTime() : NaN;
-
-  // Stalled: ongoing, unfinished, and no recorded activity for 180+ days.
-  // With no activity date at all we can't tell, so it stays off. Citizen reports
-  // never set the activity date: a "no work happening" report must not clear it.
-  const referenceRaw = latestUpdate?.createdAt ?? project.lastActivityAt ?? null;
-  const referenceTime = referenceRaw ? new Date(referenceRaw).getTime() : NaN;
-  const flagStalled =
-    status === 'On-Going' &&
-    project.progress < 100 &&
-    Number.isFinite(referenceTime) &&
-    now - referenceTime >= STALLED_DAYS * DAY_MS;
 
   // Hasn't started: due to be under way (ongoing or not yet started) for 90+ days,
   // 0% work done, and no citizen report saying work has begun. Completed, cancelled and
@@ -73,8 +74,21 @@ export function computeAnomalyFlags(
     project.progress === 0 &&
     citizenReportCount === 0;
 
+  // Slow progress (stored as flagStalled): ongoing for 18+ months with under 25%
+  // done. A project at 0% already shows "hasn't started"; it shows this instead
+  // once a citizen report says work has begun. DPWH doesn't publish when work
+  // last moved, so this measures the record's progress against its start date.
+  const flagStalled =
+    status === 'On-Going' &&
+    Number.isFinite(start) &&
+    now - start >= SLOW_PROGRESS_DAYS * DAY_MS &&
+    project.progress < SLOW_PROGRESS_BELOW &&
+    !flagNeverStarted;
+
   // Past deadline: the target date has passed and the work is still open.
   // Needs a target date; cancelled contracts are their own signal, not "late".
+  // DPWH gives a completion date only once work has ended, so today this never
+  // fires; it is kept for a source that publishes real target dates.
   const flagOverdue =
     Number.isFinite(end) &&
     end < now &&
@@ -106,12 +120,13 @@ export function computeAnomalyFlags(
  * never shows a flag that the current rules don't support (stored flags can be
  * stale until the recompute script has run).
  */
-export function withCurrentFlags<
-  T extends Pick<Project, 'status' | 'progress' | 'startDate' | 'completionDate' | 'amountPaid' | 'budgetPHP'> & {
-    lastActivityAt?: Date | string | null;
-  },
->(project: T, publishedReportCount: number): T & AnomalyFlags {
-  return { ...project, ...computeAnomalyFlags(project, null, publishedReportCount) };
+export function withCurrentFlags<T extends FlagFields>(
+  project: T,
+  publishedReportCount: number,
+  /** The record's date (getRecordDate); see FlagOptions.asOf. */
+  asOf?: Date | string | null,
+): T & AnomalyFlags {
+  return { ...project, ...computeAnomalyFlags(project, publishedReportCount, { asOf }) };
 }
 
 /**
@@ -119,16 +134,15 @@ export function withCurrentFlags<
  * only if the current rules also support it. It can drop a stale flag but never
  * adds one, so it is safe before the recompute script has run.
  */
-export function supportedFlags<
-  T extends AnomalyFlags &
-    Pick<Project, 'status' | 'progress' | 'startDate' | 'completionDate' | 'amountPaid' | 'budgetPHP'> & {
-      lastActivityAt?: Date | string | null;
-    },
->(project: T): T {
-  const current = computeAnomalyFlags(project, null, 0);
+export function supportedFlags<T extends AnomalyFlags & FlagFields>(project: T): T {
+  // Counted to today: time only adds signs, so a sign stored at the record's date
+  // is still supported. Report count 0 for the same reason (reports only clear signs).
+  const current = computeAnomalyFlags(project, 0);
+  // A report that saw work turns "hasn't started" into "slow progress", so check both.
+  const reported = computeAnomalyFlags(project, 1);
   return {
     ...project,
-    flagStalled: project.flagStalled && current.flagStalled,
+    flagStalled: project.flagStalled && (current.flagStalled || reported.flagStalled),
     flagNeverStarted: project.flagNeverStarted && current.flagNeverStarted,
     flagOverdue: project.flagOverdue && current.flagOverdue,
     flagOverpaid: project.flagOverpaid && current.flagOverpaid,
@@ -141,7 +155,7 @@ export function supportedFlags<
  */
 export function getActiveAnomalyFlags(flags: AnomalyFlags): string[] {
   const result: string[] = [];
-  if (flags.flagStalled) result.push('Stalled');
+  if (flags.flagStalled) result.push('Slow progress');
   if (flags.flagNeverStarted) result.push('Never Started');
   if (flags.flagOverdue) result.push('Overdue');
   if (flags.flagOverpaid) result.push('Overpaid');
@@ -197,7 +211,7 @@ export function computeRiskScore(
     }
   }
 
-  // 2. Stalled (20 points)
+  // 2. Slow progress (20 points)
   if (project.flagStalled) {
     score += 20;
   }
