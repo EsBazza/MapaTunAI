@@ -5,7 +5,6 @@
  * 1. Connects to Prisma using src/lib/prisma.ts.
  * 2. Seeds the 17 Philippine Regions and all 82 Provinces (+ NCR) into the database.
  *    (Attempts PSA PSGC API if PSA_PSGC_TOKEN is set; falls back to full static array of all 17 regions and 82 provinces).
- * 3. Seeds demo agency accounts (dpwh-admin@philtrace.ph & neda-admin@philtrace.ph) with bcrypt password hashing.
  * 4. Fetches and streams project rows from Hugging Face DPWH datasets in batches of 100 up to 1,500+ projects.
  * 5. Normalizes provinces, computes anomaly flags, upserts projects, and aggregates contractor statistics.
  * 6. Seeds verified citizen whistleblower comments and demo agency updates for flagged projects.
@@ -17,7 +16,6 @@
 
 import path from 'path';
 import fs from 'fs';
-import bcrypt from 'bcryptjs';
 import { prisma } from '../src/lib/prisma';
 import { buildProvinceLookup } from '../src/lib/province-normalizer';
 import { computeAnomalyFlags } from '../src/lib/anomaly-flags';
@@ -43,7 +41,6 @@ const TARGET_PROJECTS_COUNT = process.env.SEED_PROJECT_LIMIT
   ? parseInt(process.env.SEED_PROJECT_LIMIT, 10)
   : 1500;
 const HF_BATCH_SIZE = 100;
-const BCRYPT_SALT_ROUNDS = 12;
 
 /* ==========================================================================
    1. Complete Static Philippine Regions and Provinces (17 Regions, 82 Provinces + NCR)
@@ -258,7 +255,7 @@ interface PSGCProvinceApi {
 }
 
 async function seedPSGC(): Promise<{ regions: number; provinces: number }> {
-  console.log('\n[1/5] Seeding Regions and Provinces...');
+  console.log('\n[1/3] Seeding Regions and Provinces...');
   const token = process.env.PSA_PSGC_TOKEN;
   let populatedFromApi = false;
   let regionCount = 0;
@@ -359,29 +356,6 @@ async function seedPSGC(): Promise<{ regions: number; provinces: number }> {
 }
 
 /* ==========================================================================
-   3. Agency Accounts Seeding
-   ========================================================================== */
-
-async function seedAgencyAccounts(): Promise<number> {
-  console.log('\n[2/5] Seeding Demo Agency Accounts...');
-
-  const agencies = [
-    {
-      email: 'dpwh-admin@philtrace.ph',
-      password: 'dpwh-demo-2026',
-      agencyName: 'Department of Public Works and Highways',
-    },
-    {
-      email: 'neda-admin@philtrace.ph',
-      password: 'neda-demo-2026',
-      agencyName: 'National Economic and Development Authority',
-    },
-  ];
-
-  return 0;
-}
-
-/* ==========================================================================
    4. Hugging Face / DPWH Projects Seeding & Contractor Aggregation
    ========================================================================== */
 
@@ -478,7 +452,7 @@ async function fetchHuggingFaceProjects(targetCount: number): Promise<{ projects
 }
 
 async function seedProjectsAndContractors(targetCount: number): Promise<{ projectsCount: number; contractorsCount: number }> {
-  console.log(`\n[3/5] Fetching and Seeding ${targetCount}+ Projects...`);
+  console.log(`\n[2/3] Fetching and Seeding ${targetCount}+ Projects...`);
 
   // Load provinces for normalization
   const provinces = await prisma.province.findMany();
@@ -633,15 +607,6 @@ async function seedProjectsAndContractors(targetCount: number): Promise<{ projec
   // (src/lib/ingest/contractor-entities.ts). The old Contractor table was dropped.
   const contractorUpsertCount = contractorStats.size;
 
-  // Log Sync
-  await prisma.syncLog.create({
-    data: {
-      source,
-      count: upsertedCount,
-      success: true,
-    },
-  });
-
   console.log(`  ✓ Successfully upserted ${upsertedCount} projects (${contractorUpsertCount} contractor names seen).`);
   if (unmappedCount > 0) {
     console.log(`  ℹ ${unmappedCount} projects fell back to default province due to unlisted DEO naming.`);
@@ -655,7 +620,7 @@ async function seedProjectsAndContractors(targetCount: number): Promise<{ projec
    ========================================================================== */
 
 async function seedWhistleblowerAndUpdates(): Promise<{ commentsCount: number; updatesCount: number }> {
-  console.log('\n[4/5] Whistleblower comments will be submitted live by citizens');
+  console.log('\n[3/3] Whistleblower comments will be submitted live by citizens');
   return { commentsCount: 0, updatesCount: 0 };
 }
 
@@ -676,10 +641,6 @@ async function main() {
     // Step 1: Regions & Provinces
     const psgcStats = await seedPSGC();
     console.log(`Seeded PSGC: ${psgcStats.regions} regions, ${psgcStats.provinces} provinces.`);
-
-    // Step 2: Agency Accounts
-    const agencyCount = await seedAgencyAccounts();
-    console.log(`Seeded ${agencyCount} agency accounts.`);
 
     // Step 3: Projects and Contractors
     const projectStats = await seedProjectsAndContractors(TARGET_PROJECTS_COUNT);
@@ -721,7 +682,6 @@ async function main() {
     console.log('----------------------------------------------------------------');
     console.log(`  📍 Regions Seeded          : ${totalRegions} / 17`);
     console.log(`  🗺️  Provinces Seeded        : ${totalProvinces} / 82+`);
-    console.log(`  🏢 Agency Accounts         : ${agencyCount} (DPWH & NEDA demo)`);
     console.log(`  🏗️  Total Projects          : ${totalProjects}`);
     console.log(`  👷 Contractors Aggregated  : ${totalContractors}`);
     console.log(`  📢 Whistleblower Reports   : ${totalComments} (Phone-verified)`);

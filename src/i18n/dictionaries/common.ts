@@ -126,4 +126,5 @@ const fil: CommonDict = {
   },
 };
 
-export default { en, fil };
+const dictionary = { en, fil };
+export default dictionary;

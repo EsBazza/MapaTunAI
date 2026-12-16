@@ -97,4 +97,5 @@ const fil: DataDict = {
   disclaimer: 'Ang kulang na detalye sa record ay hindi, sa sarili nito, tanda ng katiwalian.',
 };
 
-export default { en, fil };
+const dictionary = { en, fil };
+export default dictionary;

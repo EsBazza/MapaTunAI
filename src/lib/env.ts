@@ -21,7 +21,6 @@ export const env = {
   GEMINI_API_KEY: () => getEnvVar('GEMINI_API_KEY'),
   PSA_PSGC_TOKEN: () => getEnvVar('PSA_PSGC_TOKEN'),
   SEMAPHORE_API_KEY: () => getEnvVar('SEMAPHORE_API_KEY'),
-  JWT_SECRET: () => getEnvVar('JWT_SECRET'),
   CRON_SECRET: () => getEnvVar('CRON_SECRET'),
   /** Keys the phone-number HMAC. Rotating it un-links every existing reporter. */
   PHONE_HASH_SECRET: () => getEnvVar('PHONE_HASH_SECRET'),

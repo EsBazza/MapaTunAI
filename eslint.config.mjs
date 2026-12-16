@@ -15,6 +15,9 @@ const eslintConfig = defineConfig([
     // Playwright output and throwaway capture scripts
     "e2e/.results/**",
     "e2e/.report/**",
+    // Vendored tool scripts (the impeccable skill) and local, untracked agent tooling: not our code
+    ".claude/**",
+    ".github/modernize/**",
   ]),
 ]);
 

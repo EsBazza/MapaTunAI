@@ -15,7 +15,7 @@ const en = {
       neverStartedCount: 'Most not started',
       avgProgress: 'Highest average work done',
     },
-    count: (_n: string) => ` contractors`,
+    count: (n: string): string => (n === '1' ? ' contractor' : ' contractors'),
     matching: (q: string) => ` matching “${q}”`,
     updating: ' · updating',
     failed: 'We couldn’t load contractors right now. Check your connection and try again.',
@@ -171,4 +171,5 @@ const fil: ContractorsDict = {
   },
 };
 
-export default { en, fil };
+const dictionary = { en, fil };
+export default dictionary;
