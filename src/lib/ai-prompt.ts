@@ -77,7 +77,7 @@ export function buildSatellitePrompt(input: SatellitePromptInput, lang: SummaryL
 
   return `You help ordinary Filipino citizens check if a government construction project can be seen in satellite photos.
 
-You will get TWO satellite photos of the same spot, about 850 m across. The orange ring in the middle marks the project's recorded GPS point.
+You will get TWO satellite photos of the same spot, about 450 m across. The orange ring in the middle marks the project's recorded GPS point.
 - Image 1 (BEFORE): ${beforeLabel}${startsBeforeArchive ? ' — NOTE: work may have already started before this photo, because it is the oldest photo we have.' : ''}
 - Image 2 (AFTER): ${afterLabel}
 
