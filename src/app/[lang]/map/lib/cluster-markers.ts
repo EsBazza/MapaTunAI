@@ -3,11 +3,13 @@ import { PIN_COLORS, RISK_LABELS, type ClusterFeature, type ClusterOrPoint } fro
 import type { MapDict } from '@/i18n/dictionaries/map';
 
 /**
- * Clusters are drawn as HTML markers holding an SVG donut, so each group shows
- * its mix of projects (red / amber / green / grey) instead of one blue blob.
+ * Clusters are drawn as HTML markers: a disc with the count, ringed by an SVG
+ * donut of its mix of projects (red / amber / green / grey).
  *
  * Markers are cached by a key that includes their contents: panning reuses the
  * same DOM nodes, and only genuinely new clusters are created (and animated in).
+ * After a zoom in, a new group starts where the bigger group it split from was
+ * and moves out to its own place, so the eye can follow where it came from.
  */
 
 export interface ClusterMix {
@@ -22,6 +24,7 @@ export interface ClusterMix {
 interface CachedMarker {
   marker: mapboxgl.Marker;
   el: HTMLDivElement;
+  total: number;
 }
 
 const SEGMENTS: Array<{ key: keyof Omit<ClusterMix, 'total' | 'budget'>; color: string; label: string }> = [
@@ -35,6 +38,11 @@ const SEGMENTS: Array<{ key: keyof Omit<ClusterMix, 'total' | 'budget'>; color: 
 const STAGGER_LIMIT = 8;
 const STAGGER_MS = 24;
 const ENTER_MS = 200;
+/** A group that split out of a bigger one: how long it takes to reach its place, and how many do it per update. */
+const SPLIT_MS = 340;
+const SPLIT_LIMIT = 16;
+/** How far (px) a new group may be from the group it split from. */
+const SPLIT_REACH = 180;
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
 export function mixOf(props: Record<string, unknown>): ClusterMix {
@@ -57,7 +65,7 @@ export function abbreviateCount(count: number): string {
 
 /** Diameter in px: grows with log(count) so 50k is bigger than 50, but not 1000× bigger. */
 export function clusterSize(count: number): number {
-  return Math.round(Math.min(68, Math.max(30, 26 + 9 * Math.log10(Math.max(count, 2)))));
+  return Math.round(Math.min(64, Math.max(32, 26 + 8.5 * Math.log10(Math.max(count, 2)))));
 }
 
 /** Screen-reader / tooltip text, so the meaning never depends on colour alone. t: the page language's map words. */
@@ -70,7 +78,7 @@ export function describeMix(mix: ClusterMix, t?: Pick<MapDict, 'risk' | 'cluster
 }
 
 function donutSvg(mix: ClusterMix, size: number): string {
-  const stroke = Math.max(4, Math.round(size * 0.14));
+  const stroke = Math.max(4, Math.round(size * 0.12));
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const total = Math.max(1, SEGMENTS.reduce((sum, s) => sum + mix[s.key], 0));
@@ -95,7 +103,7 @@ function donutSvg(mix: ClusterMix, size: number): string {
   return (
     `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true" focusable="false"` +
     ` style="transform:rotate(-90deg)">` +
-    `<circle r="${r}" cx="${size / 2}" cy="${size / 2}" fill="none" stroke="#ffffff" stroke-width="${stroke}" />` +
+    `<circle r="${r}" cx="${size / 2}" cy="${size / 2}" fill="none" style="stroke:var(--color-sunken)" stroke-width="${stroke}" />` +
     arcs.join('') +
     `</svg>`
   );
@@ -126,31 +134,54 @@ export class ClusterMarkerLayer {
   }
 
   update(features: ClusterOrPoint[]) {
-    const next = new Set<string>();
-    let entering = 0;
-
+    const wanted = new Map<string, { cluster: ClusterFeature; mix: ClusterMix; coords: [number, number] }>();
     for (const feature of features) {
       if (!('cluster' in feature.properties) || !feature.properties.cluster) continue;
       const cluster = feature as ClusterFeature;
       const mix = mixOf(cluster.properties as unknown as Record<string, unknown>);
-      const key = keyOf(cluster, mix);
-      const coords = cluster.geometry.coordinates as [number, number];
-      next.add(key);
+      wanted.set(keyOf(cluster, mix), { cluster, mix, coords: cluster.geometry.coordinates as [number, number] });
+    }
 
+    // Groups about to go, where they are on screen now: a new, smaller group nearby split out of one of them.
+    const leaving: Array<{ x: number; y: number; total: number }> = [];
+    if (!this.reduceMotion) {
+      for (const [key, cached] of this.cache) {
+        if (wanted.has(key)) continue;
+        const at = this.map.project(cached.marker.getLngLat());
+        leaving.push({ x: at.x, y: at.y, total: cached.total });
+      }
+    }
+
+    let entering = 0;
+    let splitting = 0;
+    for (const [key, { cluster, mix, coords }] of wanted) {
       const cached = this.cache.get(key);
       if (cached) {
         cached.marker.setLngLat(coords);
         continue;
       }
-
       const el = this.createElement(cluster, mix, coords);
       const marker = new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat(coords).addTo(this.map);
-      this.cache.set(key, { marker, el });
-      this.animateIn(el, entering++);
+      this.cache.set(key, { marker, el, total: mix.total });
+
+      let from: { dx: number; dy: number } | undefined;
+      if (splitting < SPLIT_LIMIT && leaving.length > 0) {
+        const at = this.map.project(coords);
+        let best = SPLIT_REACH ** 2;
+        for (const l of leaving) {
+          const d = (l.x - at.x) ** 2 + (l.y - at.y) ** 2;
+          if (l.total > mix.total && d < best) {
+            best = d;
+            from = { dx: l.x - at.x, dy: l.y - at.y };
+          }
+        }
+        if (from) splitting++;
+      }
+      this.animateIn(el, entering++, from);
     }
 
     for (const [key, cached] of this.cache) {
-      if (!next.has(key)) {
+      if (!wanted.has(key)) {
         cached.marker.remove();
         this.cache.delete(key);
       }
@@ -177,7 +208,7 @@ export class ClusterMarkerLayer {
     body.style.height = `${size}px`;
     body.innerHTML =
       donutSvg(mix, size) +
-      `<span class="mtn-cluster__count" style="font-size:${size >= 52 ? 13 : size >= 40 ? 12 : 11}px">${abbreviateCount(mix.total)}</span>`;
+      `<span class="mtn-cluster__count" style="font-size:${size >= 52 ? 14 : size >= 40 ? 12.5 : 11.5}px">${abbreviateCount(mix.total)}</span>`;
     root.appendChild(body);
 
     const id = cluster.properties.cluster_id;
@@ -200,17 +231,34 @@ export class ClusterMarkerLayer {
     return root;
   }
 
-  /** WAAPI: transform + opacity only, runs off the main thread where supported. */
-  private animateIn(root: HTMLDivElement, index: number) {
+  /**
+   * WAAPI: transform + opacity only, runs off the main thread where supported.
+   * from: the offset to the group this one split from; it starts there, small, and moves out.
+   */
+  private animateIn(root: HTMLDivElement, index: number, from?: { dx: number; dy: number }) {
     const body = root.firstElementChild as HTMLElement | null;
     if (!body || typeof body.animate !== 'function') return;
+    if (this.reduceMotion) {
+      body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ENTER_MS, easing: EASE_OUT, fill: 'backwards' });
+      return;
+    }
+    if (from) {
+      body.animate(
+        [
+          { opacity: 0.4, transform: `translate(${from.dx.toFixed(1)}px, ${from.dy.toFixed(1)}px) scale(0.55)` },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: SPLIT_MS, easing: EASE_OUT, fill: 'backwards' },
+      );
+      return;
+    }
     const delay = index < STAGGER_LIMIT ? index * STAGGER_MS : STAGGER_LIMIT * STAGGER_MS;
-    const keyframes = this.reduceMotion
-      ? [{ opacity: 0 }, { opacity: 1 }]
-      : [
-          { opacity: 0, transform: 'scale(0.9)' },
-          { opacity: 1, transform: 'scale(1)' },
-        ];
-    body.animate(keyframes, { duration: ENTER_MS, delay, easing: EASE_OUT, fill: 'backwards' });
+    body.animate(
+      [
+        { opacity: 0, transform: 'scale(0.9)' },
+        { opacity: 1, transform: 'scale(1)' },
+      ],
+      { duration: ENTER_MS, delay, easing: EASE_OUT, fill: 'backwards' },
+    );
   }
 }

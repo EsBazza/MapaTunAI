@@ -19,7 +19,7 @@ const STATUS_ROWS = [
 /** A real donut drawn the same way as the map's clusters (example mix). */
 function DonutExample() {
   const size = 34;
-  const stroke = 5;
+  const stroke = 4;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const mix = [
@@ -34,8 +34,12 @@ function DonutExample() {
     offset += m.share * c;
   }
   return (
-    <span className="relative inline-grid h-[34px] w-[34px] shrink-0 place-items-center" aria-hidden="true">
+    <span
+      className="relative inline-grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-surface shadow-[0_1px_2px_rgb(11_27_51/0.14),0_4px_10px_-4px_rgb(11_27_51/0.4)]"
+      aria-hidden="true"
+    >
       <svg width={size} height={size} className="absolute inset-0 -rotate-90">
+        <circle r={r} cx={size / 2} cy={size / 2} fill="none" strokeWidth={stroke} style={{ stroke: 'var(--color-sunken)' }} />
         {arcs.map((a) => (
           <circle
             key={a.color}
@@ -50,9 +54,7 @@ function DonutExample() {
           />
         ))}
       </svg>
-      <span className="relative grid h-[22px] w-[22px] place-items-center rounded-full bg-white text-[9px] font-semibold text-navy-950">
-        48
-      </span>
+      <span className="relative text-[10px] font-bold text-ink">48</span>
     </span>
   );
 }

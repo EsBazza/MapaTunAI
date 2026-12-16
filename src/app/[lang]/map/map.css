@@ -67,27 +67,27 @@
   display: grid;
   place-items: center;
   border-radius: 999px;
-  /* drop-shadow is cheaper to keep than an animated box-shadow */
-  filter: drop-shadow(0 2px 6px rgba(11, 27, 51, 0.3));
-  transition: transform 160ms var(--mtn-ease-out);
+  background: var(--color-surface);
+  /* A static shadow: painted once, never animated. */
+  box-shadow:
+    0 1px 2px rgb(11 27 51 / 0.14),
+    0 6px 14px -6px rgb(11 27 51 / 0.45);
+  transition: transform 180ms var(--mtn-ease-out);
+}
+[data-theme='dark'] .mtn-cluster__body {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 6px 16px -6px rgb(0 0 0 / 0.85);
 }
 .mtn-cluster__body svg {
   position: absolute;
   inset: 0;
 }
-/* White centre disc behind the count */
-.mtn-cluster__body::before {
-  content: '';
-  position: absolute;
-  inset: 16%;
-  border-radius: 999px;
-  background: #fff;
-}
 .mtn-cluster__count {
   position: relative;
   font-family: var(--font-sans);
   font-weight: 700;
-  color: #0b1b33;
+  color: var(--color-ink);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -100,7 +100,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .mtn-cluster:hover .mtn-cluster__body {
-    transform: translateY(-2px) scale(1.06);
+    transform: translateY(-2px) scale(1.08);
   }
 }
 
