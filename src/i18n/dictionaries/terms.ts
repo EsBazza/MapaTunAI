@@ -20,7 +20,7 @@ const en = {
   } as Record<string, string>,
   flags: {
     overpaid: 'Paid but little work done',
-    stalled: 'No progress for 6+ months',
+    stalled: 'Slow progress',
     overdue: 'Past deadline',
     neverStarted: 'Hasn’t started',
     paymentPending: 'Payment not yet released',
@@ -32,6 +32,7 @@ const en = {
     Cancelled: 'Cancelled',
     'For procurement': 'For procurement',
     'Hasn’t started': 'Hasn’t started',
+    'Slow progress': 'Slow progress',
     'Any warning sign': 'Any warning sign',
     Roads: 'Roads',
     Bridges: 'Bridges',
@@ -52,7 +53,6 @@ const en = {
   contract: (id: string) => `Contract ${id}`,
   notices: {
     late: 'DPWH doesn’t publish target dates yet, so we can’t tell which projects are late. Showing every match instead.',
-    stalled: 'DPWH doesn’t publish when work last moved, so we can’t tell which projects stalled. Showing every match instead.',
     payment:
       'DPWH doesn’t publish payment amounts yet, so we can’t compare money paid with work done. Showing every match instead.',
   },
@@ -80,7 +80,7 @@ const fil: TermsDict = {
   },
   flags: {
     overpaid: 'Bayad na pero kaunti ang natapos',
-    stalled: 'Walang usad nang 6+ buwan',
+    stalled: 'Mabagal ang usad',
     overdue: 'Lampas na sa deadline',
     neverStarted: 'Hindi pa nasisimulan',
     paymentPending: 'Hindi pa nailalabas ang bayad',
@@ -91,6 +91,7 @@ const fil: TermsDict = {
     Cancelled: 'Kinansela',
     'For procurement': 'Nasa procurement',
     'Hasn’t started': 'Hindi pa nasisimulan',
+    'Slow progress': 'Mabagal ang usad',
     'Any warning sign': 'May kahit anong babala',
     Roads: 'Kalsada',
     Bridges: 'Tulay',
@@ -111,7 +112,6 @@ const fil: TermsDict = {
   contract: (id) => `Kontrata ${id}`,
   notices: {
     late: 'Hindi pa naglalabas ang DPWH ng target na petsa, kaya hindi namin masabi kung aling proyekto ang huli. Ipinapakita na lang ang lahat ng tugma.',
-    stalled: 'Hindi inilalabas ng DPWH kung kailan huling umusad ang trabaho, kaya hindi namin masabi kung alin ang natengga. Ipinapakita na lang ang lahat ng tugma.',
     payment:
       'Hindi pa naglalabas ang DPWH ng halaga ng bayad, kaya hindi namin maikumpara ang perang naibayad sa natapos na trabaho. Ipinapakita na lang ang lahat ng tugma.',
   },

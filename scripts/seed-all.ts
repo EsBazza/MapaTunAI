@@ -515,7 +515,6 @@ async function seedProjectsAndContractors(targetCount: number): Promise<{ projec
         amountPaid,
         budgetPHP,
       },
-      null, // Latest agency update check
       Number(raw.reportCount) || 0
     );
 

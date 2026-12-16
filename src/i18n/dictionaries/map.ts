@@ -1,6 +1,6 @@
 // /map: panel, sidebar, legend, pin card and popups.
 const en = {
-  risk: { red: 'Paid but little work done', amber: 'Late or not started', green: 'No warning signs in the record', done: 'Completed' },
+  risk: { red: 'Paid but little work done', amber: 'Slow or not started', green: 'No warning signs in the record', done: 'Completed' },
   category: { bridge: 'Bridge', road: 'Road', building: 'Building', water: 'Water supply', flood: 'Flood control', other: 'Other project' },
   categoryLegendOther: 'Other',
   project: (id: string) => `Project ${id}`,
@@ -103,7 +103,7 @@ const en = {
 export type MapDict = typeof en;
 
 const fil: MapDict = {
-  risk: { red: 'Bayad na pero kaunti ang natapos', amber: 'Huli o hindi nasimulan', green: 'Walang babala sa record', done: 'Tapos na' },
+  risk: { red: 'Bayad na pero kaunti ang natapos', amber: 'Mabagal o hindi nasimulan', green: 'Walang babala sa record', done: 'Tapos na' },
   category: { bridge: 'Tulay', road: 'Kalsada', building: 'Gusali', water: 'Patubig', flood: 'Flood control', other: 'Ibang proyekto' },
   categoryLegendOther: 'Iba pa',
   project: (id) => `Proyekto ${id}`,

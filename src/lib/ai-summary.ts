@@ -40,15 +40,15 @@ type FlagKey = 'overpaid' | 'stalled' | 'overdue' | 'neverStarted' | 'paymentPen
 export const FLAG_TEXT: Record<SummaryLang, Record<FlagKey, string>> = {
   en: {
     overpaid: 'Most of the money has been paid, but less than 30% of the work is reported done.',
-    stalled: 'There has been no progress update for more than 6 months.',
-    overdue: 'The deadline has passed, but the project is not marked finished.',
+    stalled: 'It has been under way for over 18 months, but less than a quarter of the work is recorded as done.',
+    overdue: 'The target end date has passed, but the project is not marked finished.',
     neverStarted: 'The start date has passed, but no work has been reported yet.',
     paymentPending: 'The work is reported finished, but no payment is recorded yet.',
   },
   fil: {
     overpaid: 'Halos buong pera ay nabayaran na, pero wala pang 30% ng trabaho ang naiulat na tapos.',
-    stalled: 'Walang update sa progreso nang mahigit 6 na buwan.',
-    overdue: 'Lumampas na sa deadline, pero hindi pa nakamarkang tapos ang proyekto.',
+    stalled: 'Mahigit 18 buwan na itong ginagawa, pero wala pang sangkapat ng trabaho ang nakatalang tapos.',
+    overdue: 'Lumampas na sa target na petsa ng pagtatapos, pero hindi pa nakamarkang tapos ang proyekto.',
     neverStarted: 'Lumipas na ang petsa ng simula, pero wala pang naiulat na trabaho.',
     paymentPending: 'Naiulat na tapos ang trabaho, pero wala pang naitalang bayad.',
   },
@@ -94,7 +94,8 @@ export interface SummaryFacts {
   workPct: number;
   gapPct: number | null;
   start: string;
-  deadline: string;
+  /** When the work ended (DPWH's completion date, given only once work has ended). Not a deadline. */
+  ended: string;
   flags: FlagKey[];
   riskScore: number;
   warningLevel: WarningLevel;
@@ -136,7 +137,7 @@ export function buildFacts(p: SummaryFactsInput): SummaryFacts {
     workPct,
     gapPct: paidPct === null ? null : paidPct - workPct,
     start: p.startDate ? formatDate(p.startDate) : 'unknown',
-    deadline: p.completionDate ? formatDate(p.completionDate) : 'not given',
+    ended: p.completionDate ? formatDate(p.completionDate) : 'not in the record',
     flags,
     riskScore: p.riskScore,
     warningLevel: getWarningLevel(p.riskScore),
@@ -153,7 +154,7 @@ export function buildFacts(p: SummaryFactsInput): SummaryFacts {
 /** Small, isomorphic, stable string hash (FNV-1a). Changes when the data changes. */
 export function hashFacts(f: SummaryFacts): string {
   const key = JSON.stringify([
-    f.name, f.status, f.budget, f.paid, f.paidPct, f.workPct, f.deadline,
+    f.name, f.status, f.budget, f.paid, f.paidPct, f.workPct, f.ended,
     f.flags, f.riskScore, f.reviewCount, f.avgSeenProgress, PROMPT_VERSION,
   ]);
   let h = 0x811c9dc5;
@@ -165,7 +166,7 @@ export function hashFacts(f: SummaryFacts): string {
 }
 
 /** Bump when the prompt or summary shape changes, to invalidate caches. */
-export const PROMPT_VERSION = 2; // 2: payments of 0 are "not published", not "nothing paid"
+export const PROMPT_VERSION = 3; // 2: payments of 0 are "not published", not "nothing paid". 3: the completion date is when work ended, not a deadline; slow progress replaces stalled
 
 // ─── Fallback (no AI available) ──────────────────────────────
 
@@ -209,7 +210,7 @@ export function buildFallbackSummary(f: SummaryFacts, lang: SummaryLang): PlainS
       ? `Isang proyektong ${f.category.toLowerCase()} sa ${f.location}, na ginagawa ng ${f.contractor}. Ang budget ay ${f.budget}.`
       : `A ${f.category.toLowerCase()} project in ${f.location}, built by ${f.contractor}. The budget is ${f.budget}.`,
     whereItStands: `${paidLine} ${
-      fil ? `Status: ${f.status}. Deadline: ${f.deadline}.` : `Status: ${f.status}. Deadline: ${f.deadline}.`
+      fil ? `Status: ${f.status}. Nagsimula: ${f.start}. Natapos ang trabaho: ${f.ended}.` : `Status: ${f.status}. Started: ${f.start}. Work ended: ${f.ended}.`
     }`,
     whatToWatch: watch,
     whatYouCanDo: [

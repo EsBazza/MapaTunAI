@@ -40,29 +40,25 @@ export function presetAnswer(q: AskPreset, f: SummaryFacts, lang: SummaryLang): 
   const fil = lang === 'fil';
   switch (q) {
     case 'onTime': {
-      if (f.flags.includes('overdue'))
-        return fil
-          ? `Hindi. Ang deadline ay ${f.deadline}, at hindi pa rin ito nakatalang tapos. ${f.workPct}% ng trabaho ang nakatalang tapos.`
-          : `No. The deadline was ${f.deadline}, and the record still doesn't show it finished. ${f.workPct}% of the work is recorded as done.`;
       if (f.flags.includes('neverStarted'))
         return fil
           ? `Mukhang hindi. Dapat nagsimula na ito noong ${f.start}, pero 0% pa rin ang nakatala.`
           : `It looks behind. It was due to start on ${f.start}, but the record still shows 0% done.`;
       if (f.flags.includes('stalled'))
         return fil
-          ? `Hindi malinaw. Walang bagong naitala nang mahigit 6 na buwan. Ang deadline ay ${f.deadline}.`
-          : `It's unclear. Nothing new has been recorded for over 6 months. The deadline is ${f.deadline}.`;
+          ? `Mukhang mabagal. Nagsimula ito noong ${f.start}, mahigit 18 buwan na ang nakaraan, pero ${f.workPct}% lang ang nakatalang tapos. Halos lahat ng proyekto ng DPWH ay natatapos nang wala pang 18 buwan.`
+          : `It looks behind. It started on ${f.start}, over 18 months ago, but only ${f.workPct}% is recorded as done. Almost all DPWH projects finish within 18 months.`;
       if (/complet/i.test(f.status))
         return fil
-          ? `Nakatala itong tapos na. Nagsimula ito noong ${f.start} at ang deadline ay ${f.deadline}.`
-          : `The record marks it as completed. It started on ${f.start}, and the deadline was ${f.deadline}.`;
-      if (f.deadline === 'not given')
+          ? `Nakatala itong tapos na. Nagsimula ito noong ${f.start} at natapos ang trabaho noong ${f.ended}.`
+          : `The record marks it as completed. It started on ${f.start}, and the work ended on ${f.ended}.`;
+      if (/terminat/i.test(f.status))
         return fil
-          ? `Walang deadline sa record, kaya hindi masabi kung nasa oras ito. ${f.workPct}% ang nakatalang tapos.`
-          : `The record gives no deadline, so we can't tell if it is on time. ${f.workPct}% is recorded as done.`;
+          ? `Kinansela ang kontrata. Huminto ang trabaho noong ${f.ended}, nang ${f.workPct}% ang nakatalang tapos.`
+          : `The contract was terminated. Work stopped on ${f.ended}, with ${f.workPct}% recorded as done.`;
       return fil
-        ? `Wala pang palatandaang huli ito sa record. Ang deadline ay ${f.deadline}, at ${f.workPct}% ang nakatalang tapos.`
-        : `Nothing in the record says it is late yet. The deadline is ${f.deadline}, and ${f.workPct}% is recorded as done.`;
+        ? `Hindi naglalathala ang DPWH ng deadline para sa hindi pa tapos na trabaho, kaya hindi masabi kung nasa oras ito. Nagsimula ito noong ${f.start}, at ${f.workPct}% ang nakatalang tapos.`
+        : `DPWH doesn't publish deadlines for unfinished work, so we can't tell if it is on time. It started on ${f.start}, and ${f.workPct}% is recorded as done.`;
     }
     case 'money': {
       if (f.paidPct === null)
@@ -137,7 +133,7 @@ FACTS (official DPWH records, computed by MapaTunAI)
 - Paid so far: ${f.paid}${f.paidPct === null ? '' : ` (${f.paidPct}% of the contract)`}
 - Work recorded as done: ${f.workPct}%
 - Start date: ${f.start}
-- Deadline: ${f.deadline}
+- Work ended on: ${f.ended} (DPWH gives this date only once work has ended; DPWH publishes no deadlines)
 - Warning signs in the record:
 ${flags}
 - Reports from people nearby: ${f.reviewCount}${f.avgSeenProgress !== null ? `, they think about ${f.avgSeenProgress}% looks done` : ''}${

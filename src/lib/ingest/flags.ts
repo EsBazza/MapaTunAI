@@ -13,6 +13,17 @@ import { flagsToBits } from './flags-bits';
 export const FLAG_KEYS: Array<keyof AnomalyFlags> = ['flagNeverStarted', 'flagStalled', 'flagOverdue', 'flagOverpaid', 'flagPaymentPending'];
 
 const READ_BATCH = 10_000;
+
+/** The last finished import: the date the record describes (FlagOptions.asOf). Null when none is recorded. */
+export async function lastImportDate(db: PrismaClient): Promise<Date | null> {
+  try {
+    const run = await db.syncRun.findFirst({ where: { status: 'SUCCEEDED' }, orderBy: { finishedAt: 'desc' }, select: { finishedAt: true } });
+    return run?.finishedAt ?? null;
+  } catch {
+    // The pipeline tables may not exist yet on this database.
+    return null;
+  }
+}
 const WRITE_BATCH = 1_000;
 
 export interface FlagChange {
@@ -39,7 +50,16 @@ export async function verifiedReportCounts(db: PrismaClient): Promise<Map<string
 
 export async function recomputeFlags(
   db: PrismaClient,
-  { apply, onProgress }: { apply: boolean; onProgress?: (read: number) => void },
+  {
+    apply,
+    onProgress,
+    asOf,
+  }: {
+    apply: boolean;
+    onProgress?: (read: number) => void;
+    /** The date the record describes (FlagOptions.asOf). Defaults to now, right for a fresh import. */
+    asOf?: Date | null;
+  },
 ): Promise<FlagRecompute> {
   const reports = await verifiedReportCounts(db);
   const stored = Object.fromEntries(FLAG_KEYS.map((k) => [k, 0])) as Record<keyof AnomalyFlags, number>;
@@ -62,7 +82,7 @@ export async function recomputeFlags(
     if (rows.length === 0) break;
     cursor = rows[rows.length - 1].id;
     for (const p of rows) {
-      const next = computeAnomalyFlags(p, null, reports.get(p.id) ?? 0);
+      const next = computeAnomalyFlags(p, reports.get(p.id) ?? 0, { asOf });
       for (const k of FLAG_KEYS) {
         if (p[k]) stored[k]++;
         if (next[k]) recomputed[k]++;
