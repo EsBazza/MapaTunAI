@@ -342,37 +342,6 @@
   transform: translateY(18px);
 }
 
-/* Home hero: glowing dots over the dot map (components/landing/hero-dots.tsx). */
-.hero-hot {
-  position: absolute;
-  width: 1.8%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  border-radius: 9999px;
-  background: radial-gradient(circle, var(--color-amber) 0 32%, transparent 70%);
-  opacity: 0.6;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-hot {
-    animation: hot-glow 5s ease-in-out infinite;
-    animation-delay: var(--hot-delay, 0s);
-  }
-  .hero-dots[data-paused] .hero-hot {
-    animation-play-state: paused;
-  }
-}
-@keyframes hot-glow {
-  0%,
-  100% {
-    opacity: 0.3;
-    transform: scale(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.7);
-  }
-}
-
 /* Cards that rise slightly under a mouse, and arrows that lean toward where they go. */
 .lift,
 .nudge {

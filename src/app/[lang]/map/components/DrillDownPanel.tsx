@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import Link from '@/i18n/link';
 import { ChartColumn, Layers, LoaderCircle, LocateFixed, MapPin, SlidersHorizontal, X } from 'lucide-react';
 import { Button, SegmentedControl, Sheet } from '@/components/ui';
@@ -30,8 +30,6 @@ interface DrillDownPanelProps extends MapSearchProps, Omit<AreaPickersProps, 'ba
   unpinned?: { count: number; label: string } | null;
   /** Opens the list of those projects; absent when there is no single area to list */
   onShowUnpinned?: () => void;
-  /** Desktop: the "How to use this map" button, beside the map style. */
-  guideButton?: ReactNode;
   warningsOnly: boolean;
   setWarningsOnly: (v: boolean) => void;
 }
@@ -68,7 +66,6 @@ export default function DrillDownPanel({
   loadingBarangays = false,
   unpinned = null,
   onShowUnpinned,
-  guideButton,
   warningsOnly,
   setWarningsOnly,
 }: DrillDownPanelProps) {
@@ -327,7 +324,6 @@ export default function DrillDownPanel({
         {reportLink}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
           <div data-guide="map-style">{basemapControl}</div>
-          {guideButton}
         </div>
       </div>
       {nearStatus}

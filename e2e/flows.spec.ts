@@ -106,7 +106,7 @@ test.describe('map', () => {
     expect(slices.length).toBeLessThan(8);
   });
 
-  test('"Projects near me" from the home page asks for the location', async ({ page, context }) => {
+  test('a "near me" link to the map asks for the location', async ({ page, context }) => {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 14.8428, longitude: 120.9864 });
     await page.goto('/map?near=1');
@@ -139,8 +139,8 @@ test.describe('news', () => {
     // The rest wait behind a native disclosure.
     await section.getByText(/^Show \d+ more reports?$/).click();
     expect(await cards.count()).toBeGreaterThan(3);
-    // Each card lists its projects; the newest report names contract 25CC0155.
-    const project = cards.first().getByRole('link', { name: /25CC0155/ });
+    // Each card lists its projects. 25CC0155 (named by the Aug 2026 Manila Bulletin report) is in the dev database too.
+    const project = section.getByRole('link', { name: /25CC0155/ });
     await expect(project).toBeVisible();
     await project.click();
     await expect(page).toHaveURL(/\/projects\/25CC0155$/);

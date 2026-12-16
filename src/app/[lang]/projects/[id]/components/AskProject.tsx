@@ -149,6 +149,7 @@ export default function AskProject({ projectId, lang, onLangChange }: AskProject
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
+        data-guide="project-ask"
         aria-label={t.title}
         className={`press fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-fill shadow-[var(--shadow-float)] transition-[opacity,transform] duration-200 hover:bg-accent-hover sm:right-6 sm:px-5 ${
           footerShown || open ? 'pointer-events-none translate-y-2 opacity-0' : 'opacity-100'

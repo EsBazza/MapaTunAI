@@ -59,8 +59,8 @@ export const test = base.extend<{ consoleErrors: string[] }>({
     await context.addInitScript(() => {
       try {
         if (sessionStorage.getItem('guide-test-reset')) return; // a guide test runs it for real
-        localStorage.setItem('mapatunai:guide:home:v1', '1');
-        localStorage.setItem('mapatunai:guide:map:v1', '1');
+        // Keys: GUIDE_IDS in src/components/guide/guide.tsx.
+        for (const id of ['home:v2', 'map:v1', 'project:v1']) localStorage.setItem(`mapatunai:guide:${id}`, '1');
       } catch {}
     });
     await provide(context);
