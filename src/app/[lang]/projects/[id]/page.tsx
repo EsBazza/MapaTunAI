@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { isValidProjectId } from '@/lib/api';
+import { projectIdParam } from '@/lib/api';
 import { loadProjectDetail } from '@/lib/project-detail';
 import type { ProjectDetailData } from '@/hooks/use-projects';
 import ProjectView from './ProjectView';
@@ -12,8 +12,8 @@ type Props = { params: Promise<{ id: string }> };
  */
 export default async function ProjectPage({ params }: Props) {
   const { id: rawId } = await params;
-  const id = decodeURIComponent(rawId).trim();
-  if (!isValidProjectId(id)) notFound();
+  const id = projectIdParam(rawId);
+  if (!id) notFound();
 
   const project = await loadProjectDetail(id);
   if (!project) notFound();

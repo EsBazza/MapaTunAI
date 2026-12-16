@@ -29,6 +29,20 @@ export function isValidProjectId(id: unknown): id is string {
   return typeof id === 'string' && PROJECT_ID_PATTERN.test(id);
 }
 
+/**
+ * A project id from a route segment, or null. Decoding is guarded: a stray "%"
+ * (e.g. /api/projects/%25) made decodeURIComponent throw, so routes answered 500.
+ */
+export function projectIdParam(raw: string): string | null {
+  let id: string;
+  try {
+    id = decodeURIComponent(raw).trim();
+  } catch {
+    return null;
+  }
+  return isValidProjectId(id) ? id : null;
+}
+
 /** Parse an integer query param, falling back when missing or not a number. */
 export function parseIntParam(value: string | null, fallback: number): number {
   const n = Number.parseInt(value ?? '', 10);

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { isValidProjectId, jsonError } from '@/lib/api';
+import { jsonError, projectIdParam } from '@/lib/api';
 import { loadProjectDetail } from '@/lib/project-detail';
 
 export async function GET(
@@ -8,8 +8,8 @@ export async function GET(
 ) {
   try {
     const { id: rawId } = await params;
-    const id = decodeURIComponent(rawId).trim();
-    if (!isValidProjectId(id)) return jsonError(400, 'That is not a valid project ID.');
+    const id = projectIdParam(rawId);
+    if (!id) return jsonError(400, 'That is not a valid project ID.');
 
     // Read-only: missing projects are added by the offline sync, never by a page view
     // (the live scraper is slow, needs Python, and writes to the DB).
