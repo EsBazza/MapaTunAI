@@ -131,11 +131,13 @@ test.describe('news', () => {
     await expect(link).toHaveAttribute('rel', /noopener/);
   });
 
-  test('the home page shows three articles, and one leads to its project', async ({ page }) => {
+  test('the home page shows three articles, each leading to the project it is about', async ({ page }) => {
     await page.goto('/');
     const cards = page.locator('#why-title').locator('xpath=ancestor::section').getByRole('article');
     await expect(cards).toHaveCount(3);
-    await cards.getByRole('link', { name: 'See the DPWH record' }).click();
+    const records = cards.getByRole('link', { name: 'See the DPWH record' });
+    await expect(records).toHaveCount(3);
+    await cards.filter({ hasText: NEWS_PROJECT }).getByRole('link', { name: 'See the DPWH record' }).click();
     await expect(page).toHaveURL(new RegExp(`/projects/${NEWS_PROJECT}$`));
   });
 });
