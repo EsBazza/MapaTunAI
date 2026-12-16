@@ -9,6 +9,7 @@ import { LangProvider } from '@/i18n/client';
 import { LANGS, hasLang, htmlLang } from '@/i18n/config';
 import { DICTIONARIES } from '@/i18n/dictionaries';
 import { ThemeScript } from '@/components/theme-script';
+import { RevealOnScroll } from '@/components/reveal-on-scroll';
 
 const publicSans = Public_Sans({
   subsets: ['latin'],
@@ -65,6 +66,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
           <QueryProvider>
             <Header />
             <MainLayoutWrapper>{children}</MainLayoutWrapper>
+            <RevealOnScroll />
           </QueryProvider>
         </LangProvider>
       </body>

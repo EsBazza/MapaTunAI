@@ -14,8 +14,8 @@ const BREAK_MS = 900;
 /**
  * Closing call to action over a night photo of a bridge with a broken span.
  * Hovering (or the toggle, for touch and keyboard) rebuilds it: the fallen
- * segments glide back into place and the lights come up. This is the page's
- * one piece of authored motion; everything else simply renders.
+ * segments glide back into place and the lights come up. On touch screens it
+ * rebuilds once by itself when it scrolls into view.
  */
 export function BridgeBand() {
   const t = useDict().landing.bridge;
@@ -65,6 +65,24 @@ export function BridgeBand() {
       section.removeEventListener('pointerleave', onLeave);
     };
   }, [repair, breakBridge]);
+
+  // Touch screens have no hover: rebuild once by itself when most of the band is in
+  // view. The toggle still breaks and rebuilds it after that.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || window.matchMedia('(hover: hover)').matches) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio >= 0.6) {
+          repair();
+          io.disconnect();
+        }
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(section);
+    return () => io.disconnect();
+  }, [repair]);
 
   const built = phase === 'repairing' || phase === 'repaired';
 

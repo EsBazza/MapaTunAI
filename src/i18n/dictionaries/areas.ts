@@ -10,6 +10,20 @@ const en = {
     projects: 'projects',
     warnings: 'with warning signs',
     provinces: (n: number) => `${n} ${n === 1 ? 'province' : 'provinces'}`,
+    browseTitle: 'Provinces in each region',
+  },
+  ranking: {
+    title: 'Warning signs by region',
+    body: 'Regions ranked by the share of projects with at least one warning sign. Open one for its report card.',
+    colRegion: 'Region',
+    colProjects: 'Projects',
+    colFlagged: 'With warnings',
+    colShare: 'Share with warnings',
+    colAmounts: 'Contract amounts',
+    ofProjects: (flagged: string, count: string) => `${flagged} of ${count} projects`,
+    footnote: (unplaced: string) =>
+      `Counted from each project's saved location, which is approximate for some projects. ${unplaced} projects have no confirmed region and are not counted here.`,
+    showAll: (n: number) => `Show all ${n} regions`,
   },
   crumb: 'Areas',
   levelLine: (level: Level, parent: string | null) => {
@@ -81,6 +95,20 @@ const fil: AreasDict = {
     projects: 'proyekto',
     warnings: 'may babala',
     provinces: (n) => `${n} probinsiya`,
+    browseTitle: 'Mga probinsiya sa bawat rehiyon',
+  },
+  ranking: {
+    title: 'Mga babala ayon sa rehiyon',
+    body: 'Nakaayos ang mga rehiyon ayon sa bahagi ng mga proyektong may kahit isang babala. Buksan ang isa para sa report card nito.',
+    colRegion: 'Rehiyon',
+    colProjects: 'Proyekto',
+    colFlagged: 'May babala',
+    colShare: 'Bahaging may babala',
+    colAmounts: 'Halaga ng kontrata',
+    ofProjects: (flagged, count) => `${flagged} sa ${count} proyekto`,
+    footnote: (unplaced) =>
+      `Binilang ayon sa naka-save na lokasyon ng bawat proyekto, na tantiya lang para sa ilan. ${unplaced} proyekto ang walang tiyak na rehiyon at hindi kasama rito.`,
+    showAll: (n) => `Ipakita ang lahat ng ${n} rehiyon`,
   },
   crumb: 'Mga lugar',
   levelLine: (level, parent) => {

@@ -54,7 +54,7 @@ export default async function DataPage() {
           ]}
         />
 
-        <section className="space-y-3">
+        <section id="source" className="scroll-mt-24 space-y-3">
           <h2 className="text-lg font-semibold text-ink">{t.sourceTitle}</h2>
           <p className="text-base leading-relaxed text-ink-muted">
             {t.sourceBefore}{' '}
@@ -66,7 +66,7 @@ export default async function DataPage() {
           <p className="text-base leading-relaxed text-ink-muted">{t.reports}</p>
         </section>
 
-        <section className="space-y-3">
+        <section id="gaps" className="scroll-mt-24 space-y-3">
           <h2 className="text-lg font-semibold text-ink">{t.gapsTitle}</h2>
           <p className="text-base leading-relaxed text-ink-muted">{t.gapsBody}</p>
           <ul className="divide-y divide-line border-y border-line">

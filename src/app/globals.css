@@ -114,6 +114,7 @@
 
   /* Elevation: one soft shadow for things that float over the map or page. */
   --shadow-float: 0 1px 2px rgb(11 27 51 / 0.06), 0 8px 24px -6px rgb(11 27 51 / 0.18);
+  --shadow-card: 0 1px 2px rgb(11 27 51 / 0.04), 0 2px 8px -2px rgb(11 27 51 / 0.06);
   --shadow-sheet: 0 -2px 6px rgb(11 27 51 / 0.05), 0 -12px 32px -8px rgb(11 27 51 / 0.2);
 
   /* Motion: state changes only, 150–250 ms. */
@@ -198,6 +199,7 @@
     --color-satellite-50: #0e2828;
 
     --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -6px rgb(0 0 0 / 0.55);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25);
     --shadow-sheet: 0 -2px 6px rgb(0 0 0 / 0.25), 0 -12px 32px -8px rgb(0 0 0 / 0.6);
   }
 
@@ -323,6 +325,90 @@
 @utility px-safe {
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+/*
+ * Scroll reveal (components/reveal-on-scroll.tsx): blocks below the fold fade
+ * and rise in once as they enter. --reveal-delay staggers siblings.
+ */
+[data-reveal] {
+  transition:
+    opacity 500ms var(--ease-out-quart),
+    transform 600ms var(--ease-out-quart);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+[data-reveal='hidden'] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+/* Home hero: glowing dots over the dot map (components/landing/hero-dots.tsx). */
+.hero-hot {
+  position: absolute;
+  width: 1.8%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--color-amber) 0 32%, transparent 70%);
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-hot {
+    animation: hot-glow 5s ease-in-out infinite;
+    animation-delay: var(--hot-delay, 0s);
+  }
+  .hero-dots[data-paused] .hero-hot {
+    animation-play-state: paused;
+  }
+}
+@keyframes hot-glow {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.7);
+  }
+}
+
+/* Cards that rise slightly under a mouse, and arrows that lean toward where they go. */
+.lift,
+.nudge {
+  transition: transform 200ms var(--ease-out-quart);
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-2px);
+  }
+  .group:hover .nudge {
+    transform: translateX(3px);
+  }
+}
+
+/* Quiet links: the underline draws in from the left on hover or focus. Transform only. */
+.link-draw {
+  position: relative;
+}
+.link-draw::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms var(--ease-out-quart);
+}
+@media (hover: hover) {
+  a:hover > .link-draw::after {
+    transform: scaleX(1);
+  }
+}
+a:focus-visible > .link-draw::after {
+  transform: scaleX(1);
 }
 
 /* Loading placeholder sweep (CSS, so it stays smooth while JS is busy). */

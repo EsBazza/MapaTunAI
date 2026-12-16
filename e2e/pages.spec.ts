@@ -26,6 +26,9 @@ for (const route of ROUTES) {
     });
 
     test('has no serious accessibility problems', async ({ page }) => {
+      // Checks the page as it finally looks: with motion on, blocks below the fold
+      // are transparent until scrolled to (see "scroll reveal" in flows.spec.ts).
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(route.path);
       await settle(page);
       const results = await new AxeBuilder({ page })

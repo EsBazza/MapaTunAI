@@ -6,6 +6,7 @@ import { StatList } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type { NationalStats } from '@/lib/stats';
 import { useDict, useLang } from '@/i18n/client';
+import { CountUp } from './count-up';
 
 type StatsResponse = NationalStats;
 
@@ -39,12 +40,12 @@ export function LiveTotals() {
         stats={[
           {
             label: t.contracts,
-            value: data ? data.totalContracts.toLocaleString('en-PH') : <Skeleton />,
+            value: data ? <CountUp value={data.totalContracts} format={(n) => Math.round(n).toLocaleString('en-PH')} /> : <Skeleton />,
           },
-          { label: t.amounts, value: data ? formatCurrency(data.totalBudget) : <Skeleton /> },
+          { label: t.amounts, value: data ? <CountUp value={data.totalBudget} format={formatCurrency} /> : <Skeleton /> },
           {
             label: t.flagged,
-            value: data ? `${share.toFixed(1)}%` : <Skeleton />,
+            value: data ? <CountUp value={share} format={(n) => `${n.toFixed(1)}%`} /> : <Skeleton />,
             tone: 'warning',
           },
         ]}

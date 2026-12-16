@@ -107,7 +107,7 @@ export function CountryMap({ className = '', onNavy = false }: { className?: str
       <div
         ref={stageRef}
         className={`relative aspect-[4/5] w-full overflow-hidden rounded-xl border sm:aspect-square ${
-          onNavy ? 'border-white/15 bg-navy-800' : 'border-line bg-[#f1f4f8]'
+          onNavy ? 'border-white/15 bg-navy-800' : 'border-line bg-sunken'
         }`}
       >
         {isError ? (
