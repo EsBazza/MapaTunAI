@@ -176,7 +176,13 @@ export default function MapLegend({
         />
       </button>
       {deskOpen && (
-        <div className="max-h-[45vh] overflow-y-auto border-t border-line px-4 pb-4 pt-3">
+        // Focusable and named, so a keyboard can scroll it when the legend is taller than the panel.
+        <div
+          role="region"
+          aria-label={t.title}
+          tabIndex={0}
+          className="max-h-[45vh] overflow-y-auto border-t border-line px-4 pb-4 pt-3"
+        >
           <LegendBody unlocated={unlocated} />
         </div>
       )}
