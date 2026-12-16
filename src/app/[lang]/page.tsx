@@ -1,6 +1,6 @@
-import { HeroSearch } from '@/components/landing/hero-search';
+import { Map as MapIcon } from 'lucide-react';
 import { LiveTotals } from '@/components/landing/live-totals';
-import { HeroDots } from '@/components/landing/hero-dots';
+import { HeroBackdrop, HeroCredit } from '@/components/landing/hero-backdrop';
 import { WhySection } from '@/components/landing/why-section';
 import { NewsSection } from '@/components/landing/news-section';
 import { WhereSection } from '@/components/landing/where-section';
@@ -10,6 +10,7 @@ import { AboutData } from '@/components/landing/about-data';
 import { SiteFooter } from '@/components/site-footer';
 import { LanguageSwitch } from '@/components/language-switch';
 import { HomeGuide } from '@/components/landing/home-guide';
+import { ButtonLink } from '@/components/ui';
 import type { Metadata } from 'next';
 import { getDict, getLang } from '@/i18n/server';
 import { alternatesFor } from '@/i18n/config';
@@ -25,30 +26,29 @@ export default async function HomePage() {
   const t = (await getDict()).landing;
   return (
     <div className="w-full bg-canvas text-ink">
-      <section aria-labelledby="hero-title" className="on-navy relative overflow-hidden bg-navy text-on-navy">
-        {/* Soft light behind the country, so the navy has depth instead of one flat colour. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_78%_45%,rgb(124_176_255/0.16),transparent_70%)]"
-        />
-        <div className="relative mx-auto grid max-w-6xl gap-10 px-5 pb-12 pt-10 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-10 lg:pb-16 lg:pt-16">
-          {/* Phones and tablets: the country sits behind the text, faint. Large screens: its own column. */}
-          <HeroDots className="pointer-events-none absolute -right-24 top-4 w-[19rem] opacity-35 sm:-right-10 sm:w-[24rem] lg:relative lg:order-2 lg:mx-auto lg:w-full lg:max-w-[26rem] lg:opacity-100" />
-          <div className="relative min-w-0">
+      {/* The problem, shown: aerial footage of floods (components/landing/hero-backdrop.tsx), under a navy wash. */}
+      <section aria-labelledby="hero-title" className="on-navy relative isolate overflow-hidden bg-navy-950 text-on-navy">
+        <HeroBackdrop />
+        <div className="mx-auto flex min-h-[34rem] max-w-6xl flex-col justify-end px-5 pb-6 pt-16 sm:px-8 sm:pt-20 lg:min-h-[40rem] lg:pt-24">
+          <div className="max-w-2xl">
             <h1 id="hero-title" className="text-4xl font-bold leading-[1.05] tracking-[-0.025em] text-white sm:text-5xl lg:text-6xl">
               {t.heroTitle}
             </h1>
             <p className="mt-4 max-w-xl text-lg leading-relaxed text-on-navy-muted">{t.heroBody}</p>
             {/* The header has no room for the language switch on phones. */}
             <LanguageSwitch variant="footer" onNavy className="mt-4 sm:hidden" />
-            <div className="mt-7 max-w-xl">
-              <HeroSearch />
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <ButtonLink href="/map" variant="amber" size="lg">
+                <MapIcon className="size-5" aria-hidden="true" />
+                {t.hero.map}
+              </ButtonLink>
+              <HomeGuide className="min-h-12 px-5" />
             </div>
-            <div className="mt-10">
-              <LiveTotals />
-            </div>
-            <HomeGuide className="mt-6" />
           </div>
+          <div className="mt-12">
+            <LiveTotals />
+          </div>
+          <HeroCredit className="mt-8 border-t border-on-navy-line pt-3" />
         </div>
       </section>
 

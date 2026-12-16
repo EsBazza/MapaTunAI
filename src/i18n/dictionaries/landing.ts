@@ -2,14 +2,12 @@
 const en = {
   heroTitle: "Mapping what's real",
   heroBody: 'Every DPWH public works contract, checked against satellite photos and reports from people who live nearby.',
-  search: {
-    label: 'Search projects',
-    placeholder: 'Town or project name',
-    button: 'Search',
-    nearMe: 'Projects near me',
-    orTry: 'or try',
-    exampleFlood: 'flood control',
-    exampleFloodQuery: 'flood control',
+  hero: {
+    map: 'Open the map',
+    pause: 'Pause the background video',
+    play: 'Play the background video',
+    credit: 'Floods in Bulacan and Pampanga, 24 August 2026.',
+    source: 'Video: Radio Television Malacañang, public domain',
   },
   totals: {
     contracts: 'public works contracts',
@@ -84,14 +82,12 @@ const fil: LandingDict = {
   heroTitle: 'Ang totoo, nakamapa',
   heroBody:
     'Bawat kontrata ng DPWH para sa public works, sinusuri gamit ang satellite photo at ulat ng mga taong nakatira sa malapit.',
-  search: {
-    label: 'Maghanap ng proyekto',
-    placeholder: 'Bayan o pangalan ng proyekto',
-    button: 'Hanapin',
-    nearMe: 'Mga proyektong malapit sa akin',
-    orTry: 'o subukan ang',
-    exampleFlood: 'flood control',
-    exampleFloodQuery: 'flood control',
+  hero: {
+    map: 'Buksan ang mapa',
+    pause: 'Ihinto ang video sa likod',
+    play: 'I-play ang video sa likod',
+    credit: 'Baha sa Bulacan at Pampanga, 24 Agosto 2026.',
+    source: 'Video: Radio Television Malacañang, public domain',
   },
   totals: {
     contracts: 'kontrata sa public works',

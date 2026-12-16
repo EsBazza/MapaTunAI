@@ -6,10 +6,14 @@ import type { WaybackRelease } from '@/lib/satellite-releases';
  * Builds one square satellite photo of a project site from Esri World Imagery
  * Wayback tiles, centred on the project's GPS point, with a small marker.
  *
- * z17 ≈ 1.1 m per pixel in the Philippines, so the 768 px image covers ~850 m.
+ * Every photo covers the same ground, so a before/after pair lines up:
+ * z18 ≈ 0.58 m per pixel in the Philippines, so the 768 px image covers ~450 m.
+ * Where a release has nothing that close (Esri answers 404: rural areas, older
+ * photos), the same ~450 m is cut from z17 and enlarged 2×: softer, same frame.
  */
 
-const ZOOM = 17;
+const DETAIL_ZOOM = 18;
+const FALLBACK_ZOOM = 17;
 const TILE = 256;
 export const SATELLITE_IMAGE_SIZE = 768;
 const TILE_TIMEOUT_MS = 8000;
@@ -28,8 +32,8 @@ export interface SiteImage {
 
 export class SatelliteUnavailableError extends Error {}
 
-function globalPixel(lat: number, lng: number): { x: number; y: number } {
-  const n = 2 ** ZOOM * TILE;
+function globalPixel(lat: number, lng: number, zoom: number): { x: number; y: number } {
+  const n = 2 ** zoom * TILE;
   const rad = (lat * Math.PI) / 180;
   return {
     x: ((lng + 180) / 360) * n,
@@ -37,9 +41,9 @@ function globalPixel(lat: number, lng: number): { x: number; y: number } {
   };
 }
 
-async function fetchTile(m: string, x: number, y: number): Promise<{ buf: Buffer; servedId: string } | null> {
+async function fetchTile(m: string, zoom: number, x: number, y: number): Promise<{ buf: Buffer; servedId: string } | null> {
   try {
-    const res = await fetch(`${TILE_BASE}/${m}/${ZOOM}/${y}/${x}`, {
+    const res = await fetch(`${TILE_BASE}/${m}/${zoom}/${y}/${x}`, {
       signal: AbortSignal.timeout(TILE_TIMEOUT_MS),
       headers: { 'User-Agent': 'MapaTunAI/1.0 (public infrastructure transparency)' },
     });
@@ -59,48 +63,67 @@ const MARKER_SVG = Buffer.from(
   </svg>`
 );
 
-async function buildSiteImage(lat: number, lng: number, release: WaybackRelease): Promise<SiteImage> {
-  const half = SATELLITE_IMAGE_SIZE / 2;
-  const { x: px, y: py } = globalPixel(lat, lng);
-  const left = Math.round(px - half);
-  const top = Math.round(py - half);
+/**
+ * A `size` px square of one zoom level's tiles centred on the point, as PNG.
+ * `minShare`: the share of tiles that must load (a missing edge tile can be tolerated).
+ */
+async function mosaic(lat: number, lng: number, m: string, zoom: number, size: number, minShare: number) {
+  const { x: px, y: py } = globalPixel(lat, lng, zoom);
+  const left = Math.round(px - size / 2);
+  const top = Math.round(py - size / 2);
   const tx0 = Math.floor(left / TILE);
   const ty0 = Math.floor(top / TILE);
-  const tx1 = Math.floor((left + SATELLITE_IMAGE_SIZE - 1) / TILE);
-  const ty1 = Math.floor((top + SATELLITE_IMAGE_SIZE - 1) / TILE);
+  const tx1 = Math.floor((left + size - 1) / TILE);
+  const ty1 = Math.floor((top + size - 1) / TILE);
 
   const jobs: Array<Promise<{ tx: number; ty: number; tile: Awaited<ReturnType<typeof fetchTile>> }>> = [];
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
-      jobs.push(fetchTile(release.m, tx, ty).then((tile) => ({ tx, ty, tile })));
+      jobs.push(fetchTile(m, zoom, tx, ty).then((tile) => ({ tx, ty, tile })));
     }
   }
   const tiles = await Promise.all(jobs);
   const ok = tiles.filter((t) => t.tile);
-  // Tolerate a missing edge tile, but not a mostly-empty photo.
-  if (ok.length < Math.ceil(tiles.length * 0.75)) {
-    throw new SatelliteUnavailableError(`Only ${ok.length}/${tiles.length} imagery tiles loaded`);
+  if (ok.length < Math.ceil(tiles.length * minShare)) {
+    throw new SatelliteUnavailableError(`Only ${ok.length}/${tiles.length} imagery tiles loaded at z${zoom}`);
   }
 
   const centre = tiles.find((t) => t.tx === Math.floor(px / TILE) && t.ty === Math.floor(py / TILE));
-  if (!centre?.tile) throw new SatelliteUnavailableError('The tile at the project point did not load');
+  if (!centre?.tile) throw new SatelliteUnavailableError(`The tile at the project point did not load at z${zoom}`);
 
-  const canvasW = (tx1 - tx0 + 1) * TILE;
-  const canvasH = (ty1 - ty0 + 1) * TILE;
-  const mosaic = await sharp({
-    create: { width: canvasW, height: canvasH, channels: 3, background: '#1e293b' },
+  const canvas = await sharp({
+    create: { width: (tx1 - tx0 + 1) * TILE, height: (ty1 - ty0 + 1) * TILE, channels: 3, background: '#1e293b' },
   })
     .composite(ok.map((t) => ({ input: t.tile!.buf, left: (t.tx - tx0) * TILE, top: (t.ty - ty0) * TILE })))
     .png()
     .toBuffer();
+  const png = await sharp(canvas)
+    .extract({ left: left - tx0 * TILE, top: top - ty0 * TILE, width: size, height: size })
+    .png()
+    .toBuffer();
+  return { png, photoId: `${zoom}/${centre.tile.servedId}` };
+}
 
-  const jpeg = await sharp(mosaic)
-    .extract({ left: left - tx0 * TILE, top: top - ty0 * TILE, width: SATELLITE_IMAGE_SIZE, height: SATELLITE_IMAGE_SIZE })
+async function buildSiteImage(lat: number, lng: number, release: WaybackRelease): Promise<SiteImage> {
+  let shot: { png: Buffer; photoId: string };
+  let enlarge = false;
+  try {
+    // Close up only when every tile is there: half-missing detail looks worse than a softer photo.
+    shot = await mosaic(lat, lng, release.m, DETAIL_ZOOM, SATELLITE_IMAGE_SIZE, 1);
+  } catch (err) {
+    if (!(err instanceof SatelliteUnavailableError)) throw err;
+    shot = await mosaic(lat, lng, release.m, FALLBACK_ZOOM, SATELLITE_IMAGE_SIZE / 2, 0.75);
+    enlarge = true;
+  }
+
+  let image = sharp(shot.png);
+  if (enlarge) image = image.resize(SATELLITE_IMAGE_SIZE, SATELLITE_IMAGE_SIZE, { kernel: 'lanczos3' });
+  const jpeg = await image
     .composite([{ input: MARKER_SVG }])
     .jpeg({ quality: 82, mozjpeg: true })
     .toBuffer();
 
-  return { jpeg, photoId: centre.tile.servedId, release };
+  return { jpeg, photoId: shot.photoId, release };
 }
 
 // ─── Small in-memory cache (per server instance) ────────────────────────────
@@ -109,7 +132,7 @@ const MAX_CACHED = 80;
 const cache = new Map<string, Promise<SiteImage>>();
 
 export function getSiteImage(lat: number, lng: number, release: WaybackRelease): Promise<SiteImage> {
-  const key = `${release.m}:${lat.toFixed(5)}:${lng.toFixed(5)}`;
+  const key = `${release.m}:${DETAIL_ZOOM}:${lat.toFixed(5)}:${lng.toFixed(5)}`;
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key); // refresh LRU position
@@ -129,7 +152,11 @@ export function getSiteImage(lat: number, lng: number, release: WaybackRelease):
  * skip years with nothing new. Null when the tile can't be fetched.
  */
 export async function photoIdAt(lat: number, lng: number, release: WaybackRelease): Promise<string | null> {
-  const { x, y } = globalPixel(lat, lng);
-  const tile = await fetchTile(release.m, Math.floor(x / TILE), Math.floor(y / TILE));
-  return tile?.servedId ?? null;
+  // Same zoom choice as the photo itself, so the ids match the photos' X-Imagery-Photo-Id.
+  for (const zoom of [DETAIL_ZOOM, FALLBACK_ZOOM]) {
+    const { x, y } = globalPixel(lat, lng, zoom);
+    const tile = await fetchTile(release.m, zoom, Math.floor(x / TILE), Math.floor(y / TILE));
+    if (tile) return `${zoom}/${tile.servedId}`;
+  }
+  return null;
 }

@@ -104,7 +104,7 @@ export async function NewsSection() {
   return (
     <section aria-labelledby="news-title" className="border-b border-line bg-sunken/50">
       <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
-        <div className="reveal max-w-3xl">
+        <div data-guide="home-news" className="reveal max-w-3xl">
           <p className="text-sm font-semibold text-accent">{t.homeEyebrow}</p>
           <h2 id="news-title" className="mt-2 text-3xl font-bold leading-tight tracking-tight text-ink text-balance sm:text-4xl">
             {t.homeTitle}

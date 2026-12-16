@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import Link from '@/i18n/link';
 import { Building2, Camera, Check, ChevronDown, ChevronRight, ExternalLink, FileText, Link2, MapPin, Share2 } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
@@ -17,6 +17,7 @@ import LocateCard from '@/components/locate-flow/LocateCard';
 import CommunityTab from './components/CommunityTab';
 import WarningSigns from './components/WarningSigns';
 import { NewsGroups } from '@/components/news/in-news';
+import { GUIDE_IDS, GuideButton, useGuide, type GuideStep } from '@/components/guide/guide';
 import type { ProjectNews } from '@/lib/news';
 import ProjectTimeline from './components/ProjectTimeline';
 import MoneyVsWork from './components/MoneyVsWork';
@@ -184,10 +185,25 @@ function DocumentsButton({ project }: { project: ProjectDetailData }) {
 }
 
 /** A titled block of the page. One look for every section, so the page reads as one story. */
-function PageSection({ id, title, intro, children, action }: { id: string; title: string; intro?: string; children: ReactNode; action?: ReactNode }) {
+function PageSection({
+  id,
+  title,
+  intro,
+  children,
+  action,
+  guide,
+}: {
+  id: string;
+  title: string;
+  intro?: string;
+  children: ReactNode;
+  action?: ReactNode;
+  /** The page tour's mark for this section's heading. */
+  guide?: string;
+}) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-[calc(var(--header-total)+1rem)] space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div data-guide={guide} className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 id={`${id}-title`} className="font-display text-2xl font-semibold tracking-tight text-ink">
             {title}
@@ -209,6 +225,7 @@ function FromAbove({ project }: { project: ProjectDetailData }) {
   return (
     <PageSection
       id="from-above"
+      guide="project-above"
       title={t.fromAbove}
       intro={t.fromAboveBody}
       action={
@@ -308,6 +325,23 @@ export default function ProjectView({ id, initialProject, news }: { id: string; 
   const regionName = loc?.region ?? '';
   const note = dict.terms.locationNotes[loc?.quality ?? 'UNKNOWN'] ?? null;
 
+  // First visit to any project page: offer a short tour of how to read it (steps left out when not on the page).
+  const tour = dict.tour;
+  const guideSteps = useMemo<GuideStep[]>(
+    () => [
+      { ...tour.project[0] },
+      { target: '[data-guide="project-money"]', ...tour.project[1] },
+      { target: '[data-guide="project-warnings"]', ...tour.project[2] },
+      { target: '[data-guide="project-timeline"]', ...tour.project[3] },
+      { target: '[data-guide="project-news"]', ...tour.project[4] },
+      { target: '[data-guide="project-above"]', ...tour.project[5] },
+      { target: '[data-guide="project-ask"]', ...tour.project[6] },
+      { target: '[data-guide="project-report"]', ...tour.project[7] },
+    ],
+    [tour],
+  );
+  const guide = useGuide(GUIDE_IDS.project, guideSteps);
+
   return (
     <div className="bg-canvas text-ink">
       <header className="border-b border-navy-100 bg-navy-50">
@@ -385,6 +419,7 @@ export default function ProjectView({ id, initialProject, news }: { id: string; 
             )}
             <DocumentsButton project={project} />
             <ShareButton title={project.name} />
+            <GuideButton onClick={guide.start} label={tour.helpShort} />
           </div>
         </div>
       </header>
@@ -392,25 +427,32 @@ export default function ProjectView({ id, initialProject, news }: { id: string; 
       <div className="mx-auto max-w-4xl space-y-12 px-4 py-8 sm:px-8 lg:py-12">
         <PageSection id="glance" title={t.page.glance}>
           <div className="grid gap-4 md:grid-cols-2">
-            <MoneyVsWork
-              budgetPHP={project.budgetPHP}
-              amountPaid={project.amountPaid}
-              progress={project.progress}
-              citizenProgress={reportSummary?.avgProgress ?? null}
-            />
-            <WarningSigns project={project} />
+            {/* One-cell grids, so each card still fills the row's height. */}
+            <div data-guide="project-money" className="grid">
+              <MoneyVsWork
+                budgetPHP={project.budgetPHP}
+                amountPaid={project.amountPaid}
+                progress={project.progress}
+                citizenProgress={reportSummary?.avgProgress ?? null}
+              />
+            </div>
+            <div data-guide="project-warnings" className="grid">
+              <WarningSigns project={project} />
+            </div>
           </div>
-          <ProjectTimeline
-            startDate={project.startDate}
-            completionDate={project.completionDate}
-            status={project.status}
-            progress={project.progress}
-            reports={citizenReports.map((r) => ({ id: r.id, createdAt: r.createdAt }))}
-          />
+          <div data-guide="project-timeline">
+            <ProjectTimeline
+              startDate={project.startDate}
+              completionDate={project.completionDate}
+              status={project.status}
+              progress={project.progress}
+              reports={citizenReports.map((r) => ({ id: r.id, createdAt: r.createdAt }))}
+            />
+          </div>
         </PageSection>
 
         {news && news.project.length + news.contractor.length + news.area.length > 0 && (
-          <PageSection id="news" title={dict.common.news.title} intro={dict.common.news.intro}>
+          <PageSection id="news" guide="project-news" title={dict.common.news.title} intro={dict.common.news.intro}>
             <NewsGroups
               lang={lang}
               t={dict.common.news}
@@ -440,6 +482,7 @@ export default function ProjectView({ id, initialProject, news }: { id: string; 
         <Details project={project} />
       </div>
       <SiteFooter className="mt-4" />
+      {guide.ui}
     </div>
   );
 }

@@ -30,7 +30,7 @@ import {
  * the page can explain itself; it never fails with a 500.
  */
 
-const PROMPT_VERSION = 2;
+const PROMPT_VERSION = 3; // 3: closer photos (~450 m across, src/lib/satellite.ts)
 
 const RESPONSE_SCHEMA = {
   type: Type.OBJECT,
