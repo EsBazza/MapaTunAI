@@ -30,7 +30,7 @@ function Bar({ label, value, detail, color, delay }: { label: string; value: num
         <motion.div
           className={`h-full origin-left rounded-full ${color}`}
           style={{ width: `${pct}%` }}
-          initial={{ transform: reduce ? 'scaleX(1)' : 'scaleX(0)' }}
+          initial={{ transform: 'scaleX(0)' }}
           whileInView={{ transform: 'scaleX(1)' }}
           viewport={{ once: true, margin: '-40px' }}
           transition={{ duration: reduce ? 0 : 0.6, ease: EASE_OUT, delay: reduce ? 0 : delay }}

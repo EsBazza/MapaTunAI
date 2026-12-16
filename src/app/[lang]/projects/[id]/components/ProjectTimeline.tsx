@@ -146,7 +146,7 @@ export default function ProjectTimeline({ startDate, completionDate, status, pro
   ].sort((a, b) => a.time - b.time);
 
   const grow = {
-    initial: { transform: reduce ? 'scaleX(1)' : 'scaleX(0)' },
+    initial: { transform: 'scaleX(0)' },
     whileInView: { transform: 'scaleX(1)' },
     viewport: { once: true },
   };
@@ -274,7 +274,7 @@ function PaceBar({ label, pct, note, color, reduce }: { label: string; pct: numb
         <motion.div
           className={`h-full origin-left rounded-full ${color}`}
           style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
-          initial={{ transform: reduce ? 'scaleX(1)' : 'scaleX(0)' }}
+          initial={{ transform: 'scaleX(0)' }}
           whileInView={{ transform: 'scaleX(1)' }}
           viewport={{ once: true }}
           transition={{ duration: reduce ? 0 : 0.5, ease: EASE_OUT }}
