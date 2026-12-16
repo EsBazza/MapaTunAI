@@ -64,7 +64,7 @@ export function parsedWhere(parsed: ParsedQuery): Prisma.ProjectWhereInput[] {
         years.push(t.year);
         break;
       case 'flag':
-        and.push(t.flag === 'neverStarted' ? { flagNeverStarted: true } : FLAGGED_WHERE);
+        and.push(t.flag === 'neverStarted' ? { flagNeverStarted: true } : t.flag === 'stalled' ? { flagStalled: true } : FLAGGED_WHERE);
         break;
       case 'contract':
         and.push({ id: t.id });

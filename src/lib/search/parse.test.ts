@@ -71,6 +71,8 @@ describe('parseQuery', () => {
     expect(labels('not started')).toEqual(['Hasn’t started']);
     expect(labels('on-going')).toEqual(['Ongoing']);
     expect(labels('red flags')).toEqual(['Any warning sign']);
+    expect(labels('delayed roads')).toEqual(['Slow progress', 'Roads']);
+    expect(labels('nakatengga')).toEqual(['Slow progress']);
   });
 
   it('says plainly what the data cannot answer, and filters nothing for it', () => {

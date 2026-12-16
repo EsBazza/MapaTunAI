@@ -17,7 +17,7 @@ export const SEVERITY_COLORS: Record<string, string> = {
 
 /** Anomaly flag color mapping */
 export const FLAG_COLORS: Record<string, string> = {
-  'Stalled': 'bg-yellow-100 text-yellow-800 border-yellow-300',
+  'Slow progress': 'bg-yellow-100 text-yellow-800 border-yellow-300',
   'Never Started': 'bg-gray-100 text-gray-800 border-gray-300',
   'Overdue': 'bg-red-100 text-red-800 border-red-300',
   'Overpaid': 'bg-purple-100 text-purple-800 border-purple-300',
@@ -26,7 +26,7 @@ export const FLAG_COLORS: Record<string, string> = {
 
 /** Plain-language labels for flag keys (keys stay stable for colours/logic) */
 export const FLAG_LABELS: Record<string, string> = {
-  'Stalled': 'No recent progress',
+  'Slow progress': 'Slow progress',
   'Never Started': "Hasn't started",
   'Overdue': 'Past deadline',
   'Overpaid': 'Paid but little work done',

@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { legacyProvince, projectLocation, LOCATION_SELECT } from '@/lib/location';
 import { cleanProjectTitle } from '@/lib/title-cleaner';
 import { computeRiskScore, withCurrentFlags } from '@/lib/anomaly-flags';
+import { getRecordDate } from '@/lib/record-date';
 import { directDocumentUrl } from '@/lib/documents';
 import { RISK_REPORT_QUERY, reportShowsWork } from '@/lib/reports/public';
 
@@ -27,10 +28,10 @@ const PROJECT_INCLUDE = {
  * Wrapped in React.cache so the page and anything else in the same request share one query.
  */
 export const loadProjectDetail = cache(async (id: string) => {
-  const stored = await prisma.project.findUnique({ where: { id }, include: PROJECT_INCLUDE });
+  const [stored, recordDate] = await Promise.all([prisma.project.findUnique({ where: { id }, include: PROJECT_INCLUDE }), getRecordDate()]);
   if (!stored) return null;
   // Flags from the current rules, not whatever an older import stored.
-  const project = withCurrentFlags(stored, stored.citizenReports.filter(reportShowsWork).length);
+  const project = withCurrentFlags(stored, stored.citizenReports.filter(reportShowsWork).length, recordDate);
 
   const location = projectLocation(project);
   const riskScore = computeRiskScore(project);

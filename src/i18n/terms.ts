@@ -19,7 +19,6 @@ export function chipLabel(t: TermsDict, term: { kind: string; label: string }): 
 /** A note on what the data can't answer, matched by its subject. */
 export function noticeText(t: TermsDict, text: string): string {
   if (/target dates/.test(text)) return t.notices.late;
-  if (/last moved/.test(text)) return t.notices.stalled;
   if (/payment amounts/.test(text)) return t.notices.payment;
   return text;
 }

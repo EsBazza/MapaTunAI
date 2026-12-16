@@ -15,10 +15,9 @@ import { SiteFooter } from '@/components/site-footer';
 
 const STATUSES = ['On-Going', 'Completed', 'For Procurement', 'Not Yet Started', 'Terminated'];
 // Only signs the current data can show. "Paid but little work done" and "Payment
-// not yet released" need payment amounts, "Past deadline" needs target dates and
-// "No progress for 6+ months" needs activity dates; DPWH's public data has none of
-// these yet (see src/lib/anomaly-flags.ts). Add them back when the sync brings them in.
-const FLAGS = ['neverStarted'] as const;
+// not yet released" need payment amounts and "Past deadline" needs target dates;
+// DPWH's public data has neither yet (see src/lib/anomaly-flags.ts).
+const FLAGS = ['neverStarted', 'stalled'] as const;
 const SORTS = ['budgetPHP-desc', 'budgetPHP-asc', 'progress-asc', 'progress-desc', 'startDate-desc', 'startDate-asc'];
 
 type Tab = 'all' | 'projects' | 'contractors';

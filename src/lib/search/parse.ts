@@ -27,7 +27,7 @@ export interface PlaceIndex {
 }
 
 export type ProjectStatus = 'Completed' | 'On-Going' | 'For Procurement' | 'Not Yet Started' | 'Terminated';
-export type SearchFlag = 'neverStarted' | 'flagged';
+export type SearchFlag = 'neverStarted' | 'stalled' | 'flagged';
 
 export type Term =
   | { kind: 'place'; label: string; places: Place[]; without: string }
@@ -73,8 +73,6 @@ type Intent =
 
 const LATE =
   'DPWH doesn’t publish target dates yet, so we can’t tell which projects are late. Showing every match instead.';
-const STALLED =
-  'DPWH doesn’t publish when work last moved, so we can’t tell which projects stalled. Showing every match instead.';
 const PAYMENT =
   'DPWH doesn’t publish payment amounts yet, so we can’t compare money paid with work done. Showing every match instead.';
 
@@ -92,8 +90,12 @@ const INTENT_WORDS: Array<[string[], Intent]> = [
     { kind: 'flag', flag: 'neverStarted', label: 'Hasn’t started' },
   ],
   [['flagged', 'red flag', 'red flags', 'warning', 'warnings', 'warning sign', 'warning signs', 'kahina hinala'], { kind: 'flag', flag: 'flagged', label: 'Any warning sign' }],
-  [['late', 'overdue', 'delayed', 'delay', 'past deadline', 'huli', 'naantala', 'atrasado'], { kind: 'notice', text: LATE }],
-  [['stalled', 'abandoned', 'tengga', 'nakatengga', 'inabandona'], { kind: 'notice', text: STALLED }],
+  // "Late" needs a deadline DPWH doesn't publish; "delayed" and "stalled" mean slow progress, which the record shows.
+  [['late', 'overdue', 'past deadline', 'huli', 'lampas sa deadline'], { kind: 'notice', text: LATE }],
+  [
+    ['slow', 'slow progress', 'delayed', 'delay', 'behind', 'stalled', 'abandoned', 'mabagal', 'naantala', 'atrasado', 'tengga', 'nakatengga', 'inabandona'],
+    { kind: 'flag', flag: 'stalled', label: 'Slow progress' },
+  ],
   [['unpaid', 'overpaid', 'paid', 'payment', 'bayad', 'binayaran'], { kind: 'notice', text: PAYMENT }],
 ];
 

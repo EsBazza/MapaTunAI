@@ -14,11 +14,10 @@ function project(overrides: Partial<Parameters<typeof computeAnomalyFlags>[0]> =
     completionDate: daysAhead(100) as Date | null,
     amountPaid: 0,
     budgetPHP: 10_000_000,
-    lastActivityAt: null as Date | null,
     ...overrides,
   };
 }
-const flags = (p: ReturnType<typeof project>, reports = 0, opts = {}) => computeAnomalyFlags(p, null, reports, opts);
+const flags = (p: ReturnType<typeof project>, reports = 0, opts = {}) => computeAnomalyFlags(p, reports, opts);
 
 describe('paymentRecorded', () => {
   it('treats 0 and missing as "not published", not "nothing paid"', () => {
@@ -85,17 +84,42 @@ describe('payment not yet released', () => {
   });
 });
 
-describe('no progress for 6+ months', () => {
-  it('needs an activity date that is 180+ days old', () => {
-    expect(flags(project({ lastActivityAt: daysAgo(181) })).flagStalled).toBe(true);
-    expect(flags(project({ lastActivityAt: daysAgo(30) })).flagStalled).toBe(false);
+describe('slow progress', () => {
+  const slow = (over = {}, reports = 0, opts = {}) => flags(project({ startDate: daysAgo(560), progress: 10, ...over }), reports, opts).flagStalled;
+  it('flags ongoing work under 25% done 18 months after its start', () => {
+    expect(slow()).toBe(true);
+    expect(slow({ progress: 24.9 })).toBe(true);
   });
-  it('stays off with no activity date at all', () => {
-    expect(flags(project({ lastActivityAt: null })).flagStalled).toBe(false);
+  it('waits 18 months', () => {
+    expect(slow({ startDate: daysAgo(500) })).toBe(false);
   });
-  it('only applies to ongoing, unfinished work', () => {
-    expect(flags(project({ status: 'Completed', lastActivityAt: daysAgo(400) })).flagStalled).toBe(false);
-    expect(flags(project({ progress: 100, lastActivityAt: daysAgo(400) })).flagStalled).toBe(false);
+  it('is off once a quarter of the work is done', () => {
+    expect(slow({ progress: 25 })).toBe(false);
+  });
+  it('only applies to ongoing work', () => {
+    for (const status of ['Completed', 'Terminated', 'Not Yet Started', 'For Procurement']) expect(slow({ status })).toBe(false);
+  });
+  it('needs a start date', () => {
+    expect(slow({ startDate: null })).toBe(false);
+  });
+  it('leaves 0% to "hasn’t started", and takes over once a report says work began', () => {
+    const zero = flags(project({ startDate: daysAgo(560), progress: 0 }));
+    expect(zero.flagNeverStarted).toBe(true);
+    expect(zero.flagStalled).toBe(false);
+    const reported = flags(project({ startDate: daysAgo(560), progress: 0 }), 1);
+    expect(reported.flagNeverStarted).toBe(false);
+    expect(reported.flagStalled).toBe(true);
+  });
+});
+
+describe('record date (asOf)', () => {
+  it('counts time up to the record’s date, not today', () => {
+    expect(flags(project({ startDate: daysAgo(560), progress: 10 }), 0, { asOf: daysAgo(30) }).flagStalled).toBe(false);
+    expect(flags(project({ startDate: daysAgo(100), progress: 0 }), 0, { asOf: daysAgo(20) }).flagNeverStarted).toBe(false);
+  });
+  it('accepts an ISO string and falls back to today when missing', () => {
+    expect(flags(project({ startDate: daysAgo(560), progress: 10 }), 0, { asOf: daysAgo(0).toISOString() }).flagStalled).toBe(true);
+    expect(flags(project({ startDate: daysAgo(560), progress: 10 }), 0, { asOf: null }).flagStalled).toBe(true);
   });
 });
 
@@ -103,6 +127,12 @@ describe('supportedFlags', () => {
   it('drops a stored flag the current rules reject, like the old "overdue" on cancelled contracts', () => {
     const stored = { ...project({ status: 'Terminated', completionDate: daysAgo(100) }), ...flags(project()), flagOverdue: true };
     expect(supportedFlags(stored).flagOverdue).toBe(false);
+  });
+  it('keeps a stored "slow progress" that a citizen report produced at 0%', () => {
+    const p = project({ progress: 0, startDate: daysAgo(560) });
+    const stored = { ...p, ...flags(p, 1) };
+    expect(stored.flagStalled).toBe(true);
+    expect(supportedFlags(stored).flagStalled).toBe(true);
   });
   it('never adds a flag that was not stored', () => {
     const p = project({ progress: 0, startDate: daysAgo(400) });

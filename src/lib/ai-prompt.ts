@@ -39,7 +39,7 @@ FACTS (from official DPWH records, computed by MapaTunAI)
 - Paid so far: ${f.paid}${f.paidPct === null ? ' (percent unknown)' : ` (${f.paidPct}% of budget)`}
 - Work reported done by DPWH: ${f.workPct}%
 - Start date: ${f.start}
-- Deadline: ${f.deadline}
+- Work ended on: ${f.ended} (DPWH gives this date only once work has ended; DPWH publishes no deadlines)
 - Warning level: ${WARNING_LABELS.en[f.warningLevel]} (${f.riskScore}/100, computed from the records)
 - Warnings found:
 ${flags}
@@ -94,7 +94,7 @@ WHAT THE RECORDS SAY (official DPWH data)
 - Project: ${f.name}
 - Type: ${f.category}
 - Status: ${f.status}
-- Start date: ${f.start}; deadline: ${f.deadline}
+- Start date: ${f.start}; work ended on: ${f.ended}
 - Paid so far: ${f.paidPct === null ? f.paid : `${f.paidPct}% of the budget`}
 - Work reported done by DPWH: ${f.workPct}%
 

@@ -83,7 +83,7 @@ const en = {
     detailsHint: 'Contract number, dates, office and funding',
     contractNumber: 'Contract number',
     contractor: 'Contractor',
-    dates: 'Start and deadline',
+    dates: 'Start and end',
     office: 'Implementing office',
     funds: 'Source of funds',
     program: 'Program',
@@ -111,17 +111,17 @@ const en = {
     none: 'No warning signs in the record',
     why: {
       overpaid: 'More than 80% of the budget is recorded as paid, but less than 30% of the work is recorded as done.',
-      stalled: 'The project is recorded as still under way, but nothing new has been recorded for over 6 months.',
+      stalled: 'It has been under way for over 18 months, but the record shows less than a quarter of the work done. 99 in 100 finished DPWH projects took less than 18 months.',
       overdue: 'The target end date has passed, and the project is still not marked finished.',
       neverStarted: 'It was due to start over 3 months ago, the record still shows 0% done, and no one nearby has reported work.',
       paymentPending: 'The work is recorded as finished, but no payment is recorded yet. This is not a warning sign on its own.',
     },
     notProof: 'A warning sign means "worth checking", not proof of wrongdoing. Records can be late or wrong. If you can see the site, a report with photos helps.',
-    noneMeans: 'This only means the official record shows none of the signs we check for. It does not mean someone has inspected the work.',
+    noneMeans: 'We check whether the work has started and how fast it is moving. DPWH doesn’t publish deadlines or payments, so we can’t check those yet. This does not mean someone has inspected the work.',
   },
   warning: {
     explainer:
-      'A score from 0 to 100 made from the official records: money paid vs work done, delays, missed deadlines, and verified citizen reports. A high score means "worth checking", not proof of wrongdoing.',
+      'A score from 0 to 100 made from the official records: work that hasn’t started or is moving slowly, money paid vs work done (when DPWH publishes payments), and verified citizen reports. A high score means "worth checking", not proof of wrongdoing.',
     infoLabel: 'What does the warning level mean?',
   },
   timeline: {
@@ -266,7 +266,7 @@ const fil: ProjectDict = {
     detailsHint: 'Numero ng kontrata, mga petsa, opisina at pondo',
     contractNumber: 'Numero ng kontrata',
     contractor: 'Contractor',
-    dates: 'Simula at deadline',
+    dates: 'Simula at pagtatapos',
     office: 'Opisinang nagpapatupad',
     funds: 'Pinagmulan ng pondo',
     program: 'Programa',
@@ -294,17 +294,17 @@ const fil: ProjectDict = {
     none: 'Walang babala sa record',
     why: {
       overpaid: 'Mahigit 80% ng budget ang nakatalang naibayad na, pero wala pang 30% ng trabaho ang nakatalang tapos.',
-      stalled: 'Nakatalang ginagawa pa ang proyekto, pero walang bagong naitala nang mahigit 6 na buwan.',
+      stalled: 'Mahigit 18 buwan na itong ginagawa, pero wala pang sangkapat ng trabaho ang nakatalang tapos. 99 sa bawat 100 natapos na proyekto ng DPWH ang natapos nang wala pang 18 buwan.',
       overdue: 'Lumampas na ang target na petsa ng pagtatapos, at hindi pa rin ito nakatalang tapos.',
       neverStarted: 'Dapat nagsimula na ito mahigit 3 buwan na ang nakaraan, 0% pa rin ang nakatala, at wala pang nag-report mula sa malapit na may ginagawa na roon.',
       paymentPending: 'Nakatalang tapos na ang trabaho, pero wala pang nakatalang bayad. Sa sarili nito, hindi ito babala.',
     },
     notProof: 'Ang babala ay nangangahulugang "dapat suriin", hindi patunay ng katiwalian. Puwedeng huli o mali ang record. Kung nakikita mo ang site, malaking tulong ang report na may litrato.',
-    noneMeans: 'Ibig sabihin lang nito, wala sa opisyal na record ang mga babalang sinusuri namin. Hindi ibig sabihin na may nag-inspeksiyon na sa trabaho.',
+    noneMeans: 'Sinusuri namin kung nasimulan na ang trabaho at kung gaano kabilis ang usad nito. Hindi naglalathala ang DPWH ng mga deadline o bayad, kaya hindi pa namin masuri ang mga iyon. Hindi ibig sabihin nito na may nag-inspeksiyon na sa trabaho.',
   },
   warning: {
     explainer:
-      'Iskor mula 0 hanggang 100 batay sa opisyal na record: perang naibayad laban sa natapos na trabaho, mga pagkaantala, lampas na deadline, at mga na-verify na report ng mamamayan. Ang mataas na iskor ay nangangahulugang "dapat suriin", hindi patunay ng katiwalian.',
+      'Iskor mula 0 hanggang 100 batay sa opisyal na record: trabahong hindi pa nasisimulan o mabagal ang usad, perang naibayad laban sa natapos na trabaho (kapag inilathala ng DPWH ang bayad), at mga na-verify na report ng mamamayan. Ang mataas na iskor ay nangangahulugang "dapat suriin", hindi patunay ng katiwalian.',
     infoLabel: 'Ano ang ibig sabihin ng antas ng babala?',
   },
   timeline: {
