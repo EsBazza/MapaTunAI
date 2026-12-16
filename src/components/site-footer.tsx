@@ -6,7 +6,7 @@ import { useDict } from '@/i18n/client';
 import { LanguageSwitch } from './language-switch';
 import { ThemeToggle } from './theme-toggle';
 
-const linkClass = 'inline-flex min-h-11 items-center text-sm text-ink-muted transition-colors duration-150 hover:text-ink md:min-h-9';
+const linkClass = 'inline-flex min-h-11 items-center text-sm text-ink-muted transition-colors duration-150 hover:text-ink pointer-fine:min-h-9';
 
 export function SiteFooter({ className = '' }: { className?: string }) {
   const t = useDict().common.footer;
