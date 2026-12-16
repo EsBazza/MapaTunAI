@@ -66,9 +66,26 @@ export function toPublicReport(r: Row): PublicReport {
   };
 }
 
-/** Published, verified reports that feed the risk score. */
+/** Published, verified reports that feed the risk score and the warning signs. */
 export const RISK_REPORT_QUERY = {
   where: { status: 'PUBLISHED', verification: { in: ['VERIFIED', 'LEGACY_VERIFIED'] } },
-  select: { kind: true, rating: true, aiSeverity: true },
+  select: { kind: true, rating: true, aiSeverity: true, progressEstimate: true, workersSeen: true, issueTypes: true },
   take: 200,
 } satisfies Prisma.Project$citizenReportsArgs;
+
+/** Issue types someone can only pick once there is work to see. */
+const WORK_SEEN_ISSUES = ['WORK_ONGOING', 'FINISHED_OK', 'POOR_QUALITY'];
+
+/**
+ * A report that says work has begun: some progress, workers seen, or an issue
+ * that needs something built. Only these clear "hasn't started"; a report of
+ * "No work happening" must not.
+ */
+export function reportShowsWork(r: { progressEstimate: number | null; workersSeen: boolean | null; issueTypes: string[] }): boolean {
+  return (r.progressEstimate ?? 0) > 0 || r.workersSeen === true || r.issueTypes.some((i) => WORK_SEEN_ISSUES.includes(i));
+}
+
+/** reportShowsWork as a database filter. */
+export const WORK_SEEN_WHERE = {
+  OR: [{ progressEstimate: { gt: 0 } }, { workersSeen: true }, { issueTypes: { hasSome: WORK_SEEN_ISSUES } }],
+} satisfies Prisma.CitizenReportWhereInput;

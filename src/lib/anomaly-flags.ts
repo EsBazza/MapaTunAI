@@ -43,7 +43,7 @@ export function computeAnomalyFlags(
     lastActivityAt?: Date | string | null;
   },
   latestUpdate: { createdAt: Date } | null,
-  /** Published citizen reports on the project. */
+  /** Published citizen reports that say work has begun (reportShowsWork in src/lib/reports/public.ts). */
   citizenReportCount: number,
   options: FlagOptions = {}
 ): AnomalyFlags {
@@ -53,7 +53,8 @@ export function computeAnomalyFlags(
   const end = project.completionDate ? new Date(project.completionDate).getTime() : NaN;
 
   // Stalled: ongoing, unfinished, and no recorded activity for 180+ days.
-  // With no activity date at all we can't tell, so it stays off.
+  // With no activity date at all we can't tell, so it stays off. Citizen reports
+  // never set the activity date: a "no work happening" report must not clear it.
   const referenceRaw = latestUpdate?.createdAt ?? project.lastActivityAt ?? null;
   const referenceTime = referenceRaw ? new Date(referenceRaw).getTime() : NaN;
   const flagStalled =
@@ -63,7 +64,7 @@ export function computeAnomalyFlags(
     now - referenceTime >= STALLED_DAYS * DAY_MS;
 
   // Hasn't started: due to be under way (ongoing or not yet started) for 90+ days,
-  // 0% work done, and no citizen report saying otherwise. Completed, cancelled and
+  // 0% work done, and no citizen report saying work has begun. Completed, cancelled and
   // procurement-stage projects never count: a 0% there is a records gap, not a delay.
   const flagNeverStarted =
     (status === 'On-Going' || status === 'Not Yet Started') &&

@@ -7,6 +7,7 @@
  */
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { computeAnomalyFlags, type AnomalyFlags } from '@/lib/anomaly-flags';
+import { WORK_SEEN_WHERE } from '@/lib/reports/public';
 import { flagsToBits } from './flags-bits';
 
 export const FLAG_KEYS: Array<keyof AnomalyFlags> = ['flagNeverStarted', 'flagStalled', 'flagOverdue', 'flagOverpaid', 'flagPaymentPending'];
@@ -26,11 +27,11 @@ export interface FlagRecompute {
   totals: Array<{ flag: keyof AnomalyFlags; stored: number; recomputed: number }>;
 }
 
-/** Published reports that passed SMS verification, per project. */
+/** Published, SMS-verified reports that say work has begun (reportShowsWork), per project. */
 export async function verifiedReportCounts(db: PrismaClient): Promise<Map<string, number>> {
   const rows = await db.citizenReport.groupBy({
     by: ['projectId'],
-    where: { status: 'PUBLISHED', verification: { in: ['VERIFIED', 'LEGACY_VERIFIED'] } },
+    where: { status: 'PUBLISHED', verification: { in: ['VERIFIED', 'LEGACY_VERIFIED'] }, ...WORK_SEEN_WHERE },
     _count: { _all: true },
   });
   return new Map(rows.map((r) => [r.projectId, r._count._all]));

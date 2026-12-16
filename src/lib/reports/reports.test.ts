@@ -4,6 +4,7 @@ import { submitReportSchema } from './validate';
 import { coerceTriage } from './triage';
 import { photoFlags } from './checks';
 import { computeRiskScore } from '@/lib/anomaly-flags';
+import { reportShowsWork } from './public';
 
 const UUID = '123e4567-e89b-42d3-a456-426614174000';
 const REPORTER = 'cmabc1234567890xyz';
@@ -89,6 +90,21 @@ describe('photo checks', () => {
     expect(
       photoFlags({ ...site, reusedElsewhere: false, photos: [{ exifLat: 14.61, exifLng: 121.0, exifTakenAt: new Date('2025-01-01') }] })
     ).toEqual(['photo_old']);
+  });
+});
+
+describe('reportShowsWork', () => {
+  const r = (o: Partial<Parameters<typeof reportShowsWork>[0]> = {}) => ({ progressEstimate: null, workersSeen: null, issueTypes: [], ...o });
+  it('counts reports that saw work begin', () => {
+    expect(reportShowsWork(r({ progressEstimate: 20 }))).toBe(true);
+    expect(reportShowsWork(r({ workersSeen: true }))).toBe(true);
+    expect(reportShowsWork(r({ issueTypes: ['WORK_ONGOING'] }))).toBe(true);
+    expect(reportShowsWork(r({ issueTypes: ['POOR_QUALITY'] }))).toBe(true);
+  });
+  it('does not count reports that say nothing is happening', () => {
+    expect(reportShowsWork(r({ issueTypes: ['NO_WORK'] }))).toBe(false);
+    expect(reportShowsWork(r({ issueTypes: ['ABANDONED'], progressEstimate: 0, workersSeen: false }))).toBe(false);
+    expect(reportShowsWork(r())).toBe(false);
   });
 });
 
