@@ -8,7 +8,7 @@ import { MainLayoutWrapper } from '@/components/main-layout-wrapper';
 import { LangProvider } from '@/i18n/client';
 import { LANGS, hasLang, htmlLang } from '@/i18n/config';
 import { DICTIONARIES } from '@/i18n/dictionaries';
-import { THEME_SCRIPT } from '@/lib/theme-script';
+import { ThemeScript } from '@/components/theme-script';
 
 const publicSans = Public_Sans({
   subsets: ['latin'],
@@ -49,10 +49,10 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
   if (!hasLang(lang)) notFound();
   const t = DICTIONARIES[lang].common;
   return (
-    // data-theme is set before paint by THEME_SCRIPT, so React must accept the DOM's value.
+    // data-theme is set before paint by <ThemeScript />, so React must accept the DOM's value.
     <html lang={htmlLang(lang)} data-theme="light" className={`${publicSans.variable} ${sourceSerif.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <ThemeScript />
       </head>
       <body className="min-h-dvh bg-canvas text-ink antialiased overflow-x-hidden">
         <a
