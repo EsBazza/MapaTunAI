@@ -60,6 +60,9 @@ jobs:
       DATABASE_URL: ${{ secrets.CI_DATABASE_URL }}
       DIRECT_URL: ${{ secrets.CI_DATABASE_URL }}
       NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.NEXT_PUBLIC_MAPBOX_TOKEN }}
+      # Test-only values: they sign cookies and hash numbers for this throwaway server, nothing real.
+      REPORTER_SESSION_SECRET: ci-only-reporter-session-secret
+      PHONE_HASH_SECRET: ci-only-phone-hash-secret
     steps:
       - name: Check for a CI database
         id: db
