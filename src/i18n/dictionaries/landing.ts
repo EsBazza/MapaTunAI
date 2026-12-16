@@ -28,7 +28,7 @@ const en = {
     ],
     questions: [
       { title: 'Was it built?', body: 'Compare satellite photos of the site from before the work and from today.', href: '/map', link: 'Open the map' },
-      { title: 'Is the work moving?', body: 'See which projects haven’t started, months after their start date.', href: '/search?flag=neverStarted', link: 'See those projects' },
+      { title: 'Is the work moving?', body: 'See which projects haven’t started, or are far behind for how long they’ve run.', href: '/search?q=warning+signs', link: 'See those projects' },
       { title: 'Who built it?', body: 'Every contractor: how much they won, where, and how many contracts were cancelled.', href: '/contractors', link: 'Browse contractors' },
     ],
   },
@@ -110,7 +110,7 @@ const fil: LandingDict = {
     ],
     questions: [
       { title: 'Naitayo ba?', body: 'Ikumpara ang satellite photo ng lugar bago ang trabaho at ngayon.', href: '/map', link: 'Buksan ang mapa' },
-      { title: 'Umuusad ba ang trabaho?', body: 'Tingnan kung aling mga proyekto ang hindi pa nasisimulan, ilang buwan matapos ang petsa ng simula.', href: '/search?flag=neverStarted', link: 'Tingnan ang mga ito' },
+      { title: 'Umuusad ba ang trabaho?', body: 'Tingnan kung aling mga proyekto ang hindi pa nasisimulan, o mabagal ang usad para sa tagal na nitong ginagawa.', href: '/search?q=babala', link: 'Tingnan ang mga ito' },
       { title: 'Sino ang gumawa?', body: 'Bawat kontratista: magkano ang napanalunan, saan, at ilang kontrata ang kinansela.', href: '/contractors', link: 'Tingnan ang mga kontratista' },
     ],
   },
