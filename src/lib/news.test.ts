@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { NEWS, type NewsItem } from '@/data/news';
 import { featuredNews, newsForContractor, newsForProject, newsForProvince } from './news';
+import { hasNewsPicture, newsPhotoPath } from './news-photo';
 
 describe('the reviewed news list', () => {
   it('has unique ids and urls', () => {
@@ -77,5 +78,17 @@ describe('picking news for a page', () => {
   it('contractor and province lists, newest first', () => {
     expect(newsForContractor('pcab-1', list).map((x) => x.id)).toEqual(['proj', 'firm']);
     expect(newsForProvince('Bulacan', list).map((x) => x.id)).toEqual(['anywhere', 'proj', 'firm', 'area']);
+  });
+});
+
+describe('news card pictures', () => {
+  it('only for articles that name a project or a province', () => {
+    expect(hasNewsPicture({ about: { projects: ['22CC0058'] } })).toBe(true);
+    expect(hasNewsPicture({ about: { provinces: ['Bulacan'] } })).toBe(true);
+    expect(hasNewsPicture({ about: { contractors: ['pcab-1'] } })).toBe(false);
+    expect(hasNewsPicture({ about: {} })).toBe(false);
+  });
+  it('every id in the list makes a valid picture path', () => {
+    for (const n of NEWS) expect(newsPhotoPath(n.id)).toMatch(/^\/api\/news\/[a-z0-9-]{1,120}\/photo$/);
   });
 });
