@@ -2,13 +2,13 @@ import { prisma } from '@/lib/prisma';
 import { env } from '@/lib/env';
 import { getClientIp, jsonError, readJson } from '@/lib/api';
 import { limit, tooManyRequests } from '@/lib/rate-limit';
-import { normalizePhPhone } from '@/lib/reporter/phone';
-import { hmacPhone } from '@/lib/reporter/hmac';
+import { normalizeEmail } from '@/lib/reporter/email';
+import { hmacEmail } from '@/lib/reporter/hmac';
 import { confirmChallenge, prismaOtpStore } from '@/lib/reporter/otp';
 import { setReporterCookie } from '@/lib/reporter/session';
 
 /**
- * POST /api/verify/confirm { phone, code }
+ * POST /api/verify/confirm { email, code }
  * On success, marks this device as verified for 30 days (httpOnly cookie).
  */
 export async function POST(request: Request) {
@@ -16,16 +16,16 @@ export async function POST(request: Request) {
     const rl = await limit('verifyIp', getClientIp(request));
     if (!rl.success) return tooManyRequests(rl.retryAfter);
 
-    const body = await readJson<{ phone?: unknown; code?: unknown }>(request);
+    const body = await readJson<{ email?: unknown; code?: unknown }>(request);
     if (!body.ok) return body.response;
 
-    const phone = normalizePhPhone(body.data.phone);
+    const email = normalizeEmail(body.data.email);
     const code = typeof body.data.code === 'string' ? body.data.code.trim() : '';
-    if (!phone) return jsonError(400, 'Enter a Philippine mobile number.');
+    if (!email) return jsonError(400, 'Enter a valid email address.');
 
     const secret = env.PHONE_HASH_SECRET();
-    const phoneHmac = hmacPhone(phone, secret);
-    const result = await confirmChallenge(prismaOtpStore(prisma), phoneHmac, code, secret);
+    const identityHmac = hmacEmail(email.canonical, secret);
+    const result = await confirmChallenge(prismaOtpStore(prisma), identityHmac, code, secret);
 
     if (!result.ok) {
       switch (result.reason) {
@@ -40,13 +40,13 @@ export async function POST(request: Request) {
 
     const now = new Date();
     const reporter = await prisma.reporter.upsert({
-      where: { phoneHmac },
-      create: { phoneHmac, verifiedAt: now },
+      where: { identityHmac },
+      create: { identityHmac, verifiedAt: now },
       update: { verifiedAt: now },
       select: { id: true, blockedAt: true },
     });
     if (reporter.blockedAt) {
-      return jsonError(403, 'This number can no longer submit reports.');
+      return jsonError(403, 'This email address can no longer submit reports.');
     }
 
     const expiresAt = await setReporterCookie(reporter.id);

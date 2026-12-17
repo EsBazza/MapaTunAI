@@ -33,7 +33,7 @@ const en = {
       how: 'How it works',
     },
     fineprint: (year: number) =>
-      `© ${year} MapaTunAI by UA HOW 2. Contract figures come from public DPWH records. Satellite imagery: Esri World Imagery Wayback. Citizen reports are from SMS-verified reporters and are their own accounts.`,
+      `© ${year} MapaTunAI by UA HOW 2. Contract figures come from public DPWH records. Satellite imagery: Esri World Imagery Wayback. Citizen reports are from verified reporters and are their own accounts.`,
   },
   somethingWrong: 'Something went wrong',
   projectsWord: 'projects',
@@ -124,7 +124,7 @@ const fil: CommonDict = {
       how: 'Paano ito gumagana',
     },
     fineprint: (year) =>
-      `© ${year} MapaTunAI ng UA HOW 2. Galing sa pampublikong record ng DPWH ang mga halaga ng kontrata. Satellite imagery: Esri World Imagery Wayback. Ang mga report ng mamamayan ay mula sa mga reporter na na-verify sa SMS, at sarili nilang salaysay.`,
+      `© ${year} MapaTunAI ng UA HOW 2. Galing sa pampublikong record ng DPWH ang mga halaga ng kontrata. Satellite imagery: Esri World Imagery Wayback. Ang mga report ng mamamayan ay mula sa mga na-verify na reporter, at sarili nilang salaysay.`,
   },
   somethingWrong: 'May nangyaring mali',
   projectsWord: 'proyekto',

@@ -38,7 +38,7 @@ export interface FlagRecompute {
   totals: Array<{ flag: keyof AnomalyFlags; stored: number; recomputed: number }>;
 }
 
-/** Published, SMS-verified reports that say work has begun (reportShowsWork), per project. */
+/** Published, verified reports that say work has begun (reportShowsWork), per project. */
 export async function verifiedReportCounts(db: PrismaClient): Promise<Map<string, number>> {
   const rows = await db.citizenReport.groupBy({
     by: ['projectId'],

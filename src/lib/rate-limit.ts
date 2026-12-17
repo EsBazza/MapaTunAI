@@ -10,13 +10,16 @@ import { rateLimit as memoryRateLimit } from '@/lib/api';
 type Window = `${number} ${'s' | 'm' | 'h' | 'd'}`;
 
 export const LIMITS = {
-  /** SMS sends per phone number. */
-  otpPhone: { tokens: 3, window: '15 m' },
-  otpPhoneDaily: { tokens: 8, window: '1 d' },
-  /** SMS sends per IP address. */
+  /** Code emails per address (keyed by its hash). */
+  otpAddress: { tokens: 3, window: '15 m' },
+  otpAddressDaily: { tokens: 8, window: '1 d' },
+  /** Code emails per IP address. */
   otpIp: { tokens: 5, window: '1 h' },
-  /** All SMS, all users: caps the worst-case bill. Override with SMS_DAILY_CAP. */
-  smsGlobal: { tokens: Number(process.env.SMS_DAILY_CAP) || 500, window: '1 d' },
+  /**
+   * All code emails, all users. Gmail suspends sending past about 500 a day, so
+   * this stays under it. Override with EMAIL_DAILY_CAP.
+   */
+  emailGlobal: { tokens: Number(process.env.EMAIL_DAILY_CAP) || 400, window: '1 d' },
   /** Code confirmations per IP (each code also has its own 5-attempt limit). */
   verifyIp: { tokens: 20, window: '15 m' },
   upload: { tokens: 30, window: '1 h' },
