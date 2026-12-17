@@ -24,7 +24,7 @@ export const MIN_PEOPLE = 2;
 export const REPLACE_MIN_PEOPLE = 3;
 /** The phone's own estimate of its GPS error must be at most this. */
 export const MAX_ACCURACY_M = 50;
-/** A reporter's first SMS verification must be at least this old. */
+/** A reporter's first verification must be at least this old. */
 export const MIN_REPORTER_AGE_HOURS = 24;
 /** Proposals one reporter can send in 24 hours (and only one per project, ever). */
 export const DAILY_PROPOSALS = 3;

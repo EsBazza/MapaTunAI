@@ -50,7 +50,7 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const MAX_REPORTS_PER_PHONE_PER_PROJECT = 3;
 export const MAX_REPORTS_PER_IP_PER_DAY = 10;
 export const OTP_EXPIRY_MINUTES = 5;
-export const DEMO_PHONE_NUMBER = '+639000000000';
+export const DEMO_EMAIL = 'demo@example.com';
 
 /** ESRI Wayback MapServer release identifiers */
 export const ESRI_WAYBACK_CATALOG: Record<number, { m: string; itemId: string; name: string; releaseDate: string }> = {

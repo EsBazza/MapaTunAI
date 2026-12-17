@@ -52,7 +52,7 @@ export interface ReporterStatus {
 
 export const reporterStatusKey = ['reporter-status'] as const;
 
-/** Is this device SMS-verified? (30-day cookie, checked on the server.) */
+/** Is this device verified? (30-day cookie, checked on the server.) */
 export function useReporterStatus(enabled = true) {
   return useQuery({
     queryKey: reporterStatusKey,

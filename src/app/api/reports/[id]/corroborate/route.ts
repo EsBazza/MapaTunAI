@@ -16,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     if (await isBotRequest()) return jsonError(403, 'Access denied.');
     const session = await getReporterSession();
-    if (!session) return jsonError(401, 'Verify your phone number first.', { reason: 'unverified' });
+    if (!session) return jsonError(401, 'Verify your email first.', { reason: 'unverified' });
 
     const rl = await limit('corroborate', session.reporterId);
     if (!rl.success) return tooManyRequests(rl.retryAfter);

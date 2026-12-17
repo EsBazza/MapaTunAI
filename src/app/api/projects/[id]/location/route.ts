@@ -69,7 +69,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!projectId) return jsonError(400, 'That is not a valid project ID.');
 
     const session = await getReporterSession();
-    if (!session) return jsonError(401, 'Verify your phone number first.', { reason: 'unverified' });
+    if (!session) return jsonError(401, 'Verify your email first.', { reason: 'unverified' });
     const { reporterId } = session;
 
     const rl = await limit('locate', reporterId);

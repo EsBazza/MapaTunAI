@@ -77,7 +77,7 @@ export async function POST(request: Request) {
     if (!mode) return jsonError(503, 'Photo uploads are not set up yet.');
 
     const session = await getReporterSession();
-    if (!session) return jsonError(401, 'Verify your phone number first.', { reason: 'unverified' });
+    if (!session) return jsonError(401, 'Verify your email first.', { reason: 'unverified' });
 
     const rl = await limit('upload', session.reporterId);
     if (!rl.success) return tooManyRequests(rl.retryAfter, 'Too many photo uploads. Please try again later.');

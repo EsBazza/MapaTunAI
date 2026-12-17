@@ -20,9 +20,14 @@ export const env = {
   DATABASE_URL: () => getEnvVar('DATABASE_URL'),
   GEMINI_API_KEY: () => getEnvVar('GEMINI_API_KEY'),
   PSA_PSGC_TOKEN: () => getEnvVar('PSA_PSGC_TOKEN'),
+  /** Dormant: SMS codes are off while codes go by email. */
   SEMAPHORE_API_KEY: () => getEnvVar('SEMAPHORE_API_KEY'),
+  /** The dedicated Gmail account that sends verification codes. */
+  GMAIL_USER: () => getEnvVar('GMAIL_USER'),
+  /** A Google app password for GMAIL_USER (needs 2-step verification on that account). */
+  GMAIL_APP_PASSWORD: () => getEnvVar('GMAIL_APP_PASSWORD'),
   CRON_SECRET: () => getEnvVar('CRON_SECRET'),
-  /** Keys the phone-number HMAC. Rotating it un-links every existing reporter. */
+  /** Keys the reporter HMAC (email, formerly phone). Rotating it un-links every existing reporter. */
   PHONE_HASH_SECRET: () => getEnvVar('PHONE_HASH_SECRET'),
   /** Signs the 30-day reporter cookie. Rotating it signs everyone out. */
   REPORTER_SESSION_SECRET: () => getEnvVar('REPORTER_SESSION_SECRET'),

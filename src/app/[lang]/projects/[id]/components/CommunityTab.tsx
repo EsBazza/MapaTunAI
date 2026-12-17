@@ -28,7 +28,7 @@ import LocateCard from '@/components/locate-flow/LocateCard';
 const T = {
   en: {
     title: 'Reports from people nearby',
-    ctaBody: 'Photos and notes from people who were at the site. To post, you need to be within 15 km and verify your phone number.',
+    ctaBody: 'Photos and notes from people who were at the site. To post, you need to be within 15 km and verify your email.',
     ctaButton: 'Send a report',
     ctaFirst: 'Send the first report',
     locationOff: "Reports are off because we don't have this project's exact location yet.",
@@ -59,7 +59,7 @@ const T = {
   },
   fil: {
     title: 'Mga report ng mga nasa malapit',
-    ctaBody: 'Mga litrato at tala mula sa mga taong nasa site. Para mag-post, kailangang nasa loob ka ng 15 km at i-verify ang numero mo.',
+    ctaBody: 'Mga litrato at tala mula sa mga taong nasa site. Para mag-post, kailangang nasa loob ka ng 15 km at i-verify ang email mo.',
     ctaButton: 'Magpadala ng report',
     ctaFirst: 'Ipadala ang unang report',
     locationOff: 'Naka-off ang mga report dahil wala pa kaming eksaktong lokasyon ng proyektong ito.',

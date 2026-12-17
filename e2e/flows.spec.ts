@@ -265,19 +265,19 @@ test.describe('report flow (mocked)', () => {
   // A 1×1 JPEG.
   const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
 
-  test('what you saw and photos first, then the phone number with SMS autofill, then it sends', async ({ page, context }, info) => {
+  test('what you saw and photos first, then the email and its code, then it sends', async ({ page, context }, info) => {
     test.skip(!isPhone(info.project.name), 'phones');
     // BotID guards these requests; outside Vercel its challenge fails before our mock sees them.
     test.skip(!!process.env.E2E_PROD, 'run against the dev server');
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 14.8428, longitude: 120.9864 });
-    // Mock the SMS, the uploads and the save: nothing leaves this machine, nothing is stored.
+    // Mock the code email, the uploads and the save: nothing leaves this machine, nothing is stored.
     let verified = false;
     await page.route('**/api/verify/status', (r) =>
       r.fulfill({ json: verified ? { verified: true, reporterId: 'cmreporter0001e2e', expiresAt: '2027-01-01T00:00:00Z' } : { verified: false } }),
     );
     await page.route('**/api/verify/start', (r) =>
-      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ maskedPhone: '0917 *** 4567', ttlMinutes: 5 }) }),
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ maskedEmail: 'j•••@gmail.com', ttlMinutes: 5 }) }),
     );
     await page.route('**/api/verify/confirm', (r) => {
       verified = true;
@@ -324,19 +324,19 @@ test.describe('report flow (mocked)', () => {
     await expect(next).toBeEnabled();
     await next.click();
 
-    // Photos stay on the phone until the number is verified.
+    // Photos stay on the phone until the email is verified.
     await expect(next).toBeDisabled();
     await dialog.locator('input[type=file]:not([capture])').setInputFiles({ name: 'site.jpg', mimeType: 'image/jpeg', buffer: jpeg });
     await expect(next).toBeEnabled();
     expect(uploads).toBe(0);
     await next.click();
 
-    await expect(dialog.getByRole('heading', { name: 'Last step: verify your phone number' })).toBeVisible();
-    const phone = dialog.getByLabel(/mobile number/i);
-    await expect(phone).toHaveAttribute('inputmode', 'tel');
-    await expect(phone).toHaveAttribute('autocomplete', 'tel');
-    await phone.fill('09171234567');
-    await dialog.getByRole('button', { name: /text me a code/i }).click();
+    await expect(dialog.getByRole('heading', { name: 'Last step: verify your email' })).toBeVisible();
+    const email = dialog.getByLabel(/email address/i);
+    await expect(email).toHaveAttribute('type', 'email');
+    await expect(email).toHaveAttribute('autocomplete', 'email');
+    await email.fill('juan.dela.cruz@gmail.com');
+    await dialog.getByRole('button', { name: /email me a code/i }).click();
 
     const code = dialog.locator('#rf-code');
     await expect(code).toBeVisible();

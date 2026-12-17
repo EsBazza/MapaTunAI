@@ -17,7 +17,7 @@ export interface PhotoItem {
   id: string;
   file: File;
   previewUrl: string;
-  /** waiting: kept on this device until the phone number is verified, then sent. */
+  /** waiting: kept on this device until the email is verified, then sent. */
   status: 'waiting' | 'uploading' | 'done' | 'error';
   progress: number;
   pathname?: string;
@@ -52,7 +52,7 @@ function getUploadMode() {
 interface PhotosStepProps {
   t: ReportFlowStrings;
   projectId: string;
-  /** Null until the phone number is verified: photos wait on the device until then. */
+  /** Null until the email is verified: photos wait on the device until then. */
   reporterId: string | null;
   photos: PhotoItem[];
   setPhotos: (update: (prev: PhotoItem[]) => PhotoItem[]) => void;

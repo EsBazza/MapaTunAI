@@ -185,7 +185,8 @@ model EngineerSignature {
 
 model Reporter {
   id                String             @id @default(cuid())
-  phoneHmac         String             @unique
+  /// HMAC of the canonical email (or, for reporters from before 2026-12-17, the phone number).
+  identityHmac      String             @unique @map("phoneHmac")
   verifiedAt        DateTime
   blockedAt         DateTime?
   blockedReason     String?
@@ -196,15 +197,15 @@ model Reporter {
 }
 
 model OtpChallenge {
-  id         String    @id @default(cuid())
-  phoneHmac  String
-  codeHmac   String
-  attempts   Int       @default(0)
-  expiresAt  DateTime
-  consumedAt DateTime?
-  createdAt  DateTime  @default(now())
+  id           String    @id @default(cuid())
+  identityHmac String    @map("phoneHmac")
+  codeHmac     String
+  attempts     Int       @default(0)
+  expiresAt    DateTime
+  consumedAt   DateTime?
+  createdAt    DateTime  @default(now())
 
-  @@index([phoneHmac, createdAt])
+  @@index([identityHmac, createdAt])
 }
 
 // ─── Citizen Report v2: reports ────────────────────────────

@@ -36,7 +36,7 @@ const en = {
   sourceLink: 'Transparency Portal',
   sourceAfter:
     '. Each import downloads the whole list and records what changed: new projects, progress, status, budget and dates. Projects DPWH later removes from the list stay here, marked as no longer listed. Automatic updates are paused for now, so the figures are as of the last import shown above.',
-  reports: 'Citizen reports come from people who confirmed their phone number by SMS. They are their own accounts.',
+  reports: 'Citizen reports come from people who confirmed their email address with a code. They are their own accounts.',
   gapsTitle: 'What the records leave out',
   gapsBody: 'DPWH’s public list is missing some details. Where a detail is missing, we say so instead of guessing.',
   ofUnit: (unit: string) => ` of ${unit}`,
@@ -86,7 +86,7 @@ const fil: DataDict = {
   sourceLink: 'Transparency Portal ng DPWH',
   sourceAfter:
     '. Sa bawat import, dina-download namin ang buong listahan at itinatala ang nagbago: mga bagong proyekto, progreso, status, budget at petsa. Ang mga proyektong tinanggal kalaunan ng DPWH sa listahan ay nananatili rito, na may markang hindi na nakalista. Nakahinto muna ang awtomatikong pag-update, kaya ayon sa huling import sa itaas ang mga numero.',
-  reports: 'Galing ang mga report ng mamamayan sa mga taong nagkumpirma ng numero ng telepono nila sa SMS. Sarili nilang salaysay ang mga ito.',
+  reports: 'Galing ang mga report ng mamamayan sa mga taong nagkumpirma ng email nila gamit ang code. Sarili nilang salaysay ang mga ito.',
   gapsTitle: 'Ang wala sa mga record',
   gapsBody: 'May mga detalyeng wala sa pampublikong listahan ng DPWH. Kapag may kulang na detalye, sinasabi namin ito sa halip na manghula.',
   ofUnit: (unit) => ` ng ${unit}`,
