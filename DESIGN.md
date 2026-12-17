@@ -93,7 +93,7 @@ people can check, not as a product pitch.
 - Map on phones: a one-row control bar, area pickers in a sheet, results in a
   snap sheet, and a bottom card when a pin is tapped (no Mapbox popups on touch).
 - Report flow: full screen on phones, action bar above the safe area,
-  `inputmode`/`autocomplete` set so the phone keyboard and SMS code autofill work.
+  `inputmode`/`autocomplete` set so the phone keyboard and one-time-code autofill work.
 
 ## Motion
 
@@ -137,7 +137,7 @@ fake "live" coordinates. `npx impeccable detect` flags most of these.
 
 - `npm run test:e2e`: every page on iPhone SE, iPhone 14, Pixel 7, iPad Mini and
   desktop: no sideways scroll, no console errors, no serious axe issues, tap
-  sizes, input sizes, plus the main flows. All writes, SMS and AI calls are
+  sizes, input sizes, plus the main flows. All writes, emails and AI calls are
   blocked or mocked. Run them against the Neon dev branch, never production.
 - `npm run test:e2e:shots`: full-page screenshots to `.impeccable/after/`.
 - The mocked report-flow test runs against `next dev`; under `next start`

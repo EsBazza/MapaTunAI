@@ -34,7 +34,7 @@ export const ROUTES = [
 
 /**
  * The local dev server may be wired to the production database. Every write,
- * SMS and AI call is blocked unless a test installs its own mock first
+ * email and AI call is blocked unless a test installs its own mock first
  * (Playwright runs the most recently added matching route first, and page
  * routes before context routes). Set on the context so popups and extra pages
  * are covered too.

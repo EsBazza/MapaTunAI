@@ -19,8 +19,6 @@ function getOptionalEnvVar(name: string, defaultValue: string = ''): string {
 export const env = {
   DATABASE_URL: () => getEnvVar('DATABASE_URL'),
   GEMINI_API_KEY: () => getEnvVar('GEMINI_API_KEY'),
-  /** Dormant: SMS codes are off while codes go by email. */
-  SEMAPHORE_API_KEY: () => getEnvVar('SEMAPHORE_API_KEY'),
   /** The dedicated Gmail account that sends verification codes. */
   GMAIL_USER: () => getEnvVar('GMAIL_USER'),
   /** A Google app password for GMAIL_USER (needs 2-step verification on that account). */

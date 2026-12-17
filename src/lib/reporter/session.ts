@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { env } from '@/lib/env';
 
 export const REPORTER_COOKIE = 'mtn_reporter';
-/** One SMS verification lasts this long on a device. */
+/** One email verification lasts this long on a device. */
 export const VERIFICATION_TTL_DAYS = 30;
 const TTL_SECONDS = VERIFICATION_TTL_DAYS * 24 * 60 * 60;
 
