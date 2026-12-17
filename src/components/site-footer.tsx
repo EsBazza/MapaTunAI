@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from '@/i18n/link';
 import { useDict } from '@/i18n/client';
 import { LanguageSwitch } from './language-switch';
+import { CONTACT_EMAIL } from '@/lib/constants';
 import { ThemeToggle } from './theme-toggle';
 
 const linkClass = 'inline-flex min-h-11 items-center text-sm text-ink-muted transition-colors duration-150 hover:text-ink pointer-fine:min-h-9';
@@ -41,6 +42,13 @@ export function SiteFooter({ className = '' }: { className?: string }) {
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-muted">{t.mission}</p>
           <p className="mt-3 text-sm text-ink-subtle">
             {t.about} <strong className="font-semibold text-ink">UA HOW 2</strong>.
+          </p>
+          <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-muted">
+            {t.corrections}{' '}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="break-all font-semibold text-accent underline-offset-2 hover:underline">
+              {CONTACT_EMAIL}
+            </a>
+            .
           </p>
         </div>
 
