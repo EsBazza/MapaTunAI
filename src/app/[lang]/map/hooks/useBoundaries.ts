@@ -9,6 +9,7 @@ const MUNIS_MIN_ZOOM = 7;
 /**
  * Region and province borders, loaded once; city and town borders (big) only
  * once they become useful: zoomed in, or a province or city picked.
+ * These are the lighter drawing copies from scripts/simplify-boundaries.mjs.
  */
 export function useBoundaries({ currentZoom, province, municipality }: { currentZoom: number; province: string; municipality: string }) {
   const [regionsFc, setRegionsFc] = useState<BoundaryCollection | null>(null);
@@ -17,15 +18,15 @@ export function useBoundaries({ currentZoom, province, municipality }: { current
   const munisRequestedRef = useRef(false);
 
   useEffect(() => {
-    void fetchJson<BoundaryCollection>('/geo/regions.json').then((d) => d && setRegionsFc(d));
-    void fetchJson<BoundaryCollection>('/geo/provinces.json').then((d) => d && setProvincesFc(d));
+    void fetchJson<BoundaryCollection>('/geo/display/regions.json').then((d) => d && setRegionsFc(d));
+    void fetchJson<BoundaryCollection>('/geo/display/provinces.json').then((d) => d && setProvincesFc(d));
   }, []);
 
   useEffect(() => {
     if (munisRequestedRef.current) return;
     if (currentZoom < MUNIS_MIN_ZOOM && !province && !municipality) return;
     munisRequestedRef.current = true;
-    void fetchJson<BoundaryCollection>('/geo/municities.json').then((d) => d && setMunisFc(d));
+    void fetchJson<BoundaryCollection>('/geo/display/municities.json').then((d) => d && setMunisFc(d));
   }, [currentZoom, province, municipality]);
 
   const boundaryIndex = useMemo(() => {

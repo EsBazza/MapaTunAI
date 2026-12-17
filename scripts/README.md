@@ -14,6 +14,7 @@ Local `.env` points at the separate dev Neon project (`ep-morning-art`). Product
 | `add-huc-municities.mjs` | Adds the 16 highly urbanized cities the 2023 city files leave out | `download-faeldon-municities` |
 | `prepare-geojson.mjs` | Combines the raw region and province files into the served files | downloads |
 | `round-boundaries.ts` | Rounds `regions.json`, `provinces.json` and `municities.json` to 5 decimals | any boundary change |
+| `simplify-boundaries.mjs` (`node`) | Writes the lighter copies the map draws, in `display/`: regions and provinces simplified to ~200 m, cities exact. The server keeps reading the exact files | `round-boundaries` |
 | `build_full_location_hierarchy.mjs` | Builds `full_location_hierarchy.json` (region → province → city) from the raw city files | downloads |
 | `generate-real-centroids.ts` (`npm run generate:centroids`) | Writes `region_centroids.json` (bounds, centre, zoom per area) | downloads |
 | `build-ph-3d.mjs` (`npx tsx`) | Builds `ph-3d.json` for the home page's 3D map | `generate-map-data` |

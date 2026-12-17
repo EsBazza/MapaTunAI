@@ -195,7 +195,14 @@ async function main() {
 
   // Write region_centroids.json
   const centroidsFile = path.join(geoDir, 'region_centroids.json');
-  fs.writeFileSync(centroidsFile, JSON.stringify(centroids, null, 2));
+  // One lowercase key per name (the map lowercases before looking up), no indentation: ~0.4 MB instead of 1.8 MB.
+  const lowercased = Object.fromEntries(
+    Object.entries(centroids).map(([level, entries]) => [
+      level,
+      Object.fromEntries(Object.entries(entries as Record<string, unknown>).map(([k, v]) => [k.toLowerCase().trim(), v])),
+    ]),
+  );
+  fs.writeFileSync(centroidsFile, JSON.stringify(lowercased));
   const cStats = fs.statSync(centroidsFile);
   console.log(`  📁 Wrote region_centroids.json — Size: ${(cStats.size / 1024).toFixed(1)} KB`);
 
