@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { NewsItem } from '@/data/news';
 import type { CommonDict } from '@/i18n/dictionaries/common';
+import { hasNewsPicture, newsPhotoPath } from '@/lib/news-photo';
+import { NewsPhoto } from './news-photo';
 
 type Lang = 'en' | 'fil';
 
@@ -16,8 +18,9 @@ function day(iso: string, lang: Lang): string {
 }
 
 /**
- * One article: outlet and date, the outlet's headline as a link out, and our own one-line
- * summary. No hooks, so it renders in server and client trees alike.
+ * One article: the outlet's picture (or a satellite view of the place), outlet and date, the outlet's
+ * headline as a link out, and our own one-line summary. No hooks, so it renders in server and
+ * client trees alike (the picture is its own small client component).
  */
 export function NewsCard({
   item,
@@ -36,6 +39,14 @@ export function NewsCard({
   const Heading = level === 3 ? 'h3' : 'h4';
   return (
     <article className="flex h-full flex-col rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+      {hasNewsPicture(item) && (
+        <NewsPhoto
+          src={newsPhotoPath(item.id)}
+          alt={item.image ? t.photoFrom(item.outlet) : t.photoAlt}
+          label={item.image ? t.photoCredit(item.outlet) : t.photoLabel}
+          kind={item.image ? 'outlet' : 'satellite'}
+        />
+      )}
       <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-ink-subtle">
         <span className="font-semibold text-ink-muted">{item.outlet}</span>
         <span aria-hidden="true">·</span>

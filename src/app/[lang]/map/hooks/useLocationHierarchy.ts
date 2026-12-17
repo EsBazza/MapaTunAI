@@ -60,7 +60,7 @@ export interface Centroids {
 /**
  * The area lists and the fallback camera targets. Both wait for the caller's go-ahead
  * so they don't compete with the first pins for a phone's bandwidth: region_centroids.json
- * alone is ~1.8 MB, and is only a fallback for areas without a boundary polygon.
+ * is ~0.4 MB, and is only a fallback for areas without a boundary polygon.
  */
 export function useLocationHierarchy({ loadLists, loadCentroids }: { loadLists: boolean; loadCentroids: boolean }) {
   const [hierarchy, setHierarchy] = useState<LocationHierarchy | null>(null);
@@ -119,6 +119,7 @@ export function useLocationHierarchy({ loadLists, loadCentroids }: { loadLists: 
   /**
    * Fallback camera target from region_centroids.json, used only when an
    * area has no polygon in the boundary files (e.g. some lakes and cities).
+   * The file's keys are lowercase (scripts/generate-real-centroids.ts).
    */
   const getCentroid = useCallback(
     (sel: { region: string; province: string; municipality: string; cityFile?: string }) => {
@@ -127,17 +128,15 @@ export function useLocationHierarchy({ loadLists, loadCentroids }: { loadLists: 
       let entry: Centroids['regions'][string] | undefined;
       if (sel.municipality) {
         entry =
-          (sel.cityFile ? centroids.cities[sel.cityFile] : undefined) ||
-          centroids.cities[`${sel.province}::${sel.municipality}`] ||
-          centroids.cities[sel.municipality] ||
+          (sel.cityFile ? centroids.cities[lower(sel.cityFile)] : undefined) ||
+          centroids.cities[lower(`${sel.province}::${sel.municipality}`)] ||
           centroids.cities[lower(sel.municipality)];
       } else if (sel.province) {
         entry =
-          centroids.provinces[`${sel.region}::${sel.province}`] ||
-          centroids.provinces[sel.province] ||
+          centroids.provinces[lower(`${sel.region}::${sel.province}`)] ||
           centroids.provinces[lower(sel.province)];
       } else if (sel.region) {
-        entry = centroids.regions[sel.region] || centroids.regions[lower(sel.region)];
+        entry = centroids.regions[lower(sel.region)];
       }
       if (!entry) return null;
       // Ignore placeholder entries that sit outside the Philippines

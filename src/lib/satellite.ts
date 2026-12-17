@@ -160,3 +160,30 @@ export async function photoIdAt(lat: number, lng: number, release: WaybackReleas
   }
   return null;
 }
+
+// ─── Card pictures (news) ───────────────────────────────────────────────────
+
+/** Card shape for news pictures: 16:9, enough for a card about 400 px wide on a 1.5× screen. */
+export const CARD_IMAGE = { width: 640, height: 360 } as const;
+
+/** Crops a square photo to the card shape around its centre (the project marker stays in view). */
+async function toCard(jpegOrPng: Buffer): Promise<Buffer> {
+  return sharp(jpegOrPng)
+    .resize(CARD_IMAGE.width, CARD_IMAGE.height, { fit: 'cover', position: 'centre' })
+    .jpeg({ quality: 78, mozjpeg: true })
+    .toBuffer();
+}
+
+/** The project's satellite photo (with its marker), cropped to the card shape. */
+export async function getSiteCardImage(lat: number, lng: number, release: WaybackRelease): Promise<Buffer> {
+  return toCard((await getSiteImage(lat, lng, release)).jpeg);
+}
+
+/**
+ * A wide aerial view of an area (no marker), for news about a whole province.
+ * Zoom 11 ≈ 76 m per pixel: the card shows about 50 km across.
+ */
+export async function getAreaCardImage(lat: number, lng: number, release: WaybackRelease, zoom = 11): Promise<Buffer> {
+  const shot = await mosaic(lat, lng, release.m, zoom, CARD_IMAGE.width, 0.75);
+  return toCard(shot.png);
+}

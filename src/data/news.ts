@@ -15,12 +15,19 @@
  * - title is the outlet's own headline; note is our own neutral one-line summary
  *   of what the article reports (who said or found what). No copied text.
  * - Pages say the claims are the outlet's and that MapaTunAI hasn't verified them.
+ * - image is the article's own og:image address, copied from its page as is.
  */
 
 export interface NewsItem {
   /** Stable, unique: outlet-date-slug. */
   id: string;
   url: string;
+  /**
+   * The outlet's own share picture (the og:image its page names), shown on the card
+   * like a link preview, credited to the outlet. Without one the card shows a
+   * satellite view of the place instead.
+   */
+  image?: string;
   /** The outlet's headline, as published. */
   title: string;
   outlet: string;
@@ -46,6 +53,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'gma-2026-12-11-gardiola-baliwag',
     url: 'https://www.gmanetwork.com/news/topstories/nation/1012355/arrest-warrant-out-vs-cws-rep-gardiola-others-over-flood-control-projects-in-bulacan/story/',
+    image: 'https://images.gmanews.tv/webpics/2026/07/gardiola_2026_07_31_17_24_00.JPG',
     title: 'Arrest warrant out vs. CWS Rep. Gardiola, others over flood control projects in Bulacan',
     outlet: 'GMA News',
     publishedAt: '2026-12-11',
@@ -59,6 +67,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'tribune-2026-10-14-nbi-davao-city',
     url: 'https://tribune.net.ph/2026/10/14/nbi-files-raps-vs-21-over-davao-flood-control-projects',
+    image: 'https://images.assettype.com/tribune/2026-10-13/w1v2q4xt/WhatsApp-Image-2026-10-13-at-15.04.52.jpeg?w=1200&auto=format&q=70&rect=0%2C150%2C1600%2C900&h=675&fit=crop',
     title: 'NBI files raps vs 21 over Davao flood control projects',
     outlet: 'Daily Tribune',
     publishedAt: '2026-10-14',
@@ -72,6 +81,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'mb-2026-08-28-ombudsman-co-balagtas',
     url: 'https://mb.com.ph/2026/08/28/ombudsman-files-graft-malversation-raps-vs-co-dpwh-execs-over-77-m-bulacan-flood-control-project',
+    image: 'https://mb.com.ph/manilabulletin/uploads/images/2026/08/28/127271.webp',
     title: 'Ombudsman files graft, malversation raps vs Co, DPWH execs over ₱77-M Bulacan flood control project',
     outlet: 'Manila Bulletin',
     publishedAt: '2026-08-28',
@@ -85,6 +95,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'philstar-2026-08-07-la-union-pampanga',
     url: 'https://www.philstar.com/headlines/2026/08/07/2547558/p11-billion-la-union-pampanga-flood-projects-flagged',
+    image: 'https://media.philstar.com/photos/2026/08/06/pampanga2023-02-1121-29-45_2026-08-06_22-42-19.jpg',
     title: 'P1.1 billion La Union, Pampanga flood projects flagged',
     outlet: 'The Philippine Star',
     publishedAt: '2026-08-07',
@@ -98,6 +109,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'manilatimes-2026-04-16-sandiganbayan-pandi',
     url: 'https://www.manilatimes.net/2026/04/16/news/national/sandiganbayan-inspects-pandi-ghost-project/2321371',
+    image: 'https://www.manilatimes.net/manilatimes/uploads/images/2026/04/16/1015169.jpg',
     title: 'Sandiganbayan inspects Pandi ‘ghost’ project',
     outlet: 'The Manila Times',
     publishedAt: '2026-04-16',
@@ -111,6 +123,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'tribune-2026-02-16-davao-occidental-complaint',
     url: 'https://tribune.net.ph/2026/02/16/p965-m-ghost-flood-control-project-haunts-dpwh-davao-occidental',
+    image: 'https://images.assettype.com/tribune/2026-02-16/ajslz3ok/IMG0764.jpeg?w=1200&auto=format&q=70&rect=0%2C150%2C1600%2C900&h=675&fit=crop',
     title: 'P96.5-M ‘ghost’ flood-control project haunts DPWH Davao Occidental',
     outlet: 'Daily Tribune',
     publishedAt: '2026-02-16',
@@ -124,6 +137,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'manilatimes-2026-02-13-coa-p275m-bulacan',
     url: 'https://www.manilatimes.net/2026/02/13/news/coa-files-reports-of-p275m-in-dpwh-ghost-projects-deficiencies-to-ombudsman/2278161',
+    image: 'https://www.manilatimes.net/manilatimes/uploads/images/2026/02/13/937603.jpg',
     title: 'COA files reports of P275M in DPWH ghost projects, deficiencies to Ombudsman',
     outlet: 'The Manila Times',
     publishedAt: '2026-02-13',
@@ -137,6 +151,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'philstar-2026-01-21-coa-4-bulacan',
     url: 'https://www.philstar.com/headlines/2026/01/21/2502397/coa-flags-4-bulacan-flood-control-projects',
+    image: 'https://media.philstar.com/photos/2026/01/20/3_2026-01-20_21-50-00.jpg',
     title: 'COA flags 4 Bulacan flood control projects',
     outlet: 'The Philippine Star',
     publishedAt: '2026-01-21',
@@ -150,6 +165,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'mb-2026-01-16-ombudsman-revilla-pandi',
     url: 'https://mb.com.ph/2026/01/16/non-bailable-malversation-of-public-funds-graft-cases-filed-before-sandiganbayan-against-ex-sen-bong-revilla-other-accused',
+    image: 'https://mb.com.ph/manilabulletin/uploads/images/2026/01/16/72384.webp',
     title: 'Non-bailable malversation of public funds, graft cases filed before Sandiganbayan against ex-Sen Bong Revilla, other accused',
     outlet: 'Manila Bulletin',
     publishedAt: '2026-01-16',
@@ -163,6 +179,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'tribune-2025-12-19-davao-occidental-not-ghost',
     url: 'https://tribune.net.ph/2025/12/19/p965-million-davao-occidental-flood-control-project-nearly-completed-not-ghost',
+    image: 'https://images.assettype.com/tribune/2025-12-19/fwwnxqy0/viberimage2025-12-1913-33-44-214.jpg?w=1200&auto=format&q=70&rect=0%2C184%2C1241%2C698&h=675&fit=crop',
     title: 'P96.5 million Davao Occidental flood control project nearly completed, not ‘ghost’',
     outlet: 'Daily Tribune',
     publishedAt: '2025-12-19',
@@ -176,6 +193,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'sunstar-2025-12-05-ombudsman-discaya-davao-occidental',
     url: 'https://www.sunstar.com.ph/manila/ombudsman-files-raps-vs-discaya-others-over-p965-m-ghost-project',
+    image: 'https://cf-images.assettype.com/sunstar%2F2025-10-16%2Fjcumvzg5%2FDiscaya-couple.jpg?rect=0%2C44%2C750%2C394&w=1200&ar=40%3A21&auto=format%2Ccompress&ogImage=true&mode=crop&enlarge=true&overlay=false&overlay_position=bottom&overlay_width=100',
     title: 'Ombudsman files raps vs Discaya, others over P96.5-M ‘ghost’ project',
     outlet: 'SunStar',
     publishedAt: '2025-12-05',
@@ -189,6 +207,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'gma-2025-11-12-coa-p344m-bulacan',
     url: 'https://www.gmanetwork.com/news/topstories/nation/965797/coa-finds-p344-m-bulacan-flood-control-projects-as-ghost-mismatched/story/',
+    image: 'https://images.gmanews.tv/webpics/2025/11/2025-08-20_–_Economic_sabotage_charges_eyed_vs_Bulacan_contractor_PBBM_orders_probe_on_P55_M_ghost_flood_control_project_(02)_2025_11_12_11_19_40.jpg',
     title: 'COA finds P344-M Bulacan flood control projects as ghost, mismatched',
     outlet: 'GMA News',
     publishedAt: '2025-11-12',
@@ -202,6 +221,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'philstar-2025-11-06-ici-bocaue',
     url: 'https://www.philstar.com/headlines/2025/11/06/2485274/ici-flags-ex-dpwh-chief-others-over-non-existent-bulacan-p95-m-flood-project',
+    image: 'https://media.philstar.com/photos/2025/11/05/132025-10-2122-31-352025-10-3023-20-25_2025-11-05_22-57-24.jpg',
     title: 'ICI flags ex-DPWH chief, others over non-existent Bulacan P95-M flood project',
     outlet: 'Philstar.com',
     publishedAt: '2025-11-06',
@@ -215,6 +235,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'philstar-2025-11-04-ici-topnotch-bulacan',
     url: 'https://www.philstar.com/headlines/2025/11/04/2484794/ici-flags-dpwh-topnotch-over-unbuilt-p72-m-bulacan-flood-control-project',
+    image: 'https://media.philstar.com/photos/2025/10/30/132025-10-2122-31-35_2025-10-30_23-20-25.jpg',
     title: 'ICI flags DPWH, Topnotch over unbuilt P72-M Bulacan flood control project',
     outlet: 'Philstar.com',
     publishedAt: '2025-11-04',
@@ -228,6 +249,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'tribune-2025-10-24-coa-p309m-bulacan',
     url: 'https://tribune.net.ph/2025/10/24/coa-flags-p309m-ghost-flood-projects-in-bulacan',
+    image: 'https://images.assettype.com/tribune/2025-10-24/pdzr86s1/DPWH-building-facade.webp?w=1200&auto=format&q=70&rect=0%2C0%2C1280%2C720&h=675&fit=crop',
     title: 'COA flags P309M ‘ghost’ flood projects in Bulacan',
     outlet: 'Daily Tribune',
     publishedAt: '2025-10-24',
@@ -241,6 +263,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'mb-2025-10-02-coa-p351m-bulacan',
     url: 'https://mb.com.ph/2025/10/02/coa-turns-over-to-ici-4-fraud-audit-reports-on-p351-m-ghost-flood-control-projects-in-bulacan',
+    image: 'https://mb.com.ph/manilabulletin/uploads/images/2025/10/02/47419.webp',
     title: 'COA turns over to ICI 4 fraud audit reports on P351-M ‘ghost’ flood control projects in Bulacan',
     outlet: 'Manila Bulletin',
     publishedAt: '2025-10-02',
@@ -259,6 +282,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'philstar-2025-09-29-ici-naujan',
     url: 'https://www.philstar.com/headlines/2025/09/29/2476269/icis-first-report-charges-sought-vs-zaldy-co-execs-over-p289-m-mindoro-project',
+    image: 'https://media.philstar.com/photos/2025/09/29/zaldy-co-ici_2025-09-29_16-57-44.jpg',
     title: 'ICI’s first report: Charges sought vs Zaldy Co, execs over P289-M Mindoro project',
     outlet: 'Philstar.com',
     publishedAt: '2025-09-29',
@@ -272,6 +296,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'sunstar-2025-09-18-bulacan-engineer-admits',
     url: 'https://www.sunstar.com.ph/manila/bulacan-engineer-admits-role-in-ghost-flood-control-projects',
+    image: 'https://cf-images.assettype.com/sunstar%2F2025-09-18%2Fhnp5gjis%2FBrice-Hernandez-and-Jaypee-Mendoza.jpg?w=1200&ar=40%3A21&auto=format%2Ccompress&ogImage=true&mode=crop&enlarge=true&overlay=false&overlay_position=bottom&overlay_width=100',
     title: 'Bulacan engineer admits role in ‘ghost’ flood control projects',
     outlet: 'SunStar',
     publishedAt: '2025-09-18',
@@ -285,6 +310,7 @@ export const NEWS: NewsItem[] = [
   {
     id: 'mb-2025-08-19-dpwh-confirms-bulacan',
     url: 'https://mb.com.ph/2025/08/19/dpwh-chief-confirms-suspected-ghost-flood-control-projects-in-bulacan',
+    image: 'https://mb.com.ph/manilabulletin/uploads/images/2025/08/19/35877.webp',
     title: 'DPWH chief confirms suspected ‘ghost’ flood control projects in Bulacan',
     outlet: 'Manila Bulletin',
     publishedAt: '2025-08-19',
