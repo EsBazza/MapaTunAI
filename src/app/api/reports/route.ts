@@ -18,7 +18,7 @@ const DAY_MS = 86_400_000;
 
 /**
  * POST /api/reports: file a citizen report (problem or project check).
- * The reporter has verified their phone by SMS, so the report is published at
+ * The reporter has verified their email with a code, so the report is published at
  * once. AI triage runs afterwards and only adds a severity label and flags.
  */
 export async function POST(request: Request) {
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     if (!isBlobConfigured()) return jsonError(503, 'Reports are not set up yet.');
 
     const session = await getReporterSession();
-    if (!session) return jsonError(401, 'Verify your phone number first.', { reason: 'unverified' });
+    if (!session) return jsonError(401, 'Verify your email first.', { reason: 'unverified' });
     const { reporterId } = session;
 
     const rl = await limit('report', reporterId);

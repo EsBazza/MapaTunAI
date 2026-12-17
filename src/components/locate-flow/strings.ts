@@ -56,7 +56,7 @@ const en = {
   genericError: 'Something went wrong. Please try again.',
   networkError: "We couldn't reach MAPATUNAI. Check your internet connection and try again.",
   refusals: {
-    too_new: 'To keep pins honest, phones verified in the last 24 hours cannot place a pin yet. Please try again tomorrow.',
+    too_new: 'To keep pins honest, emails verified in the last 24 hours cannot place a pin yet. Please try again tomorrow.',
     already_proposed: 'You already sent your spot for this project. Thank you!',
     daily_limit: 'You can help place 3 projects a day. Please try again tomorrow.',
     inaccurate: 'Your location is not precise enough. Step into the open and try again.',
@@ -119,7 +119,7 @@ const fil: LocateFlowStrings = {
   genericError: 'May nangyaring mali. Pakisubukan ulit.',
   networkError: 'Hindi maabot ang MAPATUNAI. Tingnan ang internet mo at subukan ulit.',
   refusals: {
-    too_new: 'Para manatiling tapat ang mga pin, hindi pa puwedeng maglagay ng pin ang mga numerong na-verify sa loob ng 24 oras. Subukan ulit bukas.',
+    too_new: 'Para manatiling tapat ang mga pin, hindi pa puwedeng maglagay ng pin ang mga email na na-verify sa loob ng 24 oras. Subukan ulit bukas.',
     already_proposed: 'Naipadala mo na ang puwesto mo para sa proyektong ito. Salamat!',
     daily_limit: 'Hanggang 3 proyekto lang bawat araw. Subukan ulit bukas.',
     inaccurate: 'Hindi sapat ang eksakto ng lokasyon mo. Pumunta sa lugar na walang bubong at subukan ulit.',

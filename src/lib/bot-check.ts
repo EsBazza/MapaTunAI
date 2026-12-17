@@ -14,7 +14,7 @@ export async function isBotRequest(): Promise<boolean> {
     const verdict = await checkBotId();
     return verdict.isBot && !verdict.bypassed;
   } catch (err) {
-    // Fail open on BotID outages: rate limits and SMS verification still apply.
+    // Fail open on BotID outages: rate limits and email verification still apply.
     console.error('[botid] check failed:', err instanceof Error ? err.message : err);
     return false;
   }

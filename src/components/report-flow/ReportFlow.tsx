@@ -336,7 +336,7 @@ export default function ReportFlow({
               </div>
             ))}
 
-          {step === 'verify' && <VerifyStep t={t} last={isReport} onVerified={(id) => {
+          {step === 'verify' && <VerifyStep t={t} lang={lang} last={isReport} onVerified={(id) => {
             qc.invalidateQueries({ queryKey: reporterStatusKey });
             afterVerified(id);
           }} />}

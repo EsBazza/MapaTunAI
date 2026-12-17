@@ -2,24 +2,27 @@
 
 import { useState } from 'react';
 import { Loader2, ShieldCheck } from 'lucide-react';
-import { normalizePhPhone } from '@/lib/reporter/phone';
+import { normalizeEmail } from '@/lib/reporter/email';
+import type { SummaryLang } from '@/lib/ai-summary';
 import type { ReportFlowStrings } from './strings';
 import { postJson, useCountdown } from './hooks';
 
 interface VerifyStepProps {
   t: ReportFlowStrings;
+  /** The language of the code email. */
+  lang: SummaryLang;
   onVerified: (reporterId: string) => void;
-  /** The last step of a report: the report is ready and is sent once the number is verified. */
+  /** The last step of a report: the report is ready and is sent once the email is verified. */
   last?: boolean;
 }
 
 const RESEND_SECONDS = 60;
 
-/** Phone number, then the 6-digit code. Sets the 30-day cookie on success. */
-export default function VerifyStep({ t, onVerified, last = false }: VerifyStepProps) {
-  const [phone, setPhone] = useState('');
+/** Email address, then the 6-digit code. Sets the 30-day cookie on success. */
+export default function VerifyStep({ t, lang, onVerified, last = false }: VerifyStepProps) {
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [stage, setStage] = useState<'phone' | 'code'>('phone');
+  const [stage, setStage] = useState<'email' | 'code'>('email');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [masked, setMasked] = useState('');
@@ -27,18 +30,18 @@ export default function VerifyStep({ t, onVerified, last = false }: VerifyStepPr
   const [demoCode, setDemoCode] = useState<string | null>(null);
   const [resendIn, setResendIn] = useCountdown();
 
-  const validPhone = normalizePhPhone(phone) !== null;
+  const validEmail = normalizeEmail(email) !== null;
 
   const sendCode = async () => {
     setError(null);
     setBusy(true);
-    const res = await postJson<{ maskedPhone?: string; ttlMinutes?: number; code?: string }>('/api/verify/start', { phone });
+    const res = await postJson<{ maskedEmail?: string; ttlMinutes?: number; code?: string }>('/api/verify/start', { email, lang });
     setBusy(false);
     if (!res.ok) {
       setError(res.data.error ?? (res.status === 0 ? t.networkError : t.genericError));
       return;
     }
-    setMasked(res.data.maskedPhone ?? phone);
+    setMasked(res.data.maskedEmail ?? email);
     setTtl(res.data.ttlMinutes ?? 5);
     setDemoCode(res.data.code ?? null);
     setCode('');
@@ -49,7 +52,7 @@ export default function VerifyStep({ t, onVerified, last = false }: VerifyStepPr
   const confirm = async () => {
     setError(null);
     setBusy(true);
-    const res = await postJson<{ reporterId?: string; attemptsLeft?: number }>('/api/verify/confirm', { phone, code });
+    const res = await postJson<{ reporterId?: string; attemptsLeft?: number }>('/api/verify/confirm', { email, code });
     setBusy(false);
     if (res.ok && res.data.reporterId) {
       onVerified(res.data.reporterId);
@@ -70,30 +73,32 @@ export default function VerifyStep({ t, onVerified, last = false }: VerifyStepPr
         <p className="mt-1 text-sm text-ink-muted">{last ? t.verifyLastBody : t.verifyBody}</p>
       </div>
 
-      {stage === 'phone' ? (
+      {stage === 'email' ? (
         <form
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (validPhone && !busy) void sendCode();
+            if (validEmail && !busy) void sendCode();
           }}
         >
-          <label className="block text-sm font-semibold text-ink" htmlFor="rf-phone">
-            {t.phoneLabel}
+          <label className="block text-sm font-semibold text-ink" htmlFor="rf-email">
+            {t.emailLabel}
           </label>
           <input
-            id="rf-phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder={t.phonePlaceholder}
+            id="rf-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder={t.emailPlaceholder}
             className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
           />
           <button
             type="submit"
-            disabled={!validPhone || busy}
+            disabled={!validEmail || busy}
             className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-on-fill transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -122,7 +127,9 @@ export default function VerifyStep({ t, onVerified, last = false }: VerifyStepPr
             className="tabular w-full rounded-xl border border-line bg-surface px-4 py-3 text-center text-2xl font-bold tracking-[0.4em] text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
             autoFocus
           />
-          <p className="text-xs text-ink-subtle">{t.codeExpires(ttl)}</p>
+          <p className="text-xs text-ink-subtle">
+            {t.codeExpires(ttl)} {t.codeSpamHint}
+          </p>
           {demoCode && (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-ink">{t.demoCode(demoCode)}</p>
           )}
@@ -138,12 +145,12 @@ export default function VerifyStep({ t, onVerified, last = false }: VerifyStepPr
             <button
               type="button"
               onClick={() => {
-                setStage('phone');
+                setStage('email');
                 setError(null);
               }}
               className="min-h-11 font-medium text-accent underline-offset-2 hover:underline"
             >
-              {t.changeNumber}
+              {t.changeEmail}
             </button>
             <button
               type="button"

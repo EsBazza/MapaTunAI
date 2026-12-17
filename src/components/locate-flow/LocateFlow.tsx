@@ -203,6 +203,7 @@ export default function LocateFlow({ projectId, projectName, moving, lang, onLan
           {step === 'verify' && (
             <VerifyStep
               t={rt}
+              lang={lang}
               onVerified={(id) => {
                 qc.invalidateQueries({ queryKey: reporterStatusKey });
                 if (id) setVerifiedId(id);
