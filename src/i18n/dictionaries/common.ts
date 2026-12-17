@@ -18,6 +18,7 @@ const en = {
   footer: {
     about: 'An independent, public-interest project built by',
     notAffiliated: 'Not affiliated with DPWH or any government agency.',
+    corrections: 'Spotted a mistake, or named in a record and want to respond? Email',
     explore: 'Explore',
     aboutTitle: 'About',
     label: 'Footer',
@@ -33,7 +34,7 @@ const en = {
       how: 'How it works',
     },
     fineprint: (year: number) =>
-      `© ${year} MapaTunAI by UA HOW 2. Contract figures come from public DPWH records. Satellite imagery: Esri World Imagery Wayback. Citizen reports are from verified reporters and are their own accounts.`,
+      `© ${year} MapaTunAI by UA HOW 2. Contract figures come from public DPWH records. Satellite imagery: Esri World Imagery Wayback. News photos belong to their outlets. Citizen reports are from verified reporters and are their own accounts.`,
   },
   somethingWrong: 'Something went wrong',
   projectsWord: 'projects',
@@ -109,6 +110,7 @@ const fil: CommonDict = {
   footer: {
     about: 'Isang malayang proyekto para sa publiko, gawa ng',
     notAffiliated: 'Hindi kaugnay ng DPWH o ng anumang ahensiya ng gobyerno.',
+    corrections: 'May napansing mali, o nabanggit ka sa isang record at gusto mong sumagot? Mag-email sa',
     explore: 'Tuklasin',
     aboutTitle: 'Tungkol',
     label: 'Footer',
@@ -124,7 +126,7 @@ const fil: CommonDict = {
       how: 'Paano ito gumagana',
     },
     fineprint: (year) =>
-      `© ${year} MapaTunAI ng UA HOW 2. Galing sa pampublikong record ng DPWH ang mga halaga ng kontrata. Satellite imagery: Esri World Imagery Wayback. Ang mga report ng mamamayan ay mula sa mga na-verify na reporter, at sarili nilang salaysay.`,
+      `© ${year} MapaTunAI ng UA HOW 2. Galing sa pampublikong record ng DPWH ang mga halaga ng kontrata. Satellite imagery: Esri World Imagery Wayback. Pag-aari ng mga news outlet ang mga litrato sa balita. Ang mga report ng mamamayan ay mula sa mga na-verify na reporter, at sarili nilang salaysay.`,
   },
   somethingWrong: 'May nangyaring mali',
   projectsWord: 'proyekto',

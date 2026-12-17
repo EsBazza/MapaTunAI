@@ -44,6 +44,9 @@ export const PROJECT_CATEGORIES = [
 ] as const;
 
 /** Primary AI Model across the platform */
+/** Public contact for corrections and replies from people or companies named in a record. Also sends the verification codes. */
+export const CONTACT_EMAIL = 'mapatunaicode@gmail.com';
+
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 /** Rate limiting constants */

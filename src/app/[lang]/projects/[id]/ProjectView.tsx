@@ -253,7 +253,7 @@ function FromAbove({ project }: { project: ProjectDetailData }) {
           href={streetViewUrl(project.gpsLat, project.gpsLng)}
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex items-center gap-1.5 font-semibold text-accent underline-offset-2 hover:underline"
+          className="group inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent underline-offset-2 hover:underline"
         >
           <MapPin className="size-4 shrink-0" aria-hidden="true" />
           {t.streetView}
