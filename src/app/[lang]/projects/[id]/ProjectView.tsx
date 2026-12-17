@@ -13,6 +13,7 @@ import { dpwhRecordUrl, projectDocuments } from '@/lib/documents';
 import { useDict, useLang } from '@/i18n/client';
 import { categoryLabel, statusLabel } from '@/i18n/terms';
 import { areaPath } from '@/lib/areas/slug';
+import { streetViewUrl } from '@/lib/street-view';
 import LocateCard from '@/components/locate-flow/LocateCard';
 import CommunityTab from './components/CommunityTab';
 import WarningSigns from './components/WarningSigns';
@@ -247,6 +248,20 @@ function FromAbove({ project }: { project: ProjectDetailData }) {
           <SatelliteYears projectId={project.id} />
         )}
       </div>
+      <p className="text-sm leading-relaxed text-ink-muted">
+        <a
+          href={streetViewUrl(project.gpsLat, project.gpsLng)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group inline-flex items-center gap-1.5 font-semibold text-accent underline-offset-2 hover:underline"
+        >
+          <MapPin className="size-4 shrink-0" aria-hidden="true" />
+          {t.streetView}
+          <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="sr-only"> {t.streetViewOpens}</span>
+        </a>
+        <span className="block text-xs text-ink-subtle">{t.streetViewNote}</span>
+      </p>
     </PageSection>
   );
 }
