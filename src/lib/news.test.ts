@@ -88,6 +88,13 @@ describe('news card pictures', () => {
     expect(hasNewsPicture({ about: { contractors: ['pcab-1'] } })).toBe(false);
     expect(hasNewsPicture({ about: {} })).toBe(false);
   });
+  it("the outlet's picture counts, and is a plain https address", () => {
+    expect(hasNewsPicture({ image: 'https://example.com/a.jpg', about: {} })).toBe(true);
+    for (const n of NEWS.filter((x) => x.image)) {
+      expect(n.image, n.id).toMatch(/^https:\/\/[^\s'"<>]+$/);
+      expect(n.image, `${n.id}: decode &amp; when copying`).not.toContain('&amp;');
+    }
+  });
   it('every id in the list makes a valid picture path', () => {
     for (const n of NEWS) expect(newsPhotoPath(n.id)).toMatch(/^\/api\/news\/[a-z0-9-]{1,120}\/photo$/);
   });

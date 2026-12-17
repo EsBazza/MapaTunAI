@@ -77,6 +77,8 @@ const en = {
     opens: '(opens the news site)',
     photoLabel: 'Satellite view',
     photoAlt: 'Satellite view of the place this article is about',
+    photoCredit: (outlet: string) => `Photo: ${outlet}`,
+    photoFrom: (outlet: string) => `Photo from ${outlet}'s article`,
     homeIntro:
       'Flood-control projects under investigation, as reported in the news. Each report lists the projects it names: open one to see DPWH’s record, satellite photos of the site and what residents report. The claims are the outlets’; MapaTunAI hasn’t checked them.',
   },
@@ -166,6 +168,8 @@ const fil: CommonDict = {
     opens: '(bubuksan ang news site)',
     photoLabel: 'Satellite view',
     photoAlt: 'Satellite view ng lugar na tinatalakay ng balitang ito',
+    photoCredit: (outlet: string) => `Larawan: ${outlet}`,
+    photoFrom: (outlet: string) => `Larawan mula sa balita ng ${outlet}`,
     homeIntro:
       'Mga proyektong flood control na iniimbestigahan, ayon sa mga balita. Nakalista sa bawat ulat ang mga proyektong binanggit nito: buksan ang isa para makita ang record ng DPWH, mga satellite photo ng lugar at ang iniulat ng mga residente. Sa mga outlet ang mga paratang; hindi ito sinuri ng MapaTunAI.',
   },

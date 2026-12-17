@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Satellite } from 'lucide-react';
 
 /**
- * The satellite picture at the top of a news card (src/lib/news-photo.ts says
- * which place). Lazy, fixed 16:9 so nothing shifts while it loads, and gone
+ * The picture at the top of a news card: the outlet's own, credited, or a
+ * satellite view of the place (src/lib/news-photo.ts). Lazy, fixed 16:9 so nothing shifts while it loads, and gone
  * entirely if the route has no picture for this article.
  */
-export function NewsPhoto({ src, alt, label }: { src: string; alt: string; label: string }) {
+export function NewsPhoto({ src, alt, label, kind }: { src: string; alt: string; label: string; kind: 'outlet' | 'satellite' }) {
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
   // An error before hydration fires no onError: catch it once mounted.
@@ -32,7 +32,7 @@ export function NewsPhoto({ src, alt, label }: { src: string; alt: string; label
         className="size-full object-cover"
       />
       <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-navy-900/75 px-1.5 py-0.5 text-[11px] font-medium text-white">
-        <Satellite className="size-3" aria-hidden="true" />
+        {kind === 'satellite' && <Satellite className="size-3" aria-hidden="true" />}
         {label}
       </span>
     </div>
