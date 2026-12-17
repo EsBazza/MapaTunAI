@@ -17,7 +17,7 @@ Three primary audiences, all confirmed by the owner (2026-12-14):
 ## Product Purpose
 
 MapaTunAI puts the government's own record for each DPWH public-works contract next to two independent checks:
-- what people near the site report, with photos and SMS-verified phone numbers;
+- what people near the site report, with photos, from people who verified an email address;
 - what satellite imagery shows before and after.
 
 Where the three disagree, a project shows warning signs. Examples: paid with little work done, past the deadline, or no visible change from above.
@@ -32,7 +32,7 @@ MapaTunAI is not a copy of the government portal. It places three independent so
 
 - **Data:** DPWH transparency records and contract documents, imported in batch.
 - **Satellite:** Esri Wayback imagery.
-- **Reports:** SMS-OTP-verified citizen reports with photos (Vercel Blob). A report is published as soon as it is submitted, and there is no moderation queue by design. AI triage adds a severity label only.
+- **Reports:** Email-code-verified citizen reports with photos (Vercel Blob). A report is published as soon as it is submitted, and there is no moderation queue by design. AI triage adds a severity label only.
 - **AI:** AI summaries and a satellite reading, with an English/Filipino toggle.
 - **Hosting:** Vercel (Singapore functions) and Neon Postgres. Pushing to `main` deploys production.
 

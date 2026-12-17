@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isDisposableDomain, maskEmail, normalizeEmail } from './email';
-import { hmacEmail, hmacPhone } from './hmac';
+import { hmacEmail } from './hmac';
 import { buildCodeEmail, describeMailError } from './mailer';
 
 const SECRET = 'x'.repeat(40);
@@ -45,10 +45,6 @@ describe('normalizeEmail', () => {
     const a = normalizeEmail('juan.delacruz+1@gmail.com')!;
     const b = normalizeEmail('JUANDELACRUZ@googlemail.com')!;
     expect(hmacEmail(a.canonical, SECRET)).toBe(hmacEmail(b.canonical, SECRET));
-  });
-
-  it('never collides with a phone hash', () => {
-    expect(hmacEmail('+639171234567', SECRET)).not.toBe(hmacPhone('+639171234567', SECRET));
   });
 });
 

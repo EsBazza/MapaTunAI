@@ -2,7 +2,7 @@ import { test, expect, settle, EXACT_PROJECT, CONTRACTOR, UNCONFIRMED_PROJECT } 
 
 /**
  * The main things people do, on phones and desktop. Every write is blocked or
- * mocked (see fixtures.ts): no SMS is sent and nothing is saved.
+ * mocked (see fixtures.ts): no email is sent and nothing is saved.
  */
 
 const MALOLOS = '/map?region=Region%20III%20(Central%20Luzon)&province=Bulacan&city=City%20of%20Malolos';

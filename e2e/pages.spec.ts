@@ -6,7 +6,7 @@ import { test, expect, settle, ROUTES } from './fixtures';
  * no serious accessibility problems, touch-sized controls and zoom-proof inputs.
  */
 
-/** Resource errors from the requests we block on purpose (AI, SMS, report writes). */
+/** Resource errors from the requests we block on purpose (AI, email codes, report writes). */
 const isBlockedWrite = (msg: string) => /status of 503/.test(msg);
 
 for (const route of ROUTES) {

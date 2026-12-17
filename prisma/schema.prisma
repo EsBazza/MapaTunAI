@@ -181,7 +181,7 @@ model EngineerSignature {
 }
 
 // ─── Citizen Report v2: verified reporters ─────────────────
-// Phone numbers are never stored: only an HMAC keyed with PHONE_HASH_SECRET.
+// Email addresses (and, before 2026-12-17, phone numbers) are never stored: only an HMAC keyed with PHONE_HASH_SECRET.
 
 model Reporter {
   id                String             @id @default(cuid())
@@ -215,7 +215,7 @@ enum ReportKind {
   CHECK // "I checked on this project" (rating + progress)
 }
 
-/// Reports from SMS-verified reporters are saved as PUBLISHED; there is no moderation
+/// Reports from verified reporters are saved as PUBLISHED; there is no moderation
 /// queue. HIDDEN is a takedown done by hand in the database (e.g. personal information).
 /// PENDING and REJECTED are kept only because Postgres cannot drop enum values cheaply.
 enum ReportStatus {
@@ -226,7 +226,7 @@ enum ReportStatus {
 }
 
 enum ReportVerification {
-  VERIFIED // SMS-verified reporter (v2)
+  VERIFIED // reporter verified by a one-time code (SMS until 2026-12-17, now email)
   LEGACY_VERIFIED // migrated Review/Comment that had phoneVerified = true
   LEGACY_UNVERIFIED
 }

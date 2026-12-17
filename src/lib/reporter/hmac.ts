@@ -1,9 +1,10 @@
 import crypto from 'crypto';
 
 /**
- * Keyed hashes, so a database leak does not reveal email addresses or phone numbers.
- * (A plain SHA-256 of a PH mobile number is reversible: there are only ~1e9
- * candidates, which a laptop enumerates in minutes.)
+ * Keyed hashes, so a database leak does not reveal email addresses. (A plain
+ * SHA-256 of a guessable identifier is reversible by trying candidates.)
+ * Reporters from before 2026-12-17 were hashed from phone numbers with the tag
+ * 'phone'; the 'email' tag keeps the two apart.
  */
 function hmac(secret: string, ...parts: string[]): string {
   if (!secret || secret.length < 32) {
@@ -15,11 +16,7 @@ function hmac(secret: string, ...parts: string[]): string {
   return h.digest('hex');
 }
 
-export function hmacPhone(e164: string, secret: string): string {
-  return hmac(secret, 'phone', e164);
-}
-
-/** Pass the canonical form from normalizeEmail. The 'email' tag keeps it apart from phone hashes. */
+/** Pass the canonical form from normalizeEmail. */
 export function hmacEmail(canonical: string, secret: string): string {
   return hmac(secret, 'email', canonical);
 }
