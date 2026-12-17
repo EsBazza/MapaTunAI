@@ -1,6 +1,8 @@
 /**
  * Saves one trusted location per project (resolvedProvinceId, resolvedRegionId,
- * resolvedCityPsgc, locationQuality). See docs/superpowers/plans/2026-12-13-location-fix.md.
+ * resolvedCityPsgc, locationQuality), first match wins: a real GPS pin, the DPWH record province, the
+ * implementing office's province, then a province named in the title (full rules: src/lib/location/resolve.ts).
+ * The map, search and area totals all read these columns.
  *
  *  1. Rebuilds src/lib/location/office-table.json from projects with a real pin
  *     (the sync uses the same table, so commit it after a run).

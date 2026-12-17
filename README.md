@@ -1,44 +1,57 @@
 # MapaTunAI
 
-AI-Powered National Public Infrastructure Transparency Platform.
+A public map of DPWH infrastructure projects in the Philippines: what each contract cost, how much was paid,
+how far the work is, and the warning signs in the record. People near a project can check it and post a report
+with photos.
 
-For the complete, comprehensive technical documentation, data models, forensic algorithms, full 26-endpoint API reference, and developer runbooks, see:
-👉 **[PHILTRACE_DOCUMENTATION.md](../PHILTRACE_DOCUMENTATION.md)**
+Live at **https://mapatunai.vercel.app** (English) and `/fil` (Filipino).
 
----
+- [PRODUCT.md](PRODUCT.md): who it is for and what it must do
+- [DESIGN.md](DESIGN.md): the design system
+- [scripts/README.md](scripts/README.md): data, map-file and database scripts
 
-## ⚡ Quick Start
+## Stack
 
-### 1. Install Dependencies
+Next.js 16 (App Router) on Vercel, Postgres on Neon via Prisma, Mapbox GL for the map, Gemini for summaries and
+questions, Vercel Blob for report photos, Upstash Redis for rate limits, Vercel BotID on the write routes.
+Read `node_modules/next/dist/docs/` before writing Next.js code (see [AGENTS.md](AGENTS.md)).
+
+## Run it locally
+
 ```bash
 npm install
+cp .env.example .env    # then fill it in (see below)
+npm run dev             # http://localhost:3000
 ```
 
-### 2. Configure Environment Variables
-Copy `.env.example` to `.env` and configure your database and API credentials:
+`.env.example` lists every variable. The ones that matter most:
+
+| Variable | What it is |
+|---|---|
+| `DATABASE_URL`, `DIRECT_URL` | The **dev** Neon project. Production's URLs live under `PROD_DATABASE_URL` / `PROD_DIRECT_URL` and no code reads them |
+| `NEXT_PUBLIC_MAPBOX_TOKEN` | Mapbox public token |
+| `GEMINI_API_KEY` | Project summaries and "Ask about this project" |
+| `PHONE_HASH_SECRET`, `REPORTER_SESSION_SECRET` | Reporter hashing and the 30-day verified-device cookie (32+ characters each) |
+| `CRON_SECRET` | Bearer token for `/api/revalidate` and `/api/verify/health` |
+| `DEMO_OTP_BYPASS` | `"true"` lets the test address skip the real code locally and on previews (never on production) |
+
+## Checks
+
 ```bash
-cp .env.example .env
+npm run lint
+npx tsc --noEmit
+npm test                         # unit tests (Vitest)
+npx playwright test              # device tests on 5 screen sizes; starts its own server
+npx next build
 ```
 
-Key variables required:
-- `DATABASE_URL`: PostgreSQL connection string (Supabase transaction pooler).
-- `DIRECT_URL`: PostgreSQL direct connection string.
-- `NEXT_PUBLIC_MAPBOX_TOKEN`: Mapbox GL public token.
-- `GEMINI_API_KEY`: Google Gemini API Key.
-- `DEMO_OTP_BYPASS`: Set `"true"` for local review testing.
+Run the phone-verification flows against `npm run dev`: Vercel BotID only exists on Vercel. After changing data in the
+dev database, POST `/api/revalidate` (Bearer `CRON_SECRET`) or cached pages keep the old totals.
 
-### 3. Database Migration & Seed
-```bash
-# Push Prisma schema to Postgres
-npx prisma db push
+## Deploying and the database
 
-# Populate PSA regions, provinces, and DPWH infrastructure projects
-npm run seed
-```
-
-### 4. Run Development Server
-```bash
-npm run dev
-```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
+- **A push to `main` deploys production.** Work on a branch and open a pull request; CI runs lint, types, unit tests,
+  the build and the device tests against the dev database.
+- **Migrations are applied by hand**, dev first, then production: `npx prisma migrate deploy` with `.env` pointing at
+  the right database. Check the host before any write.
+- Production is on Neon's free plan (1 GB, history included): keep bulk writes small or spread out.
