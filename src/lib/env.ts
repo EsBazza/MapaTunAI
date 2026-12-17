@@ -19,7 +19,6 @@ function getOptionalEnvVar(name: string, defaultValue: string = ''): string {
 export const env = {
   DATABASE_URL: () => getEnvVar('DATABASE_URL'),
   GEMINI_API_KEY: () => getEnvVar('GEMINI_API_KEY'),
-  PSA_PSGC_TOKEN: () => getEnvVar('PSA_PSGC_TOKEN'),
   SEMAPHORE_API_KEY: () => getEnvVar('SEMAPHORE_API_KEY'),
   CRON_SECRET: () => getEnvVar('CRON_SECRET'),
   /** Keys the phone-number HMAC. Rotating it un-links every existing reporter. */
